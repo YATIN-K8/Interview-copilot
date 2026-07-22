@@ -1,0 +1,272 @@
+/* ═══════════════════════════════════════════════════════════════
+   INTERVIEW WORKSPACE — Layout & Component Styles
+   Used by: InterviewRoom, MeetingPanel, CopilotPanel, ResumePanel
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ─── Workspace Root ─────────────────────────────────────────── */
+.interview-workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  background: #09090b;
+  overflow: hidden;
+}
+
+/* ─── Workspace Header ───────────────────────────────────────── */
+.ws-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 20px;
+  background: #111113;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  z-index: 20;
+  flex-shrink: 0;
+  height: 52px;
+}
+.ws-header-left { display: flex; align-items: center; gap: 14px; }
+.ws-header-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: #10b981;
+  animation: ws-pulse 2s ease-in-out infinite;
+}
+@keyframes ws-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+  50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(16,185,129,0); }
+}
+.ws-header-title { font-size: 15px; font-weight: 600; color: #e2e8f0; }
+.ws-header-candidate {
+  font-size: 13px; color: #94a3b8;
+  padding: 2px 10px; background: rgba(255,255,255,0.05);
+  border-radius: 6px; border: 1px solid rgba(255,255,255,0.08);
+}
+.ws-header-right { display: flex; align-items: center; gap: 12px; }
+.ws-header-timer {
+  font-family: 'JetBrains Mono', monospace; font-size: 14px;
+  font-weight: 500; color: #94a3b8; letter-spacing: 0.05em;
+}
+.ir-status-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 10px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: 20px;
+  font-size: 11px; font-weight: 500; color: #94a3b8;
+}
+.ir-status-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #10b981;
+  animation: ws-pulse 2s ease-in-out infinite;
+}
+.ir-status-dot.inactive { background: #475569; animation: none; }
+.ir-status-dot.recording { background: #ef4444; animation: ws-pulse 1s ease-in-out infinite; }
+
+/* ─── Workspace Body (3-column) ──────────────────────────────── */
+.ws-body { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+
+/* ─── Panels (shared) ────────────────────────────────────────── */
+.ws-panel {
+  display: flex; flex-direction: column;
+  background: #111113;
+  border-right: 1px solid rgba(255,255,255,0.07);
+  overflow: hidden;
+}
+.ws-panel:last-child { border-right: none; }
+.ws-panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+}
+.ws-panel-title {
+  font-size: 12px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: #64748b;
+}
+.ws-panel-body { flex: 1; overflow-y: auto; padding: 12px; scrollbar-width: thin; }
+
+/* ─── Resume Panel (left — 260px) ────────────────────────────── */
+.ws-resume-panel { width: 260px; flex-shrink: 0; }
+.ws-section { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.ws-section:last-child { border-bottom: none; }
+.ws-section-label {
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; color: #64748b; margin-bottom: 8px;
+}
+.ws-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: linear-gradient(135deg, #A09AF7, #059669);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 700; color: white; flex-shrink: 0;
+}
+.ws-score-badge {
+  font-size: 28px; font-weight: 900; line-height: 1;
+  padding: 8px 14px; border: 2px solid; border-radius: 10px; flex-shrink: 0;
+}
+.ws-mini-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.ws-mini-bar-label {
+  font-size: 10px; color: #64748b; width: 80px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize;
+}
+.ws-mini-bar-track { flex: 1; height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.ws-mini-bar-fill { height: 100%; background: #A09AF7; border-radius: 2px; transition: width 0.4s ease; }
+.ws-mini-bar-val { font-size: 10px; color: #94a3b8; width: 20px; text-align: right; font-weight: 600; }
+.ws-stat-chip {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 8px 4px; background: rgba(255,255,255,0.04);
+  border-radius: 6px; border: 1px solid rgba(255,255,255,0.07);
+}
+.ws-stat-chip.ws-stat-success { border-color: rgba(16,185,129,0.2); }
+.ws-stat-chip.ws-stat-warning { border-color: rgba(245,158,11,0.2); }
+.ws-stat-num { font-size: 16px; font-weight: 700; color: #e2e8f0; }
+.ws-stat-label { font-size: 9px; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; }
+.ws-claim-item { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; }
+.ws-claim-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+.ws-claim-dot.verified { background: #10b981; }
+.ws-claim-dot.pending { background: #f59e0b; }
+.ws-claim-text { font-size: 11px; color: #94a3b8; line-height: 1.4; flex: 1; }
+.ws-claim-conf { font-size: 10px; color: #64748b; flex-shrink: 0; font-weight: 500; }
+.ws-flag-item {
+  font-size: 11px; color: #f59e0b; padding: 4px 8px;
+  background: rgba(245,158,11,0.08); border-radius: 6px; margin-bottom: 4px;
+}
+
+/* Badge compatibility */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; }
+.badge-neutral { background: rgba(255,255,255,0.06); color: #94a3b8; border: 1px solid rgba(255,255,255,0.08); }
+.badge-technical { background: rgba(160,154,247,0.1); color: #A09AF7; border: 1px solid rgba(160,154,247,0.2); }
+
+/* ─── Meeting Panel (center — flex 1) ────────────────────────── */
+.ws-meeting-panel {
+  flex: 1; min-width: 0; background: #0a0a0b;
+  border-right: 1px solid rgba(255,255,255,0.07); display: flex; flex-direction: column;
+  position: relative; overflow: hidden; isolation: isolate; contain: layout;
+}
+.ws-meeting-grid {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1px; background: rgba(255,255,255,0.04);
+  position: relative;
+}
+.ws-meeting-grid.has-pinned { display: block; }
+.ws-meeting-tile { position: relative; background: #111113; overflow: hidden; width: 100%; height: 100%; }
+.ws-meeting-tile.pinned { position: absolute; inset: 0; z-index: 1; }
+.ws-meeting-tile.unpinned {
+  position: absolute; top: 16px; right: 16px; z-index: 2;
+  width: 240px; height: 160px;
+  border-radius: 10px; border: 1px solid rgba(255,255,255,0.1);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.8); overflow: hidden;
+}
+.pin-button {
+  position: absolute; top: 8px; right: 8px; z-index: 10;
+  background: rgba(0,0,0,0.5); border: none; color: white;
+  padding: 6px; border-radius: 6px; cursor: pointer;
+  opacity: 0.3; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+}
+.pin-button:hover { opacity: 1; background: rgba(160,154,247,0.3); }
+.ws-meeting-tile:hover .pin-button { opacity: 0.8; }
+.ws-meeting-placeholder {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; height: 100%; gap: 10px;
+}
+.ws-meeting-avatar {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; font-weight: 700; color: #64748b;
+}
+.ws-meeting-name { font-size: 13px; color: #94a3b8; font-weight: 500; }
+.ws-meeting-status { font-size: 11px; color: #64748b; }
+.ws-meeting-label {
+  position: absolute; bottom: 8px; left: 10px; padding: 3px 10px;
+  background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+  border-radius: 4px; font-size: 11px; font-weight: 500; color: #e2e8f0;
+}
+
+/* ─── Copilot Panel (right) ──────────────────────────────────── */
+.ir-copilot-panel {
+  position: relative;
+  width: 544px; flex-shrink: 0; height: 100%;
+  background: #111113; overflow: hidden;
+  display: flex; flex-direction: column;
+  border-left: 1px solid rgba(255,255,255,0.07);
+}
+.ir-copilot-panel.collapsed { width: 48px; min-width: 48px; }
+.ir-copilot-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+}
+.ir-copilot-title { font-size: 13px; font-weight: 600; color: #e2e8f0; }
+.ir-ctrl-btn {
+  height: 36px; padding: 0 14px; border-radius: 8px; cursor: pointer;
+  background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  color: #94a3b8; font-size: 12px; font-weight: 600; transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.ir-ctrl-btn:hover { background: rgba(255,255,255,0.08); color: #e2e8f0; }
+.ir-ctrl-btn.recording { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #f87171; }
+.ir-section-tab {
+  flex: 1; padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500;
+  background: transparent; border: 1px solid transparent; color: #64748b; transition: all 0.15s;
+}
+.ir-section-tab:hover { color: #94a3b8; }
+.ir-section-tab.active { background: rgba(160,154,247,0.1); border-color: rgba(160,154,247,0.2); color: #A09AF7; }
+.ir-copilot-suggestion {
+  padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.07);
+  background: rgba(255,255,255,0.02); cursor: pointer; transition: all 0.15s; margin-bottom: 8px;
+}
+.ir-copilot-suggestion:hover { background: rgba(160,154,247,0.08); border-color: rgba(160,154,247,0.2); }
+.sg-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #A09AF7; margin-bottom: 6px; }
+.sg-text { font-size: 13px; color: #e2e8f0; line-height: 1.5; font-style: italic; }
+
+/* ─── Transcript Panel ───────────────────────────────────────── */
+.ws-transcript-panel { flex: 1; border-right: none; min-width: 0; }
+.ws-transcript-body {
+  flex: 1; overflow-y: auto; padding: 8px 16px;
+  display: flex; flex-direction: column; gap: 6px; scrollbar-width: thin;
+}
+.ws-transcript-empty {
+  display: flex; align-items: center; justify-content: center;
+  height: 100%; color: #64748b; font-size: 13px;
+}
+.ws-transcript-msg { padding: 8px 0; border-radius: 6px; }
+
+/* ─── Controls Bar ───────────────────────────────────────────── */
+.ir-controls-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 20px; background: #111113;
+  border-top: 1px solid rgba(255,255,255,0.07); flex-shrink: 0;
+  min-height: 60px; position: relative; z-index: 10000;
+  box-shadow: 0 -4px 12px rgba(0,0,0,0.5);
+}
+.ir-ctrl-btn-icon {
+  width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05); color: #94a3b8; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+}
+.ir-ctrl-btn-icon:hover { background: rgba(255,255,255,0.09); color: #e2e8f0; }
+.ir-ctrl-btn-icon.active { background: rgba(160,154,247,0.15); border-color: rgba(160,154,247,0.3); color: #A09AF7; }
+.ir-ctrl-btn-icon.muted { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.2); color: #f87171; }
+.ir-ctrl-btn-icon.end-call { background: #ef4444; border-color: #ef4444; color: white; width: 44px; height: 44px; }
+.ir-ctrl-btn-icon.end-call:hover { background: #dc2626; }
+.ir-ask-bar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 6px 6px 14px; background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.09); border-radius: 24px; width: 300px;
+}
+.ir-ask-bar input {
+  flex: 1; background: none; border: none; color: #e2e8f0; font-size: 13px; outline: none;
+}
+.ir-ask-bar input::placeholder { color: #475569; }
+
+/* ─── Loading State ──────────────────────────────────────────── */
+.ir-loading {
+  position: fixed; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 16px; background: #09090b; z-index: 1000;
+}
+.ir-loading-text { font-size: 15px; color: #64748b; }
+.spinner {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid rgba(160,154,247,0.2); border-top-color: #A09AF7;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

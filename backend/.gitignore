@@ -1,0 +1,59 @@
+# ──────────────────────────────────────
+# Environment & secrets  ← NEVER commit these
+# ──────────────────────────────────────
+# Copy .env.example → .env and fill in your own values.
+.env
+*.env
+
+# ──────────────────────────────────────
+# Python virtual environment
+# ──────────────────────────────────────
+# Run: python -m venv venv && pip install -r requirements.txt
+venv/
+.venv/
+env/
+
+# ──────────────────────────────────────
+# Python cache
+# ──────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+
+# ──────────────────────────────────────
+# Uploaded user files  ← runtime data, not source code
+# ──────────────────────────────────────
+# The uploads/ folder structure is preserved via .gitkeep files.
+uploads/resumes/*
+uploads/recordings/*
+!uploads/resumes/.gitkeep
+!uploads/recordings/.gitkeep
+
+# ──────────────────────────────────────
+# One-off / scratch scripts
+# ──────────────────────────────────────
+alter.py
+check_candidates.py
+cleanup.py
+cleanup_profiles.py
+create_db.py
+test2.py
+test3.py
+test4.py
+test_azure.py
+test_complete.py
+test_token.py
+
+# ──────────────────────────────────────
+# Logs & local data
+# ──────────────────────────────────────
+*.log
+*.db
+*.sqlite
+
+# ──────────────────────────────────────
+# Alembic local overrides
+# ──────────────────────────────────────
+alembic.ini.local

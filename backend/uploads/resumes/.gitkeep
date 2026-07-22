@@ -1,0 +1,3 @@
+# This file exists to preserve the resumes/ directory in git.
+# Uploaded resume files (PDF, DOCX) are ignored via backend/.gitignore.
+# In production, files are stored in GCS (GCS_BUCKET_NAME).

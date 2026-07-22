@@ -1,0 +1,90 @@
+# ──────────────────────────────────────
+# Dependencies
+# ──────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ──────────────────────────────────────
+# Build output
+# ──────────────────────────────────────
+.next/
+out/
+build/
+dist/
+
+# ──────────────────────────────────────
+# Environment & secrets  ← NEVER commit these
+# ──────────────────────────────────────
+# Copy .env.example → .env.local and fill in your own values.
+# See .env.example for a full list of required variables.
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+*.env
+
+# ──────────────────────────────────────
+# Python (backend / scripts)
+# ──────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+# ──────────────────────────────────────
+# Debug / scratch files  ← generated locally, not for source control
+# ──────────────────────────────────────
+dom_output.html
+rendered_dom.html
+ai_flow.html
+human_flow.html
+scrape_dom.js
+test-openai-relay.js
+fix_db.py
+*.log
+backend.log
+
+# ──────────────────────────────────────
+# Debug logs
+# ──────────────────────────────────────
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ──────────────────────────────────────
+# IDE / editor
+# ──────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ──────────────────────────────────────
+# TypeScript
+# ──────────────────────────────────────
+*.tsbuildinfo
+next-env.d.ts
+
+# ──────────────────────────────────────
+# Supabase local stack
+# ──────────────────────────────────────
+supabase/.temp/
+
+# ──────────────────────────────────────
+# Testing
+# ──────────────────────────────────────
+playwright-report/
+test-results/
+
+# ──────────────────────────────────────
+# Misc
+# ──────────────────────────────────────
+*.pem
+.vercel
