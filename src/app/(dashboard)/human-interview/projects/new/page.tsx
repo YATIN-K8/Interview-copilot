@@ -38,8 +38,8 @@ export default function CreateProjectPage() {
     if (!role.jd_text || !role.title) { setError("Enter a role title and JD text first."); return; }
     setLoading(true); setError("");
     try {
-      const result = await apiClient.analyzeJD(role.jd_text, role.title) as { rubric: typeof jdPreview extends null ? never : typeof jdPreview["rubric"]; warnings: string[] };
-      setJdPreview(result as typeof jdPreview);
+      const result = await apiClient.analyzeJD(role.jd_text, role.title) as any;
+      setJdPreview(result);
     } catch (e: unknown) {
       setError("JD analysis failed: " + String(e));
     } finally { setLoading(false); }

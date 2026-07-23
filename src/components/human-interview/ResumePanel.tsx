@@ -21,7 +21,7 @@ export default function ResumePanel({ data, collapsed, onToggleCollapse }: Props
   );
   const { candidate, role, fit_score, fit_score_breakdown: bd, claim_graph, verification_flags } = data as any;
   const topClaims = claim_graph ? Object.entries(claim_graph as Record<string,any>).sort(([,a],[,b])=>b.confidence-a.confidence).slice(0,8) : [];
-  const claimStats = claim_graph ? (() => { const e=Object.values(claim_graph as Record<string,any>); return { total:e.length, verified:e.filter((c:any)=>c.evidence_sources?.resume||c.evidence_sources?.external_profile).length, unverified:e.filter((c:any)=>!c.evidence_sources?.resume&&!c.evidence_sources?.external_profile).length }; })() : null;
+  const claimStats = claim_graph ? (() => { const e=Object.values(claim_graph as Record<string,any>); return { total:e.length, verified:e.filter((c: any)=>c.evidence_sources?.resume||c.evidence_sources?.external_profile).length, unverified:e.filter((c: any)=>!c.evidence_sources?.resume&&!c.evidence_sources?.external_profile).length }; })() : null;
   const fitColor = (s:number) => s>=75?"#10b981":s>=55?"#f59e0b":"#ef4444";
   return (
     <div className="ws-panel ws-resume-panel">

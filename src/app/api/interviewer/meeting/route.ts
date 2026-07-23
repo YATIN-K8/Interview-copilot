@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AccessToken, VideoGrant } from "livekit-server-sdk";
+import { AccessToken } from "livekit-server-sdk";
 
 // POST /api/interviewer/meeting/token
 
 export async function POST(req: NextRequest) {
-  const { room_name, participant_name, is_moderator = false } = await req.json();
+  const { room_name, participant_name = false } = await req.json();
 
   const apiKey = process.env.LIVEKIT_API_KEY;
   const apiSecret = process.env.LIVEKIT_API_SECRET;

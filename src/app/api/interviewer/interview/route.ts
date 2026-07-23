@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     // ── Quick Launch (from Aural.ai mode modal) ───────────────────────────────
     if (action === "quick-launch") {
       const body = await req.json();
-      const { aural_interview_id, interview_title, candidate_name, candidate_email, role_title, job_description } = body;
+      const { interview_title, candidate_name, candidate_email, role_title, job_description } = body;
 
       const project = await createProject({
         name: interview_title ?? "Interview",

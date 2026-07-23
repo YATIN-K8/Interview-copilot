@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Mic, MicOff, Video, VideoOff, Subtitles, PhoneOff, MonitorUp, Sparkles, Send, Flag, Users } from "lucide-react";
+import { Mic, MicOff, Video, VideoOff, Subtitles, PhoneOff, MonitorUp, Sparkles, Send, Flag } from "lucide-react";
 
 const FLAG_REASONS = [
   { value:"suspected_assistance", label:"Suspected external assistance" },
@@ -18,7 +18,7 @@ interface Props {
   flagReason: string; onFlagReasonChange: (r:string)=>void; onFlag: ()=>void; flagStatus: string;
 }
 
-export default function MeetingControls({ micOn, cameraOn, isScreenSharing, sttActive, currentSpeaker, completing, onToggleMic, onToggleCamera, onToggleScreenShare, onToggleSTT, onToggleSpeaker, onComplete, onTriggerCopilot, manualQuestion, onManualQuestionChange, onSendManualQuestion, flagReason, onFlagReasonChange, onFlag, flagStatus }: Props) {
+export default function MeetingControls({ micOn, cameraOn, isScreenSharing, sttActive,  completing, onToggleMic, onToggleCamera, onToggleScreenShare, onToggleSTT,  onComplete,  manualQuestion, onManualQuestionChange, onSendManualQuestion,  onFlagReasonChange, onFlag, flagStatus }: Props) {
   const [showFlag, setShowFlag] = useState(false);
   return (
     <div className="ir-controls-bar">

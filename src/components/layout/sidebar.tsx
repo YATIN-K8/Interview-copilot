@@ -21,7 +21,6 @@ import { cn } from "@/lib/utils";
 import {
     ArrowUpRight,
     BookMarked,
-    BrainCircuit,
     ChevronUp,
     FolderKanban,
     Gauge,
@@ -36,7 +35,6 @@ import {
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
-    PlayCircle,
     Plus,
     Settings,
     Sun

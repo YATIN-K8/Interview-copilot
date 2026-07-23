@@ -46,7 +46,7 @@ interface Props {
   suggestions: SuggestedQuestion[]; loadingSuggestions: boolean;
   onUseSuggestion: (q:string)=>void; onTriggerCopilot: ()=>void; onToggleSpeaker: ()=>void;
   transcript: TranscriptEntry[]; interimText: string; currentSpeaker: "interviewer"|"candidate";
-  candidateName: string; transcriptEndRef: React.RefObject<HTMLDivElement|null>;
+  candidateName: string; transcriptEndRef: any;
   activeTab: "transcript"|"suggestions"|"chat"; onTabChange: (t:"transcript"|"suggestions"|"chat")=>void;
 }
 

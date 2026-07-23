@@ -3,9 +3,7 @@ import { analyzeJD } from "@/lib/interviewer-ai";
 import {
   listProjects,
   createProject,
-  listRoles,
-  createRole,
-} from "@/lib/interviewer-db";
+  } from "@/lib/interviewer-db";
 
 // POST /api/interviewer/jd/analyze
 // GET  /api/interviewer/jd/projects

@@ -15,8 +15,8 @@ interface SuggestedQuestion { question: string; reason: string; skill_tested: st
 
 interface Props {
   candidateId: string;
-  prefetchedCandidate: Record<string, unknown> | null;
-  prefetchedInterview: Record<string, unknown> | null;
+  prefetchedCandidate: any | null;
+  prefetchedInterview: any | null;
 }
 
 export default function InterviewRoomClient({ candidateId, prefetchedCandidate, prefetchedInterview }: Props) {
@@ -24,15 +24,15 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
   const { state: ms, joinRoom, leaveRoom, toggleMic, toggleCamera } = useMeeting();
 
   // Seed state directly from server-prefetched data — no loading flash
-  const [candidate, setCandidate] = useState<any>(prefetchedCandidate);
-  const [interview, setInterview] = useState<any>(prefetchedInterview);
+  const [candidate] = useState<any | null>(prefetchedCandidate);
+  const [interview, setInterview] = useState<any | null>(prefetchedInterview);
   const [loading, setLoading] = useState(true);
 
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [sttActive, setSttActive] = useState(false);
   const [transcript, setTranscript] = useState<TranscriptEntry[]>(() => {
     // Restore transcript from prefetched interview if available
-    const tx = (prefetchedInterview as any)?.transcript ?? "";
+    const tx = (prefetchedInterview as any)?.transcript as string ?? "";
     if (!tx) return [];
     const lines = tx.split("\n").filter(Boolean);
     let q = 0;
@@ -49,7 +49,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
   const [copilotCollapsed, setCopilotCollapsed] = useState(false);
   const [resumeCollapsed, setResumeCollapsed] = useState(false);
   const [copilotTab, setCopilotTab] = useState<"transcript" | "suggestions" | "chat">("transcript");
-  const [currentSection, setCurrentSection] = useState("common_core");
+  const [currentSection] = useState("common_core");
   const [flagReason, setFlagReason] = useState("suspected_assistance");
   const [flagStatus, setFlagStatus] = useState("");
   const [elapsed, setElapsed] = useState(0);
@@ -57,6 +57,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
   const [copied, setCopied] = useState(false);
   const [manualQ, setManualQ] = useState("");
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -66,18 +67,17 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
       try {
         // startInterview ensures DB record exists; candidate data already in state
         const intData = await apiClient.startInterview(candidateId);
-        if (!interview) setInterview(intData);
+        if (!interview) setInterview(intData as any);
         await joinRoom(candidateId, "Interviewer", "interviewer");
         setLoading(false);
 
-        // ── Preload opening Copilot suggestions immediately (not on button click) ──
-        if (intData?.id) {
+        if ((intData as any)?.id) {
           setLoadingSugg(true);
-          apiClient.getSuggestions(intData.id, {
+          apiClient.getSuggestions((intData as any).id, {
             current_section: "common_core",
             transcript: "",
           }).then((res: any) => {
-            setSuggestions(res?.suggestions ?? []);
+            setSuggestions((res?.suggestions as SuggestedQuestion[]) ?? []);
           }).catch(() => {}).finally(() => setLoadingSugg(false));
         }
       } catch (err) {
@@ -86,20 +86,24 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
       }
     };
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [candidateId]);
 
   useEffect(() => {
     if (loading) return;
     timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => { leaveRoom(); if (timerRef.current) clearInterval(timerRef.current); stopSTT(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading]);
 
   useEffect(() => { transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [transcript, interimText]);
 
   const startSTT = useCallback(() => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) { alert("Speech recognition not supported. Use Chrome or Edge."); return; }
     const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = "en-US";
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.onresult = (event: any) => {
       let interim = "", final = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -116,9 +120,11 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
       }
       if (interim) setInterimText(interim);
     };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.onerror = (e: any) => { if (e.error !== "no-speech") setSttActive(false); };
     r.onend = () => { if (sttActive) { try { r.start(); } catch { } } };
     r.start(); recognitionRef.current = r; setSttActive(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentSpeaker, questionCount, transcript, sttActive, interview]);
 
   const stopSTT = () => { recognitionRef.current?.stop(); recognitionRef.current = null; setSttActive(false); setInterimText(""); };
@@ -131,7 +137,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
     const last = entries.filter((e) => e.speaker === "candidate").pop();
     try {
       const res = await apiClient.getSuggestions(interview.id, { current_section: currentSection, transcript: txt, latest_answer: last?.text });
-      setSuggestions((res as any).suggestions || []);
+      setSuggestions((res as any).suggestions as SuggestedQuestion[] || []);
     } catch (e) { console.error(e); }
     setLoadingSugg(false);
   };
@@ -164,8 +170,9 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
   };
 
   const fmt = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  const candidateName = (candidate as any)?.candidate?.name || "Candidate";
-  const interviewTitle = `${(candidate as any)?.role?.title || "Software Engineer"} Interview`;
+  const candidateName = (candidate as any)?.candidate as { name?: string } | undefined;
+  const cName = candidateName?.name || "Candidate";
+  const interviewTitle = `${((candidate as any)?.role as { title?: string } | undefined)?.title || "Software Engineer"} Interview`;
 
   if (loading) return (
     <div className="ir-loading"><div className="spinner" style={{ width: 48, height: 48 }} /><div className="ir-loading-text">Connecting to room...</div></div>
@@ -177,7 +184,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
         <div className="ws-header-left">
           <div className="ws-header-dot" />
           <div className="ws-header-title">{interviewTitle}</div>
-          <div className="ws-header-candidate">{candidateName}</div>
+          <div className="ws-header-candidate">{cName}</div>
           <button
             onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/human-interview/join/${candidateId}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             style={{ background: copied ? "rgba(160,154,247,0.2)" : "rgba(255,255,255,0.1)", border: `1px solid ${copied ? "rgba(160,154,247,0.4)" : "rgba(255,255,255,0.1)"}`, color: copied ? "#A09AF7" : "#e2e8f0", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer", marginLeft: 12, transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
@@ -200,7 +207,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
           sttActive={sttActive} suggestions={suggestions} loadingSuggestions={loadingSugg}
           onUseSuggestion={(text) => { const e: TranscriptEntry = { speaker: "interviewer", text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }), questionNum: questionCount + 1 }; setTranscript((p) => [...p, e]); setQuestionCount((q) => q + 1); if (interview?.id) apiClient.publishEvent(interview.id, "transcript_segment", { speaker: "interviewer", text }).catch(console.error); }}
           onTriggerCopilot={() => triggerCopilot(transcript)} onToggleSpeaker={() => setCurrentSpeaker((s) => s === "interviewer" ? "candidate" : "interviewer")}
-          transcript={transcript} interimText={interimText} currentSpeaker={currentSpeaker} candidateName={candidateName}
+          transcript={transcript} interimText={interimText} currentSpeaker={currentSpeaker} candidateName={cName}
           transcriptEndRef={transcriptEndRef} activeTab={copilotTab} onTabChange={setCopilotTab}
         />
       </div>

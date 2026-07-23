@@ -69,12 +69,13 @@ export default function RoleDetailPage() {
     setLoading(false);
   };
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [roleId]);
 
   async function handleAddCandidate(e: React.FormEvent) {
     e.preventDefault();
     const c = await apiClient.addCandidate({ role_id: roleId, ...addForm });
-    setPendingCandidate(c.id);
+    setPendingCandidate((c as any).id);
     setShowAdd(false);
     setAddForm({ name: "", email: "", source: "manual" });
     setUploadStatus("Candidate added. Now upload their resume below.");
@@ -165,7 +166,7 @@ export default function RoleDetailPage() {
                 <label htmlFor={f.id} style={{ fontSize: 12, color: "#94a3b8", fontWeight: 500 }}>{f.label}</label>
                 <input
                   id={f.id} required={f.required} placeholder={f.placeholder}
-                  value={(addForm as any)[f.key]}
+                  value={(addForm as any)[f.key] as string}
                   onChange={e => setAddForm(prev => ({ ...prev, [f.key]: e.target.value }))}
                   style={{
                     padding: "9px 12px", borderRadius: 8, fontSize: 13, color: "#e2e8f0",

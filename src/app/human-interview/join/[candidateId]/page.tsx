@@ -72,7 +72,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave:()=>voi
   const [micOn, setMicOn] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
-  useEffect(()=>{ if(!localParticipant) return; const h=(t:any)=>{ if(t.source==="screen_share") setScreenOn(false); }; localParticipant.on("localTrackUnpublished",h); return()=>localParticipant.off("localTrackUnpublished",h); },[localParticipant]);
+  useEffect(()=>{ if(!localParticipant) return; const h=(t:any)=>{ if(t.source==="screen_share") setScreenOn(false); }; localParticipant.on("localTrackUnpublished",h); return () => { localParticipant.off("localTrackUnpublished",h); }; },[localParticipant]);
   const btnStyle=(on:boolean,danger?:boolean):React.CSSProperties=>({width:44,height:44,borderRadius:"50%",border:"none",cursor:"pointer",background:danger?"#ef4444":on?"rgba(255,255,255,0.08)":"rgba(239,68,68,0.15)",color:danger?"white":on?"#e2e8f0":"#f87171",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s"});
   return (
     <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:12,padding:"14px 24px",borderTop:"1px solid rgba(255,255,255,0.06)",background:"rgba(255,255,255,0.02)",flexShrink:0}}>
