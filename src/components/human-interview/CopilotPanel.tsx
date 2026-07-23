@@ -46,6 +46,7 @@ interface Props {
   suggestions: SuggestedQuestion[]; loadingSuggestions: boolean;
   onUseSuggestion: (q:string)=>void; onTriggerCopilot: ()=>void; onToggleSpeaker: ()=>void;
   transcript: TranscriptEntry[]; interimText: string; currentSpeaker: "interviewer"|"candidate";
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   candidateName: string; transcriptEndRef: any;
   activeTab: "transcript"|"suggestions"|"chat"; onTabChange: (t:"transcript"|"suggestions"|"chat")=>void;
 }
@@ -54,7 +55,7 @@ export default function CopilotPanel({ collapsed, onToggleCollapse, sttActive, s
   const [width, setWidth] = useState(420);
   const resizing = useRef(false);
   useEffect(() => {
-    const mm = (e: MouseEvent) => { if (!resizing.current) return; setWidth(w=>Math.max(280,Math.min(window.innerWidth*0.38,window.innerWidth-e.clientX))); };
+    const mm = (e: MouseEvent) => { if (!resizing.current) return; setWidth(Math.max(280,Math.min(window.innerWidth*0.38,window.innerWidth-e.clientX))); };
     const mu = () => { resizing.current=false; };
     window.addEventListener("mousemove",mm); window.addEventListener("mouseup",mu);
     return ()=>{ window.removeEventListener("mousemove",mm); window.removeEventListener("mouseup",mu); };
@@ -104,13 +105,13 @@ export default function CopilotPanel({ collapsed, onToggleCollapse, sttActive, s
                   suggestions.map((s,i)=>(
                     <div key={i} className="ir-copilot-suggestion" onClick={()=>onUseSuggestion(s.question)}>
                       <div className="sg-type">Follow Up · Priority {s.priority}</div>
-                      <div className="sg-text">"{s.question}"</div>
+                      <div className="sg-text">&ldquo;{s.question}&rdquo;</div>
                     </div>
                   ))
                 ):(
                   <div style={{textAlign:"center",padding:20,color:"#475569",fontSize:12}}>
                     <div style={{marginBottom:12}}>{transcript.length===0?"Start the interview to get AI follow-up suggestions":"Click to generate AI follow-up questions."}</div>
-                    <button onClick={onTriggerCopilot} disabled={transcript.length===0} className="ir-ctrl-btn" style={{opacity:transcript.length===0?0.5:1}}>Generate Follow Up's</button>
+                    <button onClick={onTriggerCopilot} disabled={transcript.length===0} className="ir-ctrl-btn" style={{opacity:transcript.length===0?0.5:1}}>Generate Follow Up&apos;s</button>
                   </div>
                 )}
               </div>

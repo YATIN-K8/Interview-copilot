@@ -75,6 +75,7 @@ export default function RoleDetailPage() {
   async function handleAddCandidate(e: React.FormEvent) {
     e.preventDefault();
     const c = await apiClient.addCandidate({ role_id: roleId, ...addForm });
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     setPendingCandidate((c as any).id);
     setShowAdd(false);
     setAddForm({ name: "", email: "", source: "manual" });
@@ -87,6 +88,7 @@ export default function RoleDetailPage() {
     if (!cid) { setUploadStatus("Select or create a candidate first."); return; }
     setUploadStatus("Uploading & parsing resume...");
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await apiClient.uploadResume(cid, file) as any;
       setUploadStatus(
         `✓ Parsed: ${result.total_claims ?? "?"} claims found (${result.claims_with_evidence ?? "?"} with evidence). Click "Score" to compute Fit Score.`
@@ -166,6 +168,7 @@ export default function RoleDetailPage() {
                 <label htmlFor={f.id} style={{ fontSize: 12, color: "#94a3b8", fontWeight: 500 }}>{f.label}</label>
                 <input
                   id={f.id} required={f.required} placeholder={f.placeholder}
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   value={(addForm as any)[f.key] as string}
                   onChange={e => setAddForm(prev => ({ ...prev, [f.key]: e.target.value }))}
                   style={{

@@ -38,6 +38,7 @@ export default function CreateProjectPage() {
     if (!role.jd_text || !role.title) { setError("Enter a role title and JD text first."); return; }
     setLoading(true); setError("");
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await apiClient.analyzeJD(role.jd_text, role.title) as any;
       setJdPreview(result);
     } catch (e: unknown) {

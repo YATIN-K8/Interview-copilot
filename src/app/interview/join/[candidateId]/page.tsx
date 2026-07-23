@@ -82,6 +82,7 @@ function CandidateVideoGrid() {
           const isPinned = actualPinnedId === id;
           const isUnpinned = actualPinnedId && !isPinned;
           return renderTile(id, isPinned, isUnpinned, hasTrack ? (
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
             <VideoTrack trackRef={{ ...trackRef, publication: actualPublication } as any} style={{ width: "100%", height: "100%", objectFit: "cover", transform: isLocal ? "scaleX(-1)" : undefined }} />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 8, color: "#475569" }}>
@@ -98,9 +99,11 @@ function CandidateVideoGrid() {
           const id = `screen-${p?.identity || "unknown"}`;
           const isPinned = actualPinnedId === id || actualPinnedId === p?.identity;
           const isUnpinned = actualPinnedId && !isPinned;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return renderTile(id, isPinned, isUnpinned, trackRef.publication?.track ? <VideoTrack trackRef={trackRef as any} style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : null, p?.name || "Screen Share", () => setPinnedId(pinnedId === id ? null : id));
         })}
       </div>
+      {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
       {audioTracks.map((trackRef) => trackRef.publication?.track ? <AudioTrack key={trackRef.participant?.identity} trackRef={trackRef as any} /> : null)}
     </>
   );
@@ -169,6 +172,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave: () => 
 
   useEffect(() => {
     if (!localParticipant) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const handler = (track: any) => { if (track.source === "screen_share") setScreenOn(false); };
     localParticipant.on("localTrackUnpublished", handler);
     return () => { localParticipant.off("localTrackUnpublished", handler); };

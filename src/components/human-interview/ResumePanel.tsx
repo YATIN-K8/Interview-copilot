@@ -19,8 +19,11 @@ export default function ResumePanel({ data, collapsed, onToggleCollapse }: Props
       <div className="ws-panel-body"><div style={{textAlign:"center",padding:40,color:"#64748b"}}><div className="spinner" style={{width:24,height:24,margin:"0 auto 12px"}}/>Loading...</div></div>
     </div>
   );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { candidate, role, fit_score, fit_score_breakdown: bd, claim_graph, verification_flags } = data as any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const topClaims = claim_graph ? Object.entries(claim_graph as Record<string,any>).sort(([,a],[,b])=>b.confidence-a.confidence).slice(0,8) : [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const claimStats = claim_graph ? (() => { const e=Object.values(claim_graph as Record<string,any>); return { total:e.length, verified:e.filter((c: any)=>c.evidence_sources?.resume||c.evidence_sources?.external_profile).length, unverified:e.filter((c: any)=>!c.evidence_sources?.resume&&!c.evidence_sources?.external_profile).length }; })() : null;
   const fitColor = (s:number) => s>=75?"#10b981":s>=55?"#f59e0b":"#ef4444";
   return (
@@ -64,6 +67,7 @@ export default function ResumePanel({ data, collapsed, onToggleCollapse }: Props
         {verification_flags?.length>0&&(
           <div className="ws-section">
             <div className="ws-section-label" style={{display:"flex",alignItems:"center",gap:6}}><AlertTriangle size={12}/>Flags ({verification_flags.length})</div>
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
             {verification_flags.slice(0,3).map((f:any,i:number)=><div key={i} className="ws-flag-item">{typeof f==="string"?f:f.reason||"Unspecified"}</div>)}
           </div>
         )}
@@ -71,6 +75,7 @@ export default function ResumePanel({ data, collapsed, onToggleCollapse }: Props
           <div className="ws-section">
             <div className="ws-section-label">Key Claims</div>
             <div style={{display:"flex",flexDirection:"column",gap:4}}>
+              {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
               {topClaims.map(([id,claim]:any)=>{const ev=claim.evidence_sources?.resume||claim.evidence_sources?.external_profile;return(
                 <div key={id} className="ws-claim-item"><span className={`ws-claim-dot ${ev?"verified":"pending"}`}/><span className="ws-claim-text">{claim.text}</span><span className="ws-claim-conf">{(claim.confidence*100).toFixed(0)}%</span></div>
               );})}

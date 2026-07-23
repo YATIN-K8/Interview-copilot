@@ -97,6 +97,7 @@ export function InterviewModeModal({
       // Navigate to the Human Interview workspace
       router.push(`/human-interview/interview/${candidateId}`);
       onClose();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (err: any) {
       console.error("Quick-launch failed:", err);
       setErrorMsg(

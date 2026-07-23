@@ -26,6 +26,7 @@ function CandidateVideoGrid() {
     <div className={`ws-meeting-grid ${actualPin?"has-pinned":""}`} style={actualPin?{display:"block",overflow:"hidden",flex:1,background:"#09090b",position:"relative"}:gridStyle}>
       {cam.map(tr=>{ const p=tr.participant; const isLocal=p?.identity===localParticipant?.identity; const pub=isLocal&&localParticipant?localParticipant.getTrackPublication(Track.Source.Camera):tr.publication; const hasTrack=!!pub?.track; const id=p?.identity||"unknown"; const isPinned=actualPin===id; const isUnpin=actualPin&&!isPinned;
         return (<div key={id} className={`ws-meeting-tile ${isPinned?"pinned":isUnpin?"unpinned":""}`} onMouseDown={isUnpin?e=>{setDragging(true);ds.current={x:e.clientX,y:e.clientY,ox:drag.x,oy:drag.y}}:undefined} style={{position:actualPin?"absolute":"relative",background:"#111113",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",minHeight:0,transform:isUnpin?`translate(${drag.x}px,${drag.y}px)`:"none",cursor:isUnpin?(dragging?"grabbing":"grab"):"default"}}>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {hasTrack?<VideoTrack trackRef={{...tr,publication:pub} as any} style={{width:"100%",height:"100%",objectFit:"cover",transform:isLocal?"scaleX(-1)":undefined}}/>:(<div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"100%",gap:8,color:"#475569"}}><div style={{width:64,height:64,borderRadius:"50%",background:"rgba(255,255,255,0.04)",border:"1px solid rgba(255,255,255,0.08)",display:"flex",alignItems:"center",justifyContent:"center",color:"#71717a",fontSize:26,fontWeight:700}}>{(p?.name||"?").charAt(0).toUpperCase()}</div><div style={{fontSize:13,color:"#e2e8f0",fontWeight:500}}>{p?.name||"Participant"}</div><div style={{fontSize:11,display:"flex",alignItems:"center",gap:4}}><VideoOff size={12}/>Camera off</div></div>)}
           <div className="ws-meeting-label">{isLocal?`${p?.name||"You"} (You)`:(p?.name||"Interviewer")}</div>
           <button className="pin-button" onMouseDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setPinned(pinned===id?null:id);}}>{pinned===id?<PinOff size={14}/>:<Pin size={14}/>}</button>
@@ -33,12 +34,14 @@ function CandidateVideoGrid() {
       })}
       {screen.map(tr=>{ const p=tr.participant; const hasTrack=!!tr.publication?.track; const id=`screen-${p?.identity||"unknown"}`; const isPinned=actualPin===id||actualPin===p?.identity; const isUnpin=actualPin&&!isPinned;
         return (<div key={id} className={`ws-meeting-tile ${isPinned?"pinned":isUnpin?"unpinned":""}`} style={{position:actualPin?"absolute":"relative",background:"#111113",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",minHeight:0}}>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {hasTrack&&<VideoTrack trackRef={tr as any} style={{width:"100%",height:"100%",objectFit:"contain"}}/>}
           <div className="ws-meeting-label">{p?.name||"Screen Share"}</div>
           <button className="pin-button" onMouseDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();setPinned(pinned===id?null:id);}}>{pinned===id?<PinOff size={14}/>:<Pin size={14}/>}</button>
         </div>);
       })}
     </div>
+    {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
     {audio.map(tr=>tr.publication?.track?<AudioTrack key={tr.participant?.identity} trackRef={tr as any}/>:null)}
   </>);
 }
@@ -72,6 +75,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave:()=>voi
   const [micOn, setMicOn] = useState(false);
   const [camOn, setCamOn] = useState(false);
   const [screenOn, setScreenOn] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   useEffect(()=>{ if(!localParticipant) return; const h=(t:any)=>{ if(t.source==="screen_share") setScreenOn(false); }; localParticipant.on("localTrackUnpublished",h); return () => { localParticipant.off("localTrackUnpublished",h); }; },[localParticipant]);
   const btnStyle=(on:boolean,danger?:boolean):React.CSSProperties=>({width:44,height:44,borderRadius:"50%",border:"none",cursor:"pointer",background:danger?"#ef4444":on?"rgba(255,255,255,0.08)":"rgba(239,68,68,0.15)",color:danger?"white":on?"#e2e8f0":"#f87171",display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s"});
   return (

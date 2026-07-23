@@ -6,6 +6,9 @@
 
 const BASE = "/api/interviewer";
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface CandidateFullData { candidate: any; role: any; fit_score: number | null; fit_score_breakdown: Record<string, number> | null; claim_graph: Record<string, any> | null; verification_flags: any[] | null; [key: string]: unknown; }
+
 // ── In-memory cache (read-only calls, 60s TTL) ────────────────────────────────
 const _cache = new Map<string, { data: unknown; ts: number }>();
 const CACHE_TTL_MS = 60_000;
@@ -19,7 +22,7 @@ function setCached(key: string, data: unknown) {
   _cache.set(key, { data, ts: Date.now() });
 }
 function bustCache(...prefixes: string[]) {
-  for (const key of _cache.keys()) {
+  for (const key of Array.from(_cache.keys())) {
     if (prefixes.some((p) => key.startsWith(p))) _cache.delete(key);
   }
 }

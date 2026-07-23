@@ -61,7 +61,7 @@ async function extractTextFromFile(file: File): Promise<string> {
 // ── POST /api/interviewer/resume/candidates/[id]/score ───────────────────────
 
 export async function GET(req: NextRequest) {
-  const { searchParams, pathname } = new URL(req.url);
+  const { searchParams } = new URL(req.url);
   const roleId = searchParams.get("role_id");
   const candidateId = searchParams.get("candidate_id");
 

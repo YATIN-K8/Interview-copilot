@@ -54,7 +54,9 @@ function ChatBridge() {
       from: { name: m.from?.name ?? m.from?.identity ?? "Unknown", isLocal: !!m.from?.isLocal },
       timestamp: m.timestamp,
     }));
-    _setChatBridge({ messages: mapped, send, isSending });
+    // Wrap send so its return type matches (m: string) => Promise<void>
+    const wrappedSend = async (m: string): Promise<void> => { await send(m); };
+    _setChatBridge({ messages: mapped, send: wrappedSend, isSending });
   }, [chatMessages, send, isSending, _setChatBridge]);
 
   return null;
@@ -201,6 +203,7 @@ function VideoGrid() {
           >
             {hasTrack ? (
               <VideoTrack
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 trackRef={{ ...tr, publication: pub } as any}
                 style={{
                   width: "100%",
@@ -285,6 +288,7 @@ function VideoGrid() {
           >
             {hasTrack && (
               <VideoTrack
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
                 trackRef={tr as any}
                 style={{
                   width: "100%",
@@ -332,6 +336,7 @@ function VideoGrid() {
       <RoomAudioRenderer />
       {audioTracks.map((tr) =>
         tr.publication?.track ? (
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           <AudioTrack key={tr.participant?.identity} trackRef={tr as any} />
         ) : null,
       )}
