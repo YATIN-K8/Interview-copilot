@@ -1,7 +1,9 @@
 const { chromium } = require('playwright');
 const path = require('path');
+const fs = require('fs');
 
-const ARTIFACTS_DIR = 'C:\\Users\\Yatin\\.gemini\\antigravity\\brain\\9f9061dc-c7b7-4b62-8d32-c3a9c21dadd4\\artifacts';
+const ARTIFACTS_DIR = process.env.E2E_ARTIFACTS_DIR || path.join(__dirname, 'test-results', 'artifacts');
+if (!fs.existsSync(ARTIFACTS_DIR)) fs.mkdirSync(ARTIFACTS_DIR, { recursive: true });
 
 (async () => {
   console.log("Launching browser...");

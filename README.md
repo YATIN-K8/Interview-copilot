@@ -200,8 +200,8 @@ npm install -g supabase
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/YATIN-K8/push.auropro.git
-cd push.auropro
+git clone https://github.com/YATIN-K8/Interview-copilot.git
+cd Interview-copilot
 ```
 
 ### 2. Configure Environment Variables
@@ -211,14 +211,16 @@ The application needs two `.env` files - one for the frontend/voice relay and on
 #### Frontend & Voice Relay
 
 ```bash
-cp .env.example .env.local
+# Copy to .env (used by Next.js dev server and voice relay)
+cp .env.example .env
 ```
 
-Edit `.env.local` and fill in:
+Edit `.env` and fill in:
 
 | Variable | What it is | Required? |
 | :--- | :--- | :--- |
-| `OPENAI_API_KEY` | Your OpenAI API key (for GPT-4o and Realtime API) | Yes |
+| `OPENAI_API_KEY` | Your OpenAI API key (for GPT-4o and Realtime API). Also accepts Groq-compatible keys — set `OPENAI_BASE_URL` accordingly. | Yes |
+| `OPENAI_BASE_URL` | Override the OpenAI base URL (e.g. `https://api.groq.com/openai/v1` for Groq) | Optional |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase API URL - auto-generated when you run `supabase start` | Yes |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key - auto-generated | Yes |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key - auto-generated | Yes |
@@ -228,7 +230,7 @@ Edit `.env.local` and fill in:
 | `LIVEKIT_API_SECRET` | LiveKit API secret | For Human Mode |
 | `GEMINI_API_KEY` | Google Gemini key (optional relay LLM fallback) | Optional |
 
-> **Tip:** When you run `npx supabase start`, it prints all the Supabase keys. Copy them into your `.env.local`.
+> **Tip:** When you run `npx supabase start`, it prints all the Supabase keys. Copy them into your `.env`.
 
 #### FastAPI Backend
 

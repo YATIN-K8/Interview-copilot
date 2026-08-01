@@ -72,7 +72,7 @@ class InterviewEventResponse(BaseModel):
 class QuickLaunchRequest(BaseModel):
     """
     Called by Aural.ai when the interviewer picks 'Human Interview' mode.
-    Creates a minimal Project → Role → Candidate chain in Antifirm's DB
+    Creates a minimal Project → Role → Candidate chain in the DB
     and returns the candidateId so the frontend can route directly to
     /interview/:candidateId.
     """
@@ -86,7 +86,7 @@ class QuickLaunchRequest(BaseModel):
 
 class QuickLaunchResponse(BaseModel):
     candidate_id: str
-    interview_id: str                 # Antifirm interview ID
+    interview_id: str                 # Backend interview ID
     project_id: str
     role_id: str
     interviewer_url: str              # /interview/:candidateId  (frontend route)

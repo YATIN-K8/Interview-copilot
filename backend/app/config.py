@@ -5,7 +5,7 @@ from functools import lru_cache
 class Settings(BaseSettings):
     # ─── OpenAI ────────────────────────────────────────────
     openai_api_key: str = ""
-    openai_model: str = "gpt-4o"
+    openai_model: str = "openai/gpt-oss-120b"
 
     # ─── GCP (still used for Cloud Storage, Secret Manager) ─
     gcp_project_id: str = "your-gcp-project-id"

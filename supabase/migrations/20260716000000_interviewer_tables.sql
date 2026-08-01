@@ -1,5 +1,5 @@
 -- ============================================================
--- Antifirm Interviewer Tables — Supabase Migration
+-- Interview Copilot — Interviewer Tables — Supabase Migration
 -- Run once via: supabase db push  OR  paste into SQL Editor
 -- ============================================================
 

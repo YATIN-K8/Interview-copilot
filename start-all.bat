@@ -2,14 +2,14 @@
 setlocal
 
 echo ============================================================
-echo     Aural.ai  ^|  Unified Startup (All Services)
+echo     Interview Copilot  ^|  Unified Startup (All Services)
 echo ============================================================
 echo.
 echo   [0] Docker Desktop Check
-echo   [1] Supabase Local Backend       ^>^>  http://127.0.0.1:64321
-echo   [2] Aural.ai Web Server (dev)    ^>^>  http://localhost:3000
-echo   [3] Aural.ai Voice Relay         ^>^>  ws://localhost:8767
-echo   [5] Antifirm FastAPI Backend     ^>^>  http://localhost:8000
+echo   [1] Supabase Local Backend          >^>  http://127.0.0.1:64321
+echo   [2] Interview Copilot Web Server    >^>  http://localhost:3000
+echo   [3] OpenAI Voice Relay              >^>  ws://localhost:8767
+echo   [4] FastAPI Backend                 >^>  http://localhost:8000
 echo.
 echo ============================================================
 echo.
@@ -37,7 +37,7 @@ echo.
 REM ── [1] Start Supabase local stack ────────────────────────────────────────────
 echo [1/5] Starting Supabase local stack (port 64321)...
 cd /d %~dp0
-npx supabase start
+call npx supabase start
 if %errorlevel% neq 0 (
     echo.
     echo   WARNING: Supabase may already be running or failed to start.
@@ -47,23 +47,23 @@ if %errorlevel% neq 0 (
 echo.
 
 REM ── [2] Aural.ai Next.js dev server ──────────────────────────────────────────
-echo [2/5] Starting Aural.ai Web Server in dev mode (port 3000)...
-start "Aural Web Server" cmd /k "cd /d %~dp0 && npm run dev"
+echo [2/5] Starting Interview Copilot Web Server in dev mode (port 3000)...
+start "Interview Copilot Web" cmd /k "cd /d %~dp0 && npm run dev"
 
 REM ── [3] Aural.ai OpenAI Voice Relay ──────────────────────────────────────────
 echo [3/5] Starting OpenAI Voice Relay (port 8767)...
-start "Aural Voice Relay" cmd /k "cd /d %~dp0 && npm run dev:openai-voice"
+start "Interview Copilot Voice Relay" cmd /k "cd /d %~dp0 && npm run dev:openai-voice"
 
 
-REM ── [5] Antifirm FastAPI backend ─────────────────────────────────────────────
-echo [4/4] Starting Antifirm FastAPI Backend (port 8000)...
-start "Antifirm API" cmd /k "cd /d %~dp0backend && venv\Scripts\activate && uvicorn app.main:app --reload --port 8000"
+REM ── [5] FastAPI backend ─────────────────────────────────────────────
+echo [4/4] Starting FastAPI Backend (port 8000)...
+start "Backend API" cmd /k "cd /d %~dp0backend && venv\Scripts\activate && uvicorn app.main:app --reload --port 8000"
 
 echo.
 echo Waiting for services to boot...
 timeout /t 8 /nobreak >nul
 
-echo Opening Aural.ai in browser...
+echo Opening Interview Copilot in browser...
 start http://localhost:3000
 
 echo.
@@ -71,10 +71,10 @@ echo ============================================================
 echo  ALL SERVICES RUNNING
 echo ============================================================
 echo.
-echo  Supabase Studio   ^>^>  http://127.0.0.1:64323
-echo  Aural.ai          ^>^>  http://localhost:3000
-echo  Human Interview   ^>^>  http://localhost:3000/human-interview
-echo  Antifirm API      ^>^>  http://localhost:8000/docs
+echo  Supabase Studio    >^>  http://127.0.0.1:64323
+echo  Interview Copilot  >^>  http://localhost:3000
+echo  Human Interview    >^>  http://localhost:3000/human-interview
+echo  Backend API Docs   >^>  http://localhost:8000/docs
 echo.
 echo  (Close this window — the service terminals will stay open)
 pause

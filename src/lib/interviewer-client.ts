@@ -1,5 +1,5 @@
 /**
- * Antifirm Interviewer — Frontend API Client (TypeScript)
+ * Interview Copilot — Frontend API Client (TypeScript)
  * All calls go to Next.js API routes at /api/interviewer/*
  * Replaces the old Axios client that pointed to localhost:8000
  */

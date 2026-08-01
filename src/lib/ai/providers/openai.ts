@@ -5,8 +5,8 @@ import { type LLMProvider, type GenerationParams, type LLMResponse, type LLMMess
 export class OpenAIProvider implements LLMProvider {
   id = "openai";
   name = "OpenAI";
-  models = ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo", "o3-mini"];
-  defaultModel = "gpt-4o-mini";
+  models = ["openai/gpt-oss-120b"];
+  defaultModel = "openai/gpt-oss-120b";
 
   private client: OpenAI;
 

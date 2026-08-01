@@ -1,5 +1,5 @@
 /**
- * Antifirm AI Services — TypeScript port of all Python OpenAI services.
+ * Interview Copilot AI Services — TypeScript port of all Python OpenAI services.
  * JD Analyzer, Resume Parser, Resume Scorer, Interview Copilot, Scoring Engine.
  */
 
@@ -10,7 +10,10 @@ import OpenAI from "openai";
 let _client: OpenAI | null = null;
 function getClient(): OpenAI {
   if (!_client) {
-    _client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY! });
+    _client = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY!,
+      baseURL: process.env.OPENAI_BASE_URL,
+    });
   }
   return _client;
 }
@@ -18,7 +21,7 @@ function getClient(): OpenAI {
 async function callJson(system: string, user: string, maxTokens = 2000): Promise<Record<string, unknown>> {
   const client = getClient();
   const res = await client.chat.completions.create({
-    model: "gpt-4o",
+    model: "openai/gpt-oss-120b",
     messages: [
       { role: "system", content: system },
       { role: "user", content: user },

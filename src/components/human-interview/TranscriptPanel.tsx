@@ -2,7 +2,6 @@
 
 /**
  * TranscriptPanel — Scrollable live conversation transcript.
- * Ported from Antifirm's TranscriptPanel.tsx.
  */
 
 import React from "react";

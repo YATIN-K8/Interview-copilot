@@ -2,7 +2,6 @@
 
 /**
  * MeetingProvider — React context that manages LiveKit token state.
- * Ported from Antifirm's MeetingContext.tsx.
  * Used by InterviewRoom to obtain token/URL for the LiveKitRoom component.
  */
 

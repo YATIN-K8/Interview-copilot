@@ -2,12 +2,13 @@
 
 ## Supported Versions
 
-The following versions of Aural are currently supported with security updates:
+The following versions of Interview Copilot are currently supported with security updates:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.1.x   | Yes                |
-| < 0.1   | No                 |
+| 0.3.x   | Yes                |
+| 0.2.x   | Yes                |
+| < 0.2   | No                 |
 
 ## Reporting a Vulnerability
 
@@ -15,7 +16,7 @@ Please do not open public issues for security vulnerabilities. Public disclosure
 
 ### How to Report
 
-Report security vulnerabilities by emailing **security@aural-ai.com**.
+Report security vulnerabilities by opening a **private security advisory** on GitHub: [https://github.com/YATIN-K8/Interview-copilot/security/advisories/new](https://github.com/YATIN-K8/Interview-copilot/security/advisories/new)
 
 ### What to Include in Your Report
 

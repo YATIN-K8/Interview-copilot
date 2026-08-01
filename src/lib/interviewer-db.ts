@@ -1,5 +1,5 @@
 /**
- * Antifirm Interviewer — Supabase DB Helpers
+ * Interview Copilot — Supabase DB Helpers
  * All DB access goes through this file. Uses the service role key
  * server-side so RLS is bypassed (safe because these are API routes only).
  */

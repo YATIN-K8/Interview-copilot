@@ -3,7 +3,6 @@
 /**
  * RoleDetail — Candidate pipeline page for a specific role.
  * Shows all candidates, allows resume upload and fit scoring.
- * Ported from Antifirm's RoleDetail.tsx.
  * Route: /human-interview/projects/[projectId]/roles/[roleId]
  */
 

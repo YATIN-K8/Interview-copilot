@@ -418,7 +418,7 @@ async def quick_launch(body: QuickLaunchRequest, db: AsyncSession = Depends(get_
     # 1. Project — use interview title as the project name
     project = Project(
         name=body.interview_title,
-        company="Aural.ai",          # marker so it's identifiable in the Antifirm dashboard
+        company="Aural.ai",
         headcount=1,
     )
     db.add(project)

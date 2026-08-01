@@ -43,7 +43,7 @@ async def create_meeting_token(req: TokenRequest):
         .with_grants(
             VideoGrants(
                 room_join=True,
-                room=f"antifirm-interview-{req.room_name}",
+                room=f"interview-{req.room_name}",
                 can_publish=True,
                 can_subscribe=True,
                 can_publish_data=True,
