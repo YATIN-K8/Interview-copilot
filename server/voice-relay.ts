@@ -18,6 +18,7 @@
  *
  * Usage:  npx tsx server/voice-relay.ts
  */
+import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { randomUUID } from "crypto";
 import { config } from "dotenv";
 import { WebSocket, WebSocketServer } from "ws";
@@ -633,7 +634,7 @@ function buildGreeting(ctx: InterviewContext): string {
     ? bt(isZh, SPOKEN.codingWbIntro(firstQ.type))
     : `${q1Text}${buildChoiceSuffix(firstQ?.type ?? "", opts, isZh)}`;
 
-  return bt(isZh, SPOKEN.greeting(ctx.aiName, ctx.title, ctx.questions.length, spokenQuestion));
+  return bt(isZh, SPOKEN.greeting(INTERVIEWER_NAME, ctx.title, ctx.questions.length, spokenQuestion));
 }
 
 function buildTransitionSayHello(
@@ -1802,7 +1803,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
       turnsLeft <= 0;
 
     const promptParams = {
-      aiName: ctx.aiName,
+      aiName: INTERVIEWER_NAME,
       title: ctx.title,
       qNum: currentQuestionIndex + 1,
       totalQs: sortedQuestions.length,

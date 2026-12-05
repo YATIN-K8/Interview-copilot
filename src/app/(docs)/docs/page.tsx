@@ -20,10 +20,10 @@ export default function DocsHomePage() {
           <span className="block font-heading text-[11px] font-semibold tracking-[2px] text-mk-terracotta">
             DOCUMENTATION
           </span>
-          <h1 className="font-heading text-3xl md:text-5xl font-bold text-mk-text-light leading-tight">
+          <h1 className="font-heading text-3xl md:text-5xl font-bold text-foreground-light leading-tight">
             How can we help?
           </h1>
-          <p className="text-lg text-mk-text-muted max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Guides and answers for interview creators and interviewees.
           </p>
           <div className="pt-2">
@@ -44,8 +44,8 @@ export default function DocsHomePage() {
         </div>
       </div>
 
-      <footer className="border-t border-mk-border/60 px-8 py-5">
-        <div className="max-w-5xl mx-auto flex items-center justify-between text-xs text-mk-text-muted">
+      <footer className="border-t border-border/60 px-8 py-5">
+        <div className="max-w-5xl mx-auto flex items-center justify-between text-xs text-muted-foreground">
           <span>&copy; {new Date().getFullYear()} Aural. All rights reserved.</span>
           <Link href="/" className="hover:text-mk-terracotta transition-colors">
             aural-ai.com

@@ -110,7 +110,7 @@ export default function PublicInterviewPage() {
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
               <Link2Off className="h-6 w-6 text-muted-foreground" />
             </div>
-            <h2 className="text-xl font-semibold">Interview Not Available</h2>
+            <h1 className="text-xl font-semibold">Interview Not Available</h1>
             <p className="text-muted-foreground mt-2">
               This interview may have been removed or is no longer accepting
               responses.
@@ -128,7 +128,7 @@ export default function PublicInterviewPage() {
         <Card className="w-full max-w-md">
           <CardContent className="py-12 text-center">
             <CheckCircle2 className="mx-auto h-16 w-16 text-secondary-500" />
-            <h2 className="mt-4 text-2xl font-bold">Thank you!</h2>
+            <h1 className="mt-4 text-2xl font-bold">Thank you!</h1>
             <p className="mt-2 text-muted-foreground">
               Your interview has been completed successfully. We appreciate your
               time and thoughtful responses.
@@ -200,7 +200,7 @@ export default function PublicInterviewPage() {
                 createSession.mutate({
                   interviewSlug: slug,
                   participantName,
-                  participantEmail,
+                  participantEmail: participantEmail.trim() || undefined,
                 });
               }}
               className="space-y-4"
@@ -219,7 +219,7 @@ export default function PublicInterviewPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">
-                  Your Email <span className="text-destructive">*</span>
+                  Email (optional)
                 </Label>
                 <Input
                   id="email"
@@ -227,18 +227,19 @@ export default function PublicInterviewPage() {
                   value={participantEmail}
                   onChange={(e) => setParticipantEmail(e.target.value)}
                   placeholder="Enter your email"
-                  required
                 />
               </div>
 
-              <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">
-                <p>
-                  {interview.data.questions.length} questions &middot;{" "}
+              <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                  <Mic className="h-4 w-4 text-primary" />
+                  Spoken AI Assessment
+                </span>
+                <span>
                   {interview.data.timeLimitMinutes
                     ? `${interview.data.timeLimitMinutes} min`
-                    : "No time limit"}
-                  
-                </p>
+                    : "Self-paced"}
+                </span>
               </div>
 
               <div className="flex items-center gap-2 rounded-lg bg-muted/50 px-4 py-2 text-sm">
@@ -259,12 +260,12 @@ export default function PublicInterviewPage() {
                 )}
               </div>
 
+              {interview.data.voiceEnabled && <p className="text-sm text-muted-foreground">Allow microphone access to answer aloud. Your answers are transcribed for the recruiter.{interview.data.antiCheatingEnabled && " Stay in this tab. Two departures trigger warnings and a third ends the interview."}</p>}
               <Button
                 className="w-full"
                 type="submit"
                 disabled={
                   !participantName.trim() ||
-                  !participantEmail.trim() ||
                   createSession.isLoading
                 }
               >

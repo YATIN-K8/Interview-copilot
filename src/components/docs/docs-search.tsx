@@ -56,7 +56,7 @@ export function DocsSearch({ compact }: DocsSearchProps) {
       <div className="relative">
         <Search
           className={cn(
-            "absolute left-3.5 top-1/2 -translate-y-1/2 text-mk-text-muted",
+            "absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground",
             compact ? "h-4 w-4" : "h-5 w-5"
           )}
         />
@@ -69,7 +69,7 @@ export function DocsSearch({ compact }: DocsSearchProps) {
           onBlur={() => setTimeout(() => setFocused(false), 200)}
           placeholder="Search..."
           className={cn(
-            "w-full bg-white border border-mk-border text-sm text-mk-text placeholder:text-mk-text-muted focus:outline-none focus:border-mk-terracotta/50 focus:ring-2 focus:ring-mk-terracotta/10 transition-all",
+            "w-full bg-card border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-mk-terracotta/50 focus:ring-2 focus:ring-mk-terracotta/10 transition-all",
             compact
               ? "pl-10 pr-16 py-2 rounded-lg"
               : "pl-12 pr-10 py-3.5 rounded-xl"
@@ -78,21 +78,21 @@ export function DocsSearch({ compact }: DocsSearchProps) {
         {query ? (
           <button
             onClick={() => setQuery("")}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mk-text-muted hover:text-mk-text transition-colors"
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
           >
             <X className="h-4 w-4" />
           </button>
         ) : (
-          <kbd className="absolute right-3.5 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 rounded border border-mk-border bg-mk-bg px-1.5 py-0.5 text-[10px] font-medium text-mk-text-muted">
+          <kbd className="absolute right-3.5 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-0.5 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
             <span className="text-xs">⌘</span>K
           </kbd>
         )}
       </div>
 
       {showResults && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-mk-border rounded-xl shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto code-scrollbar">
+        <div className="absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-lg overflow-hidden z-50 max-h-96 overflow-y-auto code-scrollbar">
           {results.length === 0 ? (
-            <div className="px-5 py-8 text-center text-sm text-mk-text-muted">
+            <div className="px-5 py-8 text-center text-sm text-muted-foreground">
               No articles found for &quot;{query}&quot;
             </div>
           ) : (
@@ -102,20 +102,20 @@ export function DocsSearch({ compact }: DocsSearchProps) {
                 <Link
                   key={`${article.categorySlug}/${article.slug}`}
                   href={`/docs/${article.categorySlug}/${article.slug}`}
-                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-mk-bg transition-colors border-b border-mk-border/50 last:border-0"
+                  className="flex items-start gap-3 px-5 py-3.5 hover:bg-card transition-colors border-b border-border/50 last:border-0"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-mk-text truncate">
+                      <span className="text-sm font-medium text-foreground truncate">
                         <Highlight text={article.title} query={query} />
                       </span>
                       <AudienceBadge audience={article.audience} />
                     </div>
-                    <span className="block text-xs text-mk-text-muted text-left">
+                    <span className="block text-xs text-muted-foreground text-left">
                       {category?.title}
                     </span>
                     {snippet && (
-                      <p className="mt-1 text-xs text-mk-text-secondary line-clamp-2 text-left">
+                      <p className="mt-1 text-xs text-muted-foreground line-clamp-2 text-left">
                         <Highlight text={snippet} query={query} />
                       </p>
                     )}

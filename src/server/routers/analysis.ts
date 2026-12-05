@@ -10,10 +10,11 @@ interface ScreenshotEntry {
   type: "camera" | "screen";
 }
 
-async function resolveSignedUrl(bucket: string, path: string): Promise<string | null> {
+async function resolveSignedUrl(bucket: string, sessionId: string, path: string): Promise<string | null> {
+  if (!path.startsWith(sessionId + "/") || !/^[a-zA-Z0-9_.-]+$/.test(path.slice(sessionId.length + 1)) || path.includes("..")) return null;
   const { data, error } = await supabaseAdmin.storage
     .from(bucket)
-    .createSignedUrl(path, 60 * 60 * 24); // 24 hours
+    .createSignedUrl(path, 300);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl;
 }
@@ -59,12 +60,7 @@ export const analysisRouter = router({
         // Extract path from stored URL or use directly if it's a path
         const storedUrl = session.audioRecordingUrl as string;
         const pathMatch = storedUrl.match(/\/recordings\/(.+?)(?:\?|$)/);
-        if (pathMatch) {
-          audioRecordingUrl = await resolveSignedUrl("recordings", pathMatch[1]);
-        }
-        if (!audioRecordingUrl) {
-          audioRecordingUrl = storedUrl;
-        }
+        audioRecordingUrl = await resolveSignedUrl("recordings", input.sessionId, pathMatch?.[1] ?? storedUrl);
       }
 
       let screenshots: ScreenshotEntry[] | null = null;
@@ -73,9 +69,9 @@ export const analysisRouter = router({
         screenshots = await Promise.all(
           rawScreenshots.map(async (s) => {
             const signed = s.path
-              ? await resolveSignedUrl("screenshots", s.path)
+              ? await resolveSignedUrl("screenshots", input.sessionId, s.path)
               : null;
-            return { ...s, url: signed || s.url };
+            return { ...s, url: signed ?? "" };
           }),
         );
       }

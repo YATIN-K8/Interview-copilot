@@ -1,5 +1,7 @@
 "use client";
 
+export { QUESTION_TYPE_STYLES } from "./question-type-styles";
+import { QUESTION_TYPE_STYLES } from "./question-type-styles";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,15 +32,10 @@ import { CodeEditorCanvas } from "@/components/code-editor/code-editor-canvas";
 import { cn } from "@/lib/utils";
 import {
   Check,
-  CircleDot,
   Code2,
   GripVertical,
-  ListChecks,
   Loader2,
-  MessageSquare,
-  Microscope,
   Pencil,
-  PenLine,
   Plus,
   Trash2,
   X,
@@ -57,60 +54,7 @@ export const QUESTION_TYPES = [
   { value: "RESEARCH", label: "Research" },
 ] as const;
 
-export const QUESTION_TYPE_STYLES: Record<
-  string,
-  {
-    icon: React.ElementType;
-    label: string;
-    badgeClass: string;
-    optionClass: string;
-  }
-> = {
-  OPEN_ENDED: {
-    icon: MessageSquare,
-    label: "Open Ended",
-    badgeClass:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
-    optionClass: "",
-  },
-  SINGLE_CHOICE: {
-    icon: CircleDot,
-    label: "Single Choice",
-    badgeClass:
-      "border-tertiary-400 bg-tertiary-100 text-tertiary-900 dark:border-tertiary-800 dark:bg-tertiary-900/30 dark:text-tertiary-300",
-    optionClass:
-      "bg-tertiary-100 text-tertiary-900 dark:bg-tertiary-900/30 dark:text-tertiary-300",
-  },
-  MULTIPLE_CHOICE: {
-    icon: ListChecks,
-    label: "Multiple Choice",
-    badgeClass:
-      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300",
-    optionClass:
-      "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
-  },
-  CODING: {
-    icon: Code2,
-    label: "Coding",
-    badgeClass:
-      "border-secondary-200 bg-secondary-50 text-secondary-700 dark:border-secondary-800 dark:bg-secondary-900/30 dark:text-secondary-300",
-    optionClass: "",
-  },
-  WHITEBOARD: {
-    icon: PenLine,
-    label: "Whiteboard",
-    badgeClass:
-      "border-primary-200 bg-primary-50 text-primary-700 dark:border-primary-800 dark:bg-primary-900/30 dark:text-primary-300",
-    optionClass: "",
-  },
-  RESEARCH: {
-    icon: Microscope,
-    label: "Research",
-    badgeClass:
-      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
-    optionClass: "",
-  },
-};
+
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                              */
@@ -524,10 +468,10 @@ export function QuestionCard({
                 </div>
               )}
             {data.type === "CODING" && data.starterCode?.code && (
-              <div className="mt-2 overflow-hidden rounded-md border bg-zinc-950">
-                <div className="flex items-center gap-1.5 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5">
-                  <Code2 className="h-3 w-3 text-zinc-400" />
-                  <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+              <div className="mt-2 overflow-hidden rounded-md border bg-card">
+                <div className="flex items-center gap-1.5 border-b bg-muted px-3 py-1.5">
+                  <Code2 className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                     {data.starterCode.language}
                   </span>
                 </div>

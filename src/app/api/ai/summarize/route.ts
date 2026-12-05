@@ -1,4 +1,6 @@
+import { generationAllowance } from "@/lib/usage-admission";
 import { svgDataUrlToPng } from "@/lib/ai/convert-svg";
+import { verifyInterviewQuotes } from "@/lib/ai/interview-evidence";
 import { extractJson } from "@/lib/ai/extract-json";
 import { createLogger } from "@/lib/logger";
 import { buildSummaryPrompt } from "@/lib/ai/prompts/summary";
@@ -33,6 +35,12 @@ export async function POST(req: Request) {
       (interviewSession.interview as { userId: string }).userId !== user.id
     ) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+
+    const limited = await generationAllowance(user);
+    if (limited) return limited;
+    if (interviewSession.status === "IN_PROGRESS") {
+      return NextResponse.json({ error: "End the interview before generating its report." }, { status: 409 });
     }
 
     const interview = interviewSession.interview as {
@@ -144,6 +152,7 @@ export async function POST(req: Request) {
 
     const insightsData: Record<string, unknown> = {
       keyInsights: parsed.keyInsights ?? [],
+      notableQuotes: verifyInterviewQuotes(parsed.notableQuotes, textMessages),
     };
     if (parsed.criteriaEvaluations) {
       insightsData.criteriaEvaluations = parsed.criteriaEvaluations;
@@ -158,7 +167,10 @@ export async function POST(req: Request) {
       insightsData.toneAnalysis = parsed.toneAnalysis;
     }
 
-    await supabaseAdmin
+    if (typeof parsed.summary !== "string" || !parsed.summary.trim()) {
+      throw new Error("The report has no summary");
+    }
+    const { error: reportError } = await supabaseAdmin
       .from("sessions")
       .update({
         summary: String(parsed.summary ?? ""),
@@ -167,6 +179,7 @@ export async function POST(req: Request) {
         insights: insightsData,
       })
       .eq("id", sessionId);
+    if (reportError) throw reportError;
 
     return NextResponse.json(parsed);
   } catch (error) {

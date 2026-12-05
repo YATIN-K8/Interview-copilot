@@ -36,7 +36,7 @@ export function DocsSidebar() {
               href={`/docs/${category.slug}`}
               className={cn(
                 "block font-heading text-xs font-semibold tracking-[1px] mb-2 transition-colors",
-                categoryActive ? "text-mk-terracotta" : "text-mk-text hover:text-mk-terracotta"
+                categoryActive ? "text-mk-terracotta" : "text-foreground hover:text-mk-terracotta"
               )}
             >
               {category.title.toUpperCase()}
@@ -53,7 +53,7 @@ export function DocsSidebar() {
                         "block text-sm py-1.5 pl-3 border-l-2 transition-colors",
                         articleActive
                           ? "border-mk-terracotta text-mk-terracotta font-medium"
-                          : "border-transparent text-mk-text-secondary hover:text-mk-text hover:border-mk-border"
+                          : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
                       )}
                     >
                       {article.title}

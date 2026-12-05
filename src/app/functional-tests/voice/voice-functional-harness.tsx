@@ -152,15 +152,6 @@ function installFunctionalRelayMocks(scenario: FunctionalScenario) {
   window.__functionalRelayScenario = scenario;
   window.sessionStorage.setItem("__functionalRelayConnections", "[]");
 
-  if (!navigator.mediaDevices) {
-    Object.defineProperty(navigator, "mediaDevices", {
-      configurable: true,
-      value: {},
-    });
-  }
-  navigator.mediaDevices.getUserMedia = async () =>
-    ({ getTracks: () => [] }) as unknown as MediaStream;
-
   if (window.__functionalRelayMockInstalled) {
     return;
   }
@@ -297,8 +288,8 @@ export function VoiceFunctionalHarness({
         {mocksReady ? "true" : "false"}
       </div>
       <VoiceInterface
-        sessionId="functional-session"
-        interviewId="functional-interview"
+        sessionId="4ecfd4a0-3ee2-469e-a837-d362507cb0f9"
+        interviewId="356c7537-611d-45ef-a5aa-ba09faf4fad3"
         interviewTitle="Functional Voice Interview"
         aiName="TestInterviewer"
         questionCount={1}

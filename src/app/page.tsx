@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { getAuthUser } from "@/lib/auth";
 
-export default function RootPage() {
-  redirect("/dashboard");
+export default async function RootPage() {
+  const user = await getAuthUser();
+  redirect(user ? "/dashboard" : "/login");
 }

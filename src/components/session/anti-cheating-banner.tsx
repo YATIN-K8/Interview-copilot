@@ -5,118 +5,90 @@ import { useAntiCheating } from "@/hooks/use-anti-cheating";
 import { useToast } from "@/hooks/use-toast";
 import { trpc } from "@/lib/trpc/client";
 import { AlertTriangle } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 interface AntiCheatingGuardProps {
   enabled: boolean;
   sessionId?: string;
+  onCancelled: () => void;
+  onWarningChange: (open: boolean) => void;
 }
 
-export function AntiCheatingGuard({ enabled, sessionId }: AntiCheatingGuardProps) {
+export function AntiCheatingGuard({ enabled, sessionId, onCancelled, onWarningChange }: AntiCheatingGuardProps) {
   const { toast } = useToast();
+  const { mutateAsync } = trpc.session.reportAntiCheatingViolation.useMutation();
   const [warningOpen, setWarningOpen] = useState(false);
   const [departureCount, setDepartureCount] = useState(0);
-  const lastDepartureTs = useRef(0);
-  const lastPasteToast = useRef(0);
+  const [pending, setPending] = useState(0);
+  const [failedDeparture, setFailedDeparture] = useState<AntiCheatingViolation | null>(null);
+  const queue = useRef(Promise.resolve());
+  const cancelled = useRef(false);
 
-  const reportMutation = trpc.session.reportAntiCheatingViolation.useMutation();
+  function persist(violation: AntiCheatingViolation) {
+    if (!sessionId || cancelled.current) return;
+    const isDeparture = violation.type === "page_departure";
+    if (isDeparture) {
+      setWarningOpen(true);
+      onWarningChange(true);
+      setPending(count => count + 1);
+    }
+    queue.current = queue.current.then(async () => {
+      if (cancelled.current) return;
+      const result = await mutateAsync({ sessionId, violation });
+      setDepartureCount(result.departures);
+      if (isDeparture) setFailedDeparture(null);
+      if (result.cancelled) {
+        cancelled.current = true;
+        onCancelled();
+      }
+    }).catch(() => {
+      if (isDeparture) setFailedDeparture(violation);
+    }).finally(() => {
+      if (isDeparture) setPending(count => count - 1);
+    });
+  }
 
-  const persistViolation = useCallback(
-    (violation: AntiCheatingViolation) => {
-      if (!sessionId) return;
-      reportMutation.mutate({
-        sessionId,
-        violation: {
-          type: violation.type,
-          timestamp: violation.timestamp,
-          detail: violation.detail,
-        },
-      });
-    },
-    [sessionId, reportMutation],
-  );
-
-  const recordDeparture = useCallback(() => {
-    const now = Date.now();
-    if (now - lastDepartureTs.current < 500) return;
-    lastDepartureTs.current = now;
-    setDepartureCount((prev) => prev + 1);
-    setWarningOpen(true);
-  }, []);
-
-  const handleViolation = useCallback(
-    (violation: AntiCheatingViolation) => {
-      persistViolation(violation);
-
-      switch (violation.type) {
-        case "page_departure":
-          recordDeparture();
-          break;
-
-        case "paste": {
-          const now = Date.now();
-          if (now - lastPasteToast.current < 3000) return;
-          lastPasteToast.current = now;
-          toast({
-            title: ((<span className="text-red-600 dark:text-red-400">External paste blocked</span>) as unknown as string),
-            description:
-              "Pasting content from outside the interview is not allowed.",
-          });
-          break;
-        }
-
-        case "multi_screen":
-          toast({
-            title: ((<span className="text-red-600 dark:text-red-400">Additional display detected</span>) as unknown as string),
-            description:
-              "For the best experience, please use a single screen during this interview.",
-          });
-          break;
+  useAntiCheating({
+    enabled,
+    onViolation(violation) {
+      persist(violation);
+      if (violation.type === "paste") {
+        toast({ title: "External paste blocked" });
+      } else if (violation.type === "multi_screen") {
+        toast({ title: "Additional display detected" });
       }
     },
-    [toast, recordDeparture, persistViolation],
-  );
-
-  useAntiCheating({ enabled, onViolation: handleViolation });
+  });
 
   if (!enabled || !warningOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="mx-4 w-full max-w-md rounded-xl border border-red-200 bg-white p-6 shadow-2xl dark:border-red-900 dark:bg-gray-900">
-        <div className="flex flex-col items-center text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-100 dark:bg-red-950/50">
-            <AlertTriangle className="h-7 w-7 text-red-600 dark:text-red-400" />
-          </div>
-
-          <h2 className="mt-4 text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Page departure detected
-          </h2>
-
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            You have left the interview page{" "}
-            <span className="font-semibold text-red-600 dark:text-red-400">
-              {departureCount} {departureCount === 1 ? "time" : "times"}
-            </span>
-            . All departures are recorded and may be reviewed. Excessive
-            departures could affect the evaluation of your session.
-          </p>
-
-          {departureCount >= 3 && (
-            <div className="mt-3 w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:bg-red-950/30 dark:text-red-300">
-              Warning: You have reached the maximum number of allowed
-              departures. Further departures will be flagged for review.
-            </div>
-          )}
-
-          <button
-            onClick={() => setWarningOpen(false)}
-            className="mt-5 w-full rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 dark:bg-red-700 dark:hover:bg-red-600"
-          >
-            I understand, continue interview
-          </button>
-        </div>
-      </div>
+    <div className="fixed inset-0 z-[9999] grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+      <section role="alertdialog" aria-modal="true" aria-labelledby="integrity-warning" className="w-full max-w-md rounded-xl border bg-background p-6 text-center shadow-xl">
+        <AlertTriangle className="mx-auto h-8 w-8 text-destructive" />
+        <h2 id="integrity-warning" className="mt-3 text-lg font-semibold">You left the interview window</h2>
+        <p className="mt-2 text-sm text-muted-foreground" aria-live="polite">
+          {pending > 0
+            ? "Recording this departure…"
+            : failedDeparture
+              ? "The departure could not be recorded. Retry to continue."
+              : `Warning ${departureCount} of 2. A third departure ends the interview.`}
+        </p>
+        <button
+          autoFocus
+          disabled={pending > 0}
+          onClick={() => {
+            if (failedDeparture) persist(failedDeparture);
+            else {
+              setWarningOpen(false);
+              onWarningChange(false);
+            }
+          }}
+          className="mt-5 rounded-lg bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground disabled:opacity-50"
+        >
+          {failedDeparture ? "Retry" : "Return to interview"}
+        </button>
+      </section>
     </div>
   );
 }

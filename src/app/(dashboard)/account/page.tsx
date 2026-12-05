@@ -269,8 +269,9 @@ export default function AccountPage() {
           variant: "destructive",
         });
       } else {
-        // Account already deleted server-side; signOut may fail so don't await
-        supabase.auth.signOut().catch(() => {});
+        // Account already deleted server-side; clear NextAuth session and redirect
+        const { signOut } = await import("next-auth/react");
+        await signOut({ callbackUrl: "/login" }).catch(() => {});
         window.location.href = "/login";
         return;
       }

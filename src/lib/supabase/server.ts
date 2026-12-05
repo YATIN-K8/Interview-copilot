@@ -2,8 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import type { Database } from "./types";
 
-const MAX_RETRIES = 3;
-const BASE_DELAY_MS = 500;
+const MAX_RETRIES = 1;
+const BASE_DELAY_MS = 300;
+const FETCH_TIMEOUT_MS = 3000;
 
 async function fetchWithRetry(
   url: RequestInfo | URL,
@@ -12,7 +13,13 @@ async function fetchWithRetry(
   let lastError: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
-      return await fetch(url, init);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      try {
+        return await fetch(url, { ...init, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (err) {
       lastError = err;
       if (attempt < MAX_RETRIES) {

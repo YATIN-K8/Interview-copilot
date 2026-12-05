@@ -102,6 +102,7 @@ type CandidateRow = {
   workExperience: string | null;
   notes: string | null;
   inviteToken: string | null;
+  inviteExpiresAt: string;
   session: any;
   createdAt: string;
 };
@@ -539,14 +540,18 @@ export function CandidateManager({
     utils.analysis.getInterviewInsights.invalidate({ interviewId });
   }, [utils, interviewId]);
 
-  const handleCopyInviteLink = useCallback(
-    (inviteToken: string) => {
-      const link = `${window.location.origin}/i/invite/${inviteToken}`;
-      navigator.clipboard.writeText(link);
-      toast({ title: "Invite link copied!" });
-    },
-    [toast],
-  );
+  const renewal = trpc.candidate.renewExpiredInvite.useMutation();
+  async function handleCopyInviteLink(row: CandidateRow) {
+    try {
+      const expired = Date.parse(row.inviteExpiresAt) <= Date.now();
+      const token = expired ? await renewal.mutateAsync({ id: row.id }) : row.inviteToken;
+      await navigator.clipboard.writeText(window.location.origin + "/i/invite/" + token);
+      if (expired) invalidateAll();
+      toast({ title: expired ? "New invitation copied" : "Invite link copied" });
+    } catch {
+      toast({ title: "Could not copy the invitation", variant: "destructive" });
+    }
+  }
 
   // ── Build unified rows ──
   const candidates: CandidateRow[] = (candidateList.data?.candidates ?? []).map(
@@ -565,6 +570,7 @@ export function CandidateManager({
       workExperience: c.workExperience ?? null,
       notes: c.notes ?? null,
       inviteToken: c.inviteToken,
+      inviteExpiresAt: c.inviteExpiresAt,
       session: c.session,
       createdAt: c.createdAt,
     }),
@@ -1279,7 +1285,7 @@ export function CandidateManager({
                               title="Copy invite link"
                               data-tour="copy-link"
                               onClick={() =>
-                                handleCopyInviteLink(row.inviteToken!)
+                                handleCopyInviteLink(row)
                               }
                             >
                               <LinkIcon className="h-3.5 w-3.5 text-muted-foreground" />

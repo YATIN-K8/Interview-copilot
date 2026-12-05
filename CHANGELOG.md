@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Created `.env.local` based on `.env.example` with placeholder API keys and generated Supabase keys.
+
+### Changed
+- Modified Supabase ports in `supabase/config.toml` and `.env.local` from `543xx` to `643xx` to resolve Windows reserved port conflicts during `npx supabase start`.
+- Verified Next.js dev server and Voice relay start successfully.
+
 ## [0.3.1] - 2026-06-19
 
 ### Fixed

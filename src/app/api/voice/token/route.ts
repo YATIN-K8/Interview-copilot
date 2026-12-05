@@ -1,44 +1,35 @@
+import { hasCandidateSession } from "@/lib/candidate-session";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { createLogger } from "@/lib/logger";
+import { issueVoiceRelayTicket } from "@/lib/voice/server-relay-ticket";
 
-const log = createLogger("api/voice/token");
+const inputSchema = z.object({
+  interviewId: z.string().uuid(),
+  sessionId: z.string().uuid(),
+  purpose: z.enum(["interview", "mic_test"]).default("interview"),
+});
 
-/**
- * POST /api/voice/token
- * Validate the interview exists and return session metadata.
- */
 export async function POST(req: Request) {
-  const { interviewId, sessionId } = await req.json();
+  const input = inputSchema.safeParse(await req.json().catch(() => null));
+  if (!input.success) return NextResponse.json({ error: "Invalid session" }, { status: 400 });
 
-  try {
-    const { data: interview } = await supabaseAdmin
-      .from("interviews")
-      .select("*, questions(*)")
-      .eq("id", interviewId)
-      .order("order", { referencedTable: "questions", ascending: true })
-      .single();
+  const { sessionId, interviewId, purpose } = input.data;
+  if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+  const { data: session, error } = await supabaseAdmin
+    .from("sessions")
+    .select("status, interview:interviews!inner(title, objective, aiName, aiTone, language, followUpDepth, voiceEnabled, questions(text, description, options, order))")
+    .eq("id", sessionId)
+    .eq("interviewId", interviewId)
+    .single();
+  if (error || !session) return NextResponse.json({ error: "Interview session not found" }, { status: 404 });
+  if (session.status !== "IN_PROGRESS") return NextResponse.json({ error: "This interview session has ended" }, { status: 409 });
 
-    if (!interview) {
-      return NextResponse.json(
-        { error: "Interview not found" },
-        { status: 404 },
-      );
-    }
-
-    const questions = (interview.questions ?? []) as unknown[];
-
-    return NextResponse.json({
-      sessionId,
-      interviewTitle: interview.title,
-      aiName: interview.aiName,
-      questionCount: questions.length,
-    });
-  } catch (error) {
-    log.error("Voice session init error:", error);
-    return NextResponse.json(
-      { error: "Failed to initialize voice session" },
-      { status: 500 },
-    );
-  }
+  const interview = session.interview as unknown as { title: string; aiName: string; voiceEnabled: boolean; questions: unknown[] };
+  if (!interview?.voiceEnabled) return NextResponse.json({ error: "Voice is unavailable for this interview" }, { status: 409 });
+  const secret = process.env.VOICE_RELAY_SECRET;
+  if (!secret) return NextResponse.json({ error: "Voice relay is unavailable" }, { status: 503 });
+  return NextResponse.json({
+    ticket: issueVoiceRelayTicket(sessionId, purpose, secret, purpose === "interview" ? interview : undefined),
+  });
 }

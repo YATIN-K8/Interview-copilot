@@ -8,12 +8,21 @@ import {
   useMemo,
   useState,
 } from "react";
-import { createClient } from "@/lib/supabase/client";
-import type { User } from "@supabase/supabase-js";
+import { useSession } from "next-auth/react";
 import type { Tables } from "@/lib/supabase/types";
 
+export interface ClientAuthUser {
+  id: string;
+  email?: string;
+  user_metadata: {
+    full_name?: string;
+    name?: string;
+    avatar_url?: string;
+  };
+}
+
 type AuthContextType = {
-  user: User | null;
+  user: ClientAuthUser | null;
   profile: Tables<"profiles"> | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
@@ -27,65 +36,50 @@ const AuthContext = createContext<AuthContextType>({
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const { data: session, status } = useSession();
   const [profile, setProfile] = useState<Tables<"profiles"> | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  const supabase = useMemo(() => createClient(), []);
+  const user = useMemo<ClientAuthUser | null>(() => {
+    const sUser = session?.user as
+      | { id?: string; email?: string | null; name?: string | null; image?: string | null }
+      | undefined;
+    if (!sUser?.id) return null;
+    return {
+      id: sUser.id,
+      email: sUser.email ?? undefined,
+      user_metadata: {
+        full_name: sUser.name ?? undefined,
+        name: sUser.name ?? undefined,
+        avatar_url: sUser.image ?? undefined,
+      },
+    };
+  }, [session]);
 
-  const fetchProfile = useCallback(
-    async (userId: string) => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .single();
-      if (!error) {
-        setProfile(data as Tables<"profiles"> | null);
+  const fetchProfile = useCallback(async () => {
+    try {
+      const res = await fetch("/api/auth/profile", { cache: "no-store" });
+      if (res.ok) {
+        const json = await res.json();
+        setProfile((json.profile as Tables<"profiles"> | null) ?? null);
       }
-    },
-    [supabase],
-  );
+    } catch {
+      // Ignore transient network errors
+    }
+  }, []);
 
   useEffect(() => {
-    supabase.auth
-      .getUser()
-      .then(({ data: { user: u } }) => {
-        setUser(u);
-        if (u) {
-          fetchProfile(u.id).finally(() => setLoading(false));
-        } else {
-          setLoading(false);
-        }
-      })
-      .catch(() => {
-        // Suppress AbortError from navigator.locks on public pages
-        setLoading(false);
-      });
+    if (status === "authenticated" && user?.id) {
+      void fetchProfile();
+    } else if (status === "unauthenticated") {
+      setProfile(null);
+    }
+  }, [status, user?.id, fetchProfile]);
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        fetchProfile(currentUser.id);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
-  }, [supabase, fetchProfile]);
-
-  const refreshProfile = useCallback(async () => {
-    if (user) await fetchProfile(user.id);
-  }, [user, fetchProfile]);
+  const loading = status === "loading";
 
   const value = useMemo(
-    () => ({ user, profile, loading, refreshProfile }),
-    [user, profile, loading, refreshProfile],
+    () => ({ user, profile, loading, refreshProfile: fetchProfile }),
+    [user, profile, loading, fetchProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

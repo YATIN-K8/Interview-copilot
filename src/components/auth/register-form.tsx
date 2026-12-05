@@ -60,27 +60,26 @@ export function RegisterForm() {
         return;
       }
 
-      if (data.session) {
-        window.location.href = "/dashboard";
-        return;
-      }
-
-      // Fallback: if no session returned, sign in explicitly
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (signInError) {
-        toast({
-          title: t("auth.registrationFailed"),
-          description: signInError.message,
-          variant: "destructive",
+      if (data.session || data.user) {
+        const { signIn } = await import("next-auth/react");
+        const signInRes = await signIn("email-password", {
+          email: email.trim().toLowerCase(),
+          password,
+          callbackUrl: "/dashboard",
+          redirect: false,
         });
-        return;
+        if (!signInRes?.error) {
+          window.location.href = "/dashboard";
+          return;
+        }
       }
 
-      window.location.href = "/dashboard";
+      toast({
+        title: t("auth.registrationFailed"),
+        description: "Account created, please sign in on the login page.",
+        variant: "destructive",
+      });
+      window.location.href = "/login";
     } finally {
       setLoading(false);
     }
@@ -91,7 +90,7 @@ export function RegisterForm() {
       <CardHeader className="text-center">
         <AuralLogo size={64} className="mx-auto mb-2" />
         <CardTitle className="font-heading text-2xl">
-          {t("auth.createAccount")}
+          <h1>{t("auth.createAccount")}</h1>
         </CardTitle>
         <CardDescription>{t("auth.createAccountSubtitle")}</CardDescription>
       </CardHeader>

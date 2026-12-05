@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link2Off, CheckCircle2 } from "lucide-react";
 import { PreparingScreen } from "@/components/session/preparing-screen";
+import { Button } from "@/components/ui/button";
 
 export default function InvitePage() {
   const params = useParams();
@@ -92,6 +93,20 @@ export default function InvitePage() {
               Your interview has been completed successfully. We appreciate your
               time and thoughtful responses.
             </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (createSession.isError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-4 py-8 text-center">
+            <h2 className="text-xl font-semibold">Could not start the interview</h2>
+            <p role="alert" className="text-sm text-muted-foreground">{createSession.error.message}</p>
+            <Button onClick={() => createSession.mutate({ inviteToken: token })}>Try again</Button>
           </CardContent>
         </Card>
       </div>

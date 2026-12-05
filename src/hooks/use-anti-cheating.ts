@@ -39,7 +39,10 @@ export function useAntiCheating({
 
     let blurTimer: ReturnType<typeof setTimeout> | null = null;
 
+    let away = false;
     const recordDeparture = () => {
+      if (away) return;
+      away = true;
       setDepartureCount((prev) => prev + 1);
       addViolation({
         type: "page_departure",
@@ -54,6 +57,8 @@ export function useAntiCheating({
           blurTimer = null;
         }
         recordDeparture();
+      } else if (document.hasFocus()) {
+        away = false;
       }
     };
 
@@ -64,13 +69,21 @@ export function useAntiCheating({
       }, 200);
     };
 
+    const handleFocus = () => {
+      if (blurTimer) clearTimeout(blurTimer);
+      blurTimer = null;
+      if (!document.hidden) away = false;
+    };
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
     window.addEventListener("blur", handleBlur);
 
     return () => {
       if (blurTimer) clearTimeout(blurTimer);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleBlur);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [enabled, addViolation]);
 
@@ -153,8 +166,9 @@ export function useAntiCheating({
     const checkScreens = () => {
       if (typeof window === "undefined") return;
 
-      const screen = window.screen as Screen & { availLeft?: number };
+      const screen = window.screen as Screen & { availLeft?: number; isExtended?: boolean };
       const hasMultiple =
+        screen.isExtended === true ||
         screen.availWidth > screen.width ||
         (screen.availLeft !== undefined && screen.availLeft !== 0);
 
@@ -168,26 +182,7 @@ export function useAntiCheating({
       }
     };
 
-    const screenDetails = (window as unknown as { getScreenDetails?: () => Promise<{ screens: unknown[] }> })
-      .getScreenDetails;
-    if (screenDetails) {
-      screenDetails()
-        .then((details) => {
-          if (details.screens.length > 1) {
-            setMultiScreenDetected(true);
-            addViolation({
-              type: "multi_screen",
-              timestamp: Date.now(),
-              detail: `${details.screens.length} screens detected via Screen API`,
-            });
-          }
-        })
-        .catch(() => {
-          checkScreens();
-        });
-    } else {
-      checkScreens();
-    }
+    checkScreens();
 
     const interval = setInterval(checkScreens, 10000);
     return () => clearInterval(interval);

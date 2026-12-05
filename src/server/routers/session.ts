@@ -1,3 +1,5 @@
+import { reserveUsage } from "@/lib/usage-admission";
+import { grantCandidateSession, requireCandidateSession } from "@/lib/candidate-session";
 import { createLogger } from "@/lib/logger";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -32,32 +34,14 @@ export const sessionRouter = router({
 
       // Enforce invite-only access via candidates table
       if (interview.requireInvite) {
-        const email = input.participantEmail?.trim().toLowerCase();
-        if (!email) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Email is required for invite-only interviews.",
-          });
-        }
-        const { data: candidate } = await ctx.supabase
-          .from("candidates")
-          .select("id")
-          .eq("interviewId", interview.id)
-          .eq("email", email)
-          .single();
-
-        if (!candidate) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message: "Your email is not on the invite list for this interview.",
-          });
-        }
+        throw new TRPCError({ code: "FORBIDDEN", message: "Open your personal invitation to start this interview." });
       }
 
       const questions = (interview.questions ?? []) as { id: string }[];
 
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
+      if (await reserveUsage(interview.userId, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_interview_session",
         {
@@ -79,6 +63,7 @@ export const sessionRouter = router({
 
       const session = sessionJson as { id: string };
 
+      grantCandidateSession(session.id);
       return { sessionId: session.id, interview };
     }),
 
@@ -157,6 +142,7 @@ export const sessionRouter = router({
           : questions[0]?.id ?? null;
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
+      if (await reserveUsage(ctx.user.id, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_interview_session",
         {
@@ -174,6 +160,7 @@ export const sessionRouter = router({
       }
 
       const session = sessionJson as { id: string };
+      grantCandidateSession(session.id);
       return { sessionId: session.id, slug: interview.publicSlug };
     }),
 
@@ -185,6 +172,7 @@ export const sessionRouter = router({
         .from("candidates")
         .select("*, interview:interviews(*, questions(*))")
         .eq("inviteToken", input.inviteToken)
+        .gt("inviteExpiresAt", new Date().toISOString())
         .single();
 
       if (!candidate) {
@@ -193,7 +181,7 @@ export const sessionRouter = router({
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const interview = candidate.interview as any;
-      if (!interview) {
+      if (!interview?.isActive) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Interview is no longer available" });
       }
 
@@ -206,6 +194,7 @@ export const sessionRouter = router({
           .single();
 
         if (existingSession) {
+          grantCandidateSession(existingSession.id, candidate.inviteExpiresAt);
           return { sessionId: existingSession.id, interview, isExisting: true };
         }
       }
@@ -217,6 +206,7 @@ export const sessionRouter = router({
       // Create session via RPC (also links it to the candidate)
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
+      if (await reserveUsage(interview.userId, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_invite_session",
         {
@@ -232,12 +222,14 @@ export const sessionRouter = router({
       }
 
       const session = sessionJson as { id: string };
+      grantCandidateSession(session.id, candidate.inviteExpiresAt);
       return { sessionId: session.id, interview, isExisting: false };
     }),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
+      requireCandidateSession(input.id);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select(
@@ -271,6 +263,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id, status, startedAt, lastActivityAt, activitySegments, interviewId")
@@ -323,6 +316,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id")
@@ -384,6 +378,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       await ctx.supabase
         .from("messages")
         .delete()
@@ -404,6 +399,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id")
@@ -463,6 +459,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       await ctx.supabase
         .from("messages")
         .delete()
@@ -481,6 +478,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       await ctx.supabase
         .from("sessions")
         .update({
@@ -494,15 +492,18 @@ export const sessionRouter = router({
   complete: publicProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.id);
       const { data: session } = await ctx.supabase
         .from("sessions")
-        .select("id, startedAt")
+        .select("id, startedAt, status")
         .eq("id", input.id)
         .single();
 
       if (!session) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
+
+      if (session.status !== "IN_PROGRESS") return { success: true };
 
       const { data: firstMsg } = await ctx.supabase
         .from("messages")
@@ -526,7 +527,7 @@ export const sessionRouter = router({
           startedAt: new Date(actualStart).toISOString(),
           totalDurationSeconds: duration,
         })
-        .eq("id", input.id);
+        .eq("id", input.id).eq("status", "IN_PROGRESS");
 
       return { success: true };
     }),
@@ -543,25 +544,48 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { data: session } = await ctx.supabase
-        .from("sessions")
-        .select("antiCheatingLog")
-        .eq("id", input.sessionId)
-        .single();
+      requireCandidateSession(input.sessionId);
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const { data: session, error } = await ctx.supabase
+          .from("sessions")
+          .select("status, antiCheatingLog, interview:interviews!inner(antiCheatingEnabled)")
+          .eq("id", input.sessionId)
+          .single();
+        if (error || !session) throw new TRPCError({ code: "NOT_FOUND" });
 
-      if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
+        const entries = Array.isArray(session.antiCheatingLog) ? session.antiCheatingLog : [];
+        const countDepartures = (log: typeof entries) => log.filter(
+          (event) => event && typeof event === "object" && !Array.isArray(event) &&
+            event.type === "page_departure",
+        ).length;
+        const alreadyRecorded = entries.some((event) => event && typeof event === "object" &&
+          !Array.isArray(event) && event.type === input.violation.type &&
+          event.timestamp === input.violation.timestamp);
+        const interview = session.interview as unknown as { antiCheatingEnabled: boolean };
+        if (!interview?.antiCheatingEnabled || session.status !== "IN_PROGRESS" || alreadyRecorded) {
+          return { departures: countDepartures(entries), cancelled: session.status === "ABANDONED" };
+        }
+
+        const updated = [...entries, input.violation];
+        const departures = countDepartures(updated);
+        const cancelled = departures >= 3;
+        const { data, error: updateError } = await ctx.supabase
+          .from("sessions")
+          .update({
+            antiCheatingLog: updated,
+            ...(cancelled ? { status: "ABANDONED" as const, completedAt: new Date().toISOString() } : {}),
+          })
+          .eq("id", input.sessionId)
+          .eq("status", "IN_PROGRESS")
+          .filter("antiCheatingLog", "eq", JSON.stringify(entries))
+          .select("id")
+          .maybeSingle();
+
+        if (updateError) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        if (data) return { departures, cancelled };
       }
 
-      const log = Array.isArray(session.antiCheatingLog) ? session.antiCheatingLog : [];
-      log.push(input.violation);
-
-      await ctx.supabase
-        .from("sessions")
-        .update({ antiCheatingLog: log })
-        .eq("id", input.sessionId);
-
-      return { success: true };
+      throw new TRPCError({ code: "CONFLICT", message: "The session changed. Retry the warning." });
     }),
 
   listAll: protectedProcedure
@@ -716,6 +740,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      requireCandidateSession(input.sessionId);
       const updateData: Record<string, unknown> = {};
       if (input.audioRecordingUrl) {
         updateData.audioRecordingUrl = input.audioRecordingUrl;

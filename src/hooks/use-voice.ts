@@ -1,6 +1,7 @@
 "use client";
 
 import { createLogger } from "@/lib/logger";
+import { getVoiceRelayTicket } from "@/lib/voice/get-relay-ticket";
 import {
   cleanPeriodArtifacts,
   mergeAsrFinal,
@@ -47,6 +48,7 @@ interface UseVoiceOptions {
   interviewId: string;
   sessionId: string;
   interviewContext: InterviewContext;
+  integrityPaused?: boolean;
   onTranscript?: (text: string, isFinal: boolean) => void;
   onAIResponse?: (text: string) => void;
   onError?: (error: string) => void;
@@ -73,6 +75,8 @@ interface VoiceState {
 }
 
 interface TrackedMessage {
+  id?: string;
+  timestamp?: string;
   role: "user" | "assistant";
   content: string;
   source?: "voice" | "chat";
@@ -92,8 +96,10 @@ interface TrackedMessage {
  * 8. On disconnect, all messages are saved to database
  */
 export function useVoice({
+  interviewId,
   sessionId,
   interviewContext,
+  integrityPaused = false,
   onTranscript,
   onAIResponse,
   onError,
@@ -133,6 +139,21 @@ export function useVoice({
   );
   const isListeningRef = useRef(false);
   const trackedMessagesRef = useRef<TrackedMessage[]>([]);
+  const saveQueueRef = useRef(Promise.resolve());
+  const browserSpeechRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const integrityPausedRef = useRef(integrityPaused);
+  integrityPausedRef.current = integrityPaused;
+  useEffect(() => {
+    if (integrityPaused) relayConnectorRef.current?.sendJson({ type: "discard_audio" });
+  }, [integrityPaused]);
+  const lastMessageTimeRef = useRef(0);
+  const trackMessage = useCallback((message: TrackedMessage) => {
+    const timestamp = Math.max(Date.now(), lastMessageTimeRef.current + 1);
+    lastMessageTimeRef.current = timestamp;
+    trackedMessagesRef.current.push({
+      ...message, id: crypto.randomUUID(), timestamp: new Date(timestamp).toISOString(),
+    });
+  }, []);
   const micHoldUntilRef = useRef(0);
   const bargeInFramesRef = useRef(0);
 
@@ -258,6 +279,10 @@ export function useVoice({
   /** Stop all currently playing audio sources and notify recording mixer */
   const interruptPlayback = useCallback(() => {
     clearQueuedAudio();
+    if (browserSpeechRef.current) {
+      browserSpeechRef.current = null;
+      window.speechSynthesis.cancel();
+    }
     for (const source of audioSourcesRef.current) {
       try {
         source.stop();
@@ -410,17 +435,13 @@ export function useVoice({
   /** Connect to the voice relay server */
   const connect = useCallback(async () => {
     try {
-      // Request microphone permission
-      await navigator.mediaDevices.getUserMedia({ audio: true });
-
       // Create AudioContext for playback
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext({ sampleRate: 24000 });
       }
 
-      // Reset tracked messages
-      trackedMessagesRef.current = [];
-
+      void audioContextRef.current.resume().catch(() => {});
+      const relayTicket = await getVoiceRelayTicket(interviewId, sessionId, "interview");
       relayConnectorRef.current?.close();
 
       const targets = buildRelayTargets({
@@ -441,6 +462,8 @@ export function useVoice({
         binaryType: "arraybuffer",
         buildInitMessage: () => ({
           type: "init",
+          relayTicket,
+          resumePrompt: lastOnAIResponseRef.current || undefined,
           context: {
             ...interviewContext,
             startQuestionIndex: currentQuestionIndexRef.current,
@@ -472,6 +495,7 @@ export function useVoice({
         },
         onPermanentFailure: (error) => {
           log.error("Voice relay exhausted all targets:", error.message);
+          stopListening();
           setState((s) => ({ ...s, isConnected: false }));
           onError?.(
             error.message || "Voice connection error. Is the relay server running?"
@@ -482,12 +506,13 @@ export function useVoice({
       relayConnectorRef.current = connector;
       await connector.connect();
     } catch (error) {
+      stopListening();
       const msg =
         error instanceof Error ? error.message : "Voice connection failed";
       onError?.(msg);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onError, playAudio, interviewContext]);
+  }, [onError, playAudio, interviewContext, interviewId, sessionId]);
 
   /** Extract text from a Volcengine event payload, trying common field names */
   const extractText = useCallback(
@@ -502,36 +527,34 @@ export function useVoice({
   );
 
   /** Save accumulated messages to the server (incremental, non-completing).
-   *  Called on each question transition so progress is not lost. */
+   *  Called after interviewer turns and question transitions. */
   const saveProgress = useCallback(
     async (currentQuestionIndex: number) => {
       // Flush any remaining ASR buffer (chatBuffer is already cleared
       // before this is called by the question_change handler).
       const pendingAsrText = asrBufferRef.current.trim();
       if (pendingAsrText) {
-        trackedMessagesRef.current.push({ role: "user", content: pendingAsrText });
+        trackMessage({ role: "user", content: pendingAsrText });
         asrBufferRef.current = "";
       }
 
-      const messages = [...trackedMessagesRef.current];
-      trackedMessagesRef.current = []; // clear so next question starts fresh
-
-      if (messages.length === 0 && typeof currentQuestionIndex !== "number") return;
-
-      try {
-        await fetch("/api/voice/save", {
+      const persist = async () => {
+        const messages = [...trackedMessagesRef.current];
+        const response = await fetch("/api/voice/save", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId, messages, currentQuestionIndex }),
+          signal: AbortSignal.timeout(8000),
         });
-        log.info(
-          `Progress saved: ${messages.length} msgs, Q${currentQuestionIndex + 1}`
-        );
-      } catch (err) {
-        log.error("Failed to save progress:", err);
-      }
+        if (!response.ok) throw new Error("Could not save interview progress");
+        trackedMessagesRef.current.splice(0, messages.length);
+      };
+      saveQueueRef.current = saveQueueRef.current.then(persist).catch((error) => {
+        log.error("Failed to save progress:", error);
+      });
+      await saveQueueRef.current;
     },
-    [sessionId]
+    [sessionId, trackMessage]
   );
 
   /** Handle JSON messages from relay */
@@ -613,7 +636,7 @@ export function useVoice({
             } else {
               lastFinalUserTranscriptRef.current = { text: normalized, at: Date.now() };
               onTranscript?.(finalText, true);
-              trackedMessagesRef.current.push({
+              trackMessage({
                 role: "user",
                 content: finalText,
               });
@@ -628,6 +651,7 @@ export function useVoice({
             userTranscript: finalText && !duplicateSkipped ? finalText : "",
             isProcessing: Boolean(finalText) && !duplicateSkipped,
           }));
+          if (finalText && !duplicateSkipped) void saveProgress(currentQuestionIndexRef.current);
           break;
         }
 
@@ -661,13 +685,50 @@ export function useVoice({
               aiTranscript: chatBufferRef.current,
               lastAssistantUtteranceEndedAt: 0,
               isProcessing: false,
+              isSpeaking: Boolean(msg.data?.browserSpeech) || s.isSpeaking,
             }));
             log.debug(
               `TTS sentence: "${text.slice(0, 80)}..."`
             );
+            // Browser speech synthesis — used when Groq relay sends text instead of PCM audio
+            if (msg.data?.browserSpeech && "speechSynthesis" in window) {
+              const utterance = new SpeechSynthesisUtterance(text);
+              utterance.lang = typeof msg.data.language === "string" ? msg.data.language : "en";
+              utterance.rate = 0.92;
+              utterance.pitch = 1.0;
+              utterance.volume = 1.0;
+              // Pick a natural English voice if available
+              const voices = window.speechSynthesis.getVoices();
+              const preferred = voices.find((v) => v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase()));
+              if (preferred) utterance.voice = preferred;
+              const timeout = setTimeout(() => {
+                if (browserSpeechRef.current !== utterance) return;
+                window.speechSynthesis.cancel();
+                finish();
+              }, Math.max(8000, text.length * 110));
+              const finish = () => {
+                clearTimeout(timeout);
+                if (browserSpeechRef.current !== utterance) return;
+                browserSpeechRef.current = null;
+                micHoldUntilRef.current = performance.now() + 300;
+                setState((s) => ({ ...s, isSpeaking: false }));
+              };
+              browserSpeechRef.current = utterance;
+              utterance.onend = finish;
+              utterance.onerror = () => {
+                if (browserSpeechRef.current !== utterance) return;
+                finish();
+                onError?.("Audio playback is unavailable. Read the captions and check your speaker settings.");
+              };
+              window.speechSynthesis.speak(utterance);
+            } else if (msg.data?.browserSpeech) {
+              setState((s) => ({ ...s, isSpeaking: false }));
+              onError?.("This browser cannot play the interviewer audio. Read the captions.");
+            }
           }
           break;
         }
+
 
         case "tts_sentence_end":
           break;
@@ -695,10 +756,11 @@ export function useVoice({
             } else {
               lastOnAIResponseRef.current = fullResponse;
               onAIResponse?.(fullResponse);
-              trackedMessagesRef.current.push({
+              trackMessage({
                 role: "assistant",
                 content: fullResponse,
               });
+              if (msg.type === "tts_ended") void saveProgress(currentQuestionIndexRef.current);
               log.debug(
                 `Tracked ASSISTANT (${msg.type}): "${fullResponse.slice(0, 60)}..."`
               );
@@ -714,7 +776,7 @@ export function useVoice({
             const text = chatBufferRef.current.trim();
             lastOnAIResponseRef.current = text;
             onAIResponse?.(text);
-            trackedMessagesRef.current.push({
+            trackMessage({
               role: "assistant",
               content: text,
             });
@@ -746,7 +808,8 @@ export function useVoice({
           const total = msg.totalQuestions as number;
 
           // Persist messages from the previous question (fire-and-forget)
-          saveProgress(idx);
+          currentQuestionIndexRef.current = idx;
+          void saveProgress(idx);
 
           setState((s) => ({
             ...s,
@@ -791,6 +854,7 @@ export function useVoice({
           break;
 
         case "error": {
+          setState((s) => ({ ...s, isProcessing: false }));
           const message = (msg.message as string) || "Relay error";
           if (
             isRecoverableRelayErrorMessage(message) &&
@@ -820,6 +884,7 @@ export function useVoice({
       onQuestionChange,
       onTranscript,
       saveProgress,
+      trackMessage,
       startAsrProcessingTimer,
     ]
   );
@@ -850,7 +915,7 @@ export function useVoice({
       processor.onaudioprocess = (event) => {
         if (!isListeningRef.current) return;
         const connector = relayConnectorRef.current;
-        if (!connector?.isReady) return;
+        if (!connector?.isReady || browserSpeechRef.current || integrityPausedRef.current || document.hidden) return;
 
         const inputData = event.inputBuffer.getChannelData(0);
 
@@ -943,14 +1008,17 @@ export function useVoice({
   const sendTextMessage = useCallback(
     (text: string) => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed || integrityPausedRef.current) return false;
       const connector = relayConnectorRef.current;
-      if (!connector?.isReady) return;
+      if (!connector?.isReady || stateRef.current.isProcessing || stateRef.current.isSpeaking || stateRef.current.isInterviewComplete) return false;
 
-      trackedMessagesRef.current.push({ role: "user", content: trimmed, source: "chat" });
-      connector.sendJson({ type: "text_input", content: trimmed });
+      if (!connector.sendJson({ type: "text_input", content: trimmed })) return false;
+      trackMessage({ role: "user", content: trimmed, source: "chat" });
+      void saveProgress(currentQuestionIndexRef.current);
+      setState((s) => ({ ...s, isProcessing: true }));
+      return true;
     },
-    [],
+    [saveProgress, trackMessage],
   );
 
   /** Send code editor content to the relay for agent context */
@@ -970,48 +1038,45 @@ export function useVoice({
     // Flush any pending buffers before saving
     const pendingAsrText = asrBufferRef.current.trim();
     if (pendingAsrText) {
-      trackedMessagesRef.current.push({ role: "user", content: pendingAsrText });
+      trackMessage({ role: "user", content: pendingAsrText });
       asrBufferRef.current = "";
     }
     const pendingChatText = chatBufferRef.current.trim();
     if (pendingChatText) {
-      trackedMessagesRef.current.push({
+      trackMessage({
         role: "assistant",
         content: pendingChatText,
       });
       chatBufferRef.current = "";
     }
 
-    const messages = trackedMessagesRef.current;
+    await saveQueueRef.current;
+    const messages = [...trackedMessagesRef.current];
     if (messages.length === 0 && !sessionId) return;
 
     log.info(
       `Saving ${messages.length} remaining messages and completing session`
     );
 
-    try {
-      await fetch("/api/voice/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          sessionId,
-          messages,
-          complete: true,
-        }),
-      });
-    } catch (err) {
-      log.error("Failed to save voice data:", err);
-    }
-  }, [sessionId]);
+    const response = await fetch("/api/voice/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId, messages, complete: true }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error("Could not save the interview. Try ending it again.");
+    trackedMessagesRef.current.splice(0, messages.length);
+  }, [sessionId, trackMessage]);
 
   /** Disconnect, save messages, and clean up everything */
   const disconnect = useCallback(async () => {
     setState((s) => ({ ...s, isSaving: true }));
     try {
       await saveAndComplete();
-    } finally {
       cleanup();
-      // isSaving is reset by cleanup
+    } catch (error) {
+      setState((s) => ({ ...s, isSaving: false }));
+      throw error;
     }
   }, [saveAndComplete, cleanup]);
 

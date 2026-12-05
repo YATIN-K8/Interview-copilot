@@ -74,7 +74,7 @@ export function TourCelebration() {
 
   return createPortal(
     <div className="fixed inset-0 z-[10020] flex items-center justify-center pointer-events-none">
-      <div className="tour-tooltip-enter pointer-events-auto relative w-full max-w-sm rounded-2xl bg-white shadow-2xl border border-border/30 overflow-hidden">
+      <div className="tour-tooltip-enter pointer-events-auto relative w-full max-w-sm rounded-2xl bg-popover shadow-2xl border border-border/30 overflow-hidden">
         <div className="flex flex-col items-center px-8 pt-10 pb-8 text-center space-y-4">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
             <PartyPopper className="h-8 w-8 text-primary" />

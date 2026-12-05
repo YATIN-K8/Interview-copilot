@@ -1,3 +1,4 @@
+import { hasCandidateSession } from "@/lib/candidate-session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
 
@@ -9,6 +10,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
     }
 
+    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
     const { data: session } = await supabaseAdmin
       .from("sessions")
       .select("activitySegments")

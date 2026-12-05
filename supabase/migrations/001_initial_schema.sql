@@ -3,6 +3,11 @@
 --
 -- Single migration combining all DDL for a fresh install.
 -- Uses camelCase column names to match the TypeScript codebase.
+-- 
+-- ⚠️ WARNING: DO NOT RUN THIS ON AN EXISTING DATABASE! ⚠️
+-- This is a one-time-only, squashed schema meant exclusively 
+-- for fresh environments. Running this against a production 
+-- or populated environment will cause severe collisions or data loss.
 -- ============================================================
 
 

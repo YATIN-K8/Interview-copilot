@@ -1,6 +1,7 @@
 "use client";
 
 import { Highlight, themes, Prism } from "prism-react-renderer";
+import { useTheme } from "next-themes";
 
 // ── Register languages missing from the default bundle ────────────
 // prism-react-renderer ships a minimal Prism; we extend it inline.
@@ -75,8 +76,9 @@ interface CodeBlockProps {
 }
 
 export function CodeBlock({ code, language, className }: CodeBlockProps) {
+  const { resolvedTheme } = useTheme();
   return (
-    <Highlight theme={themes.oneDark} code={code} language={toPrismLang(language)}>
+    <Highlight theme={resolvedTheme === "dark" ? themes.oneDark : themes.oneLight} code={code} language={toPrismLang(language)}>
       {({ tokens, getLineProps, getTokenProps }) => (
         <pre
           className={`code-scrollbar overflow-auto px-3 py-2 text-xs leading-relaxed whitespace-pre-wrap break-words ${className ?? ""}`}

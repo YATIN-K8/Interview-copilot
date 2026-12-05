@@ -8,7 +8,7 @@ interface Crumb {
 
 export function DocsBreadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
   return (
-    <nav className="flex items-center gap-1.5 text-sm text-mk-text-secondary">
+    <nav className="flex items-center gap-1.5 text-sm text-muted-foreground">
       <Link
         href="/docs"
         className="hover:text-mk-terracotta transition-colors"
@@ -26,7 +26,7 @@ export function DocsBreadcrumbs({ crumbs }: { crumbs: Crumb[] }) {
               {crumb.label}
             </Link>
           ) : (
-            <span className="text-mk-text font-medium">{crumb.label}</span>
+            <span className="text-foreground font-medium">{crumb.label}</span>
           )}
         </span>
       ))}

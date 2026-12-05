@@ -2,6 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { INTERVIEWER_NAME } from "../../../../lib/ai/interviewer-name";
 import { AntiCheatingGuard } from "@/components/session/anti-cheating-banner";
 import { IntervieweeOnboarding, PreviewWrapper } from "@/components/session/interviewee-onboarding";
 import { IntervieweeTourOverlay } from "@/components/session/interviewee-tour-overlay";
@@ -12,6 +13,7 @@ import type { InterviewContext } from "@/hooks/use-voice";
 import { trpc } from "@/lib/trpc/client";
 import { CheckCircle2 } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -37,6 +39,7 @@ export default function SlugSessionPage() {
   const previewQuestionId = searchParams.get("question");
 
   const [completed, setCompleted] = useState(false);
+  const [integrityPaused, setIntegrityPaused] = useState(false);
   const [completionReason, setCompletionReason] = useState<string | undefined>();
   const [onboardingDone, setOnboardingDone] = useState(isPreview);
   const [previewTourDone, setPreviewTourDone] = useState(Boolean(previewQuestionId));
@@ -67,9 +70,27 @@ export default function SlugSessionPage() {
     }
   }, [sessionId, session.isError, slug, router]);
 
+  if (!sessionId || session.isError) {
+    return <PreparingScreen />;
+  }
 
   if (interview.isLoading || session.isLoading || !interview.data || !session.data) {
     return <PreparingScreen />;
+  }
+
+  if (session.data.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-2 py-12 text-center">
+            <h1 className="text-2xl font-bold">Interview ended</h1>
+            <p className="text-muted-foreground">
+              The session is closed. Contact your recruiter if you need a new invitation.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (session.data.status === "COMPLETED" || completed) {
@@ -80,7 +101,7 @@ export default function SlugSessionPage() {
         <Card className="w-full max-w-md">
           <CardContent className="py-12 text-center">
             <CheckCircle2 className="mx-auto h-16 w-16 text-secondary-500" />
-            <h2 className="mt-4 text-2xl font-bold">Thank you!</h2>
+            <h1 className="mt-4 text-2xl font-bold">Thank you!</h1>
             {isTimeLimit && (
               <p className="mt-2 text-sm text-amber-600">
                 The session time limit has been reached and the interview was ended automatically.
@@ -90,15 +111,17 @@ export default function SlugSessionPage() {
               Your interview has been completed successfully. We appreciate your
               time and thoughtful responses.
             </p>
+            <Link href="/" className="mt-5 inline-block underline">Return to interviews</Link>
           </CardContent>
         </Card>
       </div>
     );
   }
 
-  if (!onboardingDone) {
+  if (!onboardingDone && (!interview.data.voiceEnabled || interview.data.videoEnabled || interview.data.chatEnabled)) {
     return (
       <IntervieweeOnboarding
+        interviewId={interview.data.id} sessionId={sessionId!}
         interviewTitle={interview.data.title}
         interviewDescription={interview.data.description}
         questionCount={interview.data.questions.length}
@@ -106,9 +129,7 @@ export default function SlugSessionPage() {
         language={interview.data.language}
         antiCheatingEnabled={!!interview.data.antiCheatingEnabled}
         voiceEnabled={!!interview.data.voiceEnabled}
-        chatEnabled={!!interview.data.chatEnabled}
-        aiName={interview.data.aiName}
-        questionTypes={interview.data.questions.map((q: any) => q.type as string)}
+        videoEnabled={!!interview.data.videoEnabled}
         onComplete={() => setOnboardingDone(true)}
       />
     );
@@ -154,7 +175,7 @@ export default function SlugSessionPage() {
     const mode = useVoice ? "voice" : "chat";
     const mockContext: InterviewContext = {
       title: interview.data.title,
-      aiName: interview.data.aiName ?? "AI Interviewer",
+      aiName: INTERVIEWER_NAME,
       aiTone: "professional",
       language: interview.data.language ?? "en-US",
       followUpDepth: "medium",
@@ -173,12 +194,12 @@ export default function SlugSessionPage() {
               sessionId="__preview__"
               interviewId="__preview__"
               interviewTitle={interview.data.title}
-              aiName={interview.data.aiName ?? "AI Interviewer"}
+              aiName={INTERVIEWER_NAME}
               questionCount={interview.data.questions.length}
               interviewContext={mockContext}
               durationMinutes={interview.data.timeLimitMinutes ?? undefined}
               chatEnabled={!!interview.data.chatEnabled}
-              onComplete={() => {}}
+              onComplete={() => { }}
               preview
             />
           ) : (
@@ -187,7 +208,7 @@ export default function SlugSessionPage() {
               interview={{
                 id: "__preview__",
                 title: interview.data.title,
-                aiName: interview.data.aiName ?? "AI Interviewer",
+                aiName: INTERVIEWER_NAME,
                 mode: "CHAT",
                 questions: mockContext.questions.map((q, i) => ({
                   id: `preview-q-${i}`,
@@ -196,7 +217,7 @@ export default function SlugSessionPage() {
                 })),
               }}
               durationMinutes={interview.data.timeLimitMinutes ?? undefined}
-              onComplete={() => {}}
+              onComplete={() => { }}
               preview
             />
           )}
@@ -210,7 +231,7 @@ export default function SlugSessionPage() {
     const interviewContext = {
       title: interview.data.title,
       objective: interview.data.objective,
-      aiName: interview.data.aiName,
+      aiName: INTERVIEWER_NAME,
       aiTone: interview.data.aiTone,
       language: interview.data.language,
       followUpDepth: interview.data.followUpDepth,
@@ -227,12 +248,12 @@ export default function SlugSessionPage() {
 
     return (
       <>
-        <AntiCheatingGuard enabled={antiCheatingEnabled} sessionId={sessionId!} />
+        <AntiCheatingGuard enabled={antiCheatingEnabled} sessionId={sessionId!} onCancelled={() => handleComplete("INTEGRITY_LIMIT")} onWarningChange={setIntegrityPaused} />
         <VoiceInterface
           sessionId={sessionId!}
           interviewId={interview.data.id}
           interviewTitle={interview.data.title}
-          aiName={interview.data.aiName}
+          aiName={INTERVIEWER_NAME}
           questionCount={interview.data.questions.length}
           interviewContext={interviewContext}
           durationMinutes={interview.data.timeLimitMinutes ?? undefined}
@@ -240,6 +261,7 @@ export default function SlugSessionPage() {
           initialDrawings={isResuming && resumeDrawings?.length ? resumeDrawings : undefined}
           chatEnabled={!!interview.data.chatEnabled}
           onComplete={handleComplete}
+          integrityPaused={integrityPaused}
           videoMode={isPreview ? false : !!interview.data.videoEnabled}
         />
       </>
@@ -248,7 +270,7 @@ export default function SlugSessionPage() {
 
   return (
     <>
-      <AntiCheatingGuard enabled={antiCheatingEnabled} sessionId={sessionId!} />
+      <AntiCheatingGuard enabled={antiCheatingEnabled} sessionId={sessionId!} onCancelled={() => handleComplete("INTEGRITY_LIMIT")} onWarningChange={setIntegrityPaused} />
       <ChatInterface
         sessionId={sessionId!}
         interview={{

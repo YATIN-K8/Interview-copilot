@@ -2,52 +2,52 @@
 
 import { PreparingScreen } from "@/components/session/preparing-screen";
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { AuralLogo } from "@/components/ui/aural-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { InterviewContext } from "@/hooks/use-voice";
+import { getVoiceRelayTicket } from "@/lib/voice/get-relay-ticket";
 import { getMicTestMessage, getSpeechSynthesisLocale } from "@/lib/i18n";
 import {
-    setCameraSkipped,
-    setScreenSkipped,
-    setStoredScreenStream,
+  setCameraSkipped,
+  setScreenSkipped,
+  setStoredScreenStream,
 } from "@/lib/media-stream-store";
 import { cn } from "@/lib/utils";
 import {
-    buildRelayTargets,
-    isRecoverableRelayErrorMessage,
-    RelayConnector,
-    resolveRelayPrimaryPreference,
+  buildRelayTargets,
+  isRecoverableRelayErrorMessage,
+  RelayConnector,
+  resolveRelayPrimaryPreference,
 } from "@/lib/voice/relay-routing";
 import {
-    AlertCircle,
-    AudioLines,
-    Camera,
-    CheckCircle2,
-    Loader2,
-    Mic,
-    Monitor,
-    RefreshCw,
-    RotateCcw,
-    ScreenShare,
-    User,
+  AlertCircle,
+  AudioLines,
+  Camera,
+  CheckCircle2,
+  Loader2,
+  Mic,
+  Monitor,
+  RefreshCw,
+  RotateCcw,
+  ScreenShare,
+  User,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { IntervieweeTourOverlay } from "./interviewee-tour-overlay";
-import { IntervieweeTourProvider, useIntervieweeTour } from "./interviewee-tour-provider";
-import { VoiceInterface } from "./voice-interface";
+import { useIntervieweeTour } from "./interviewee-tour-provider";
 
 interface IntervieweeOnboardingProps {
+  interviewId: string;
+  sessionId: string;
   interviewTitle: string;
   interviewDescription?: string | null;
   questionCount: number;
@@ -55,13 +55,11 @@ interface IntervieweeOnboardingProps {
   language?: string;
   antiCheatingEnabled?: boolean;
   voiceEnabled?: boolean;
-  chatEnabled?: boolean;
-  aiName?: string;
-  questionTypes?: string[];
+  videoEnabled?: boolean;
   onComplete: () => void;
 }
 
-type OnboardingStep = "info" | "checklist" | "howItWorks";
+type OnboardingStep = "info" | "checklist";
 
 const STEPS = [
   { key: "info" as const, label: "Interview Info" },
@@ -112,7 +110,7 @@ export function PreviewWrapper({
       {/* Welcome overlay */}
       {showWelcome && (
         <div className="absolute inset-0 z-[9997] flex items-center justify-center bg-black/40 backdrop-blur-[2px]">
-          <div className="mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-border/30 bg-white shadow-2xl">
+          <div className="mx-4 w-full max-w-md overflow-hidden rounded-2xl border border-border/30 bg-popover shadow-2xl">
             <WelcomeIllustration />
             <div className="space-y-3 px-8 pb-8 pt-2 text-center">
               <h3 className="text-xl font-bold text-gray-900">Welcome to your interview!</h3>
@@ -174,7 +172,7 @@ export function PreviewWrapper({
 }
 
 function StepIndicator({ current }: { current: OnboardingStep }) {
-  const stepIdxMap: Record<OnboardingStep, number> = { info: 0, checklist: 1, howItWorks: 2 };
+  const stepIdxMap: Record<OnboardingStep, number> = { info: 0, checklist: 1 };
   const currentIdx = Math.min(stepIdxMap[current], STEPS.length - 1);
 
   return (
@@ -421,7 +419,21 @@ function CameraCheck({
 
 type MicPhase = "idle" | "requesting" | "playing" | "listening" | "analyzing" | "confirm";
 
-function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean; onDone: () => void; language?: string; allowSkip?: boolean }) {
+function MicCheck({
+  interviewId,
+  sessionId,
+  done,
+  onDone,
+  language,
+  allowSkip = true,
+}: {
+  interviewId: string;
+  sessionId: string;
+  done: boolean;
+  onDone: () => void;
+  language?: string;
+  allowSkip?: boolean;
+}) {
   const [phase, setPhase] = useState<MicPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [showSkipDialog, setShowSkipDialog] = useState(false);
@@ -433,6 +445,8 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
   const relayConnectorRef = useRef<RelayConnector<Record<string, unknown>> | null>(null);
   const micCtxRef = useRef<AudioContext | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
+  const forwardingAudioRef = useRef(false);
+  const relayTicketRef = useRef<string>();
 
   const onDoneRef = useRef(onDone);
   onDoneRef.current = onDone;
@@ -445,7 +459,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
       abortRef.current = null;
     }
     if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current.close().catch(() => { });
       audioCtxRef.current = null;
     }
     if (audioRef.current) {
@@ -455,7 +469,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
     relayConnectorRef.current?.close();
     relayConnectorRef.current = null;
     if (micCtxRef.current) {
-      micCtxRef.current.close().catch(() => {});
+      micCtxRef.current.close().catch(() => { });
       micCtxRef.current = null;
     }
     if (micStreamRef.current) {
@@ -485,7 +499,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
 
   const stopTtsPlayback = useCallback(() => {
     if (audioCtxRef.current) {
-      audioCtxRef.current.close().catch(() => {});
+      audioCtxRef.current.close().catch(() => { });
       audioCtxRef.current = null;
     }
     if (audioRef.current) {
@@ -500,6 +514,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
   }, [getSpeechSynthesisApi]);
 
   const startListening = useCallback((quiet = false) => {
+    forwardingAudioRef.current = !quiet;
     if (!quiet) {
       setPhase("listening");
       setTranscript("");
@@ -510,11 +525,11 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
     let micStarted = false;
 
     const finish = (text: string) => {
-      if (handled) return;
+      if (handled || relayConnectorRef.current !== connector) return;
       handled = true;
       stopTtsPlayback();
       if (micCtxRef.current) {
-        micCtxRef.current.close().catch(() => {});
+        micCtxRef.current.close().catch(() => { });
         micCtxRef.current = null;
       }
       if (micStreamRef.current) {
@@ -525,8 +540,9 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
       relayConnectorRef.current = null;
       if (text.trim()) {
         analyzeResponse(text);
-      } else if (!quiet) {
-        analyzeResponse("");
+      } else {
+        setPhase("idle");
+        setError("No microphone response was received. Check your microphone and connection, then retry.");
       }
     };
 
@@ -574,7 +590,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
         worklet.connect(ctx.destination);
 
         worklet.port.onmessage = (e) => {
-          if (handled || !relayConnectorRef.current?.isReady) return;
+          if (handled || !forwardingAudioRef.current || !relayConnectorRef.current?.isReady) return;
           const input = e.data as Float32Array;
           const pcm = new Int16Array(input.length);
           for (let i = 0; i < input.length; i++) {
@@ -603,7 +619,7 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
         browserProtocol: window.location.protocol,
         browserHost: window.location.host,
       }),
-      buildInitMessage: () => ({ type: "mic_test", language: languageRef.current }),
+      buildInitMessage: () => ({ type: "mic_test", language: languageRef.current, relayTicket: relayTicketRef.current }),
       onConnected: () => {
         void startMicCapture();
       },
@@ -670,21 +686,48 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
       return;
     }
 
+    try {
+      relayTicketRef.current = await getVoiceRelayTicket(interviewId, sessionId, "mic_test");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not start the microphone test.");
+      setPhase("idle");
+      return;
+    }
+
     startListening(true);
     setPhase("playing");
 
+    if (!language || /^en(?:-|$)/i.test(language)) {
+      const audio = new Audio("/hannah-mic-check.wav?v=2");
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (audioRef.current !== audio || !relayConnectorRef.current) return;
+        forwardingAudioRef.current = true;
+        setPhase("listening");
+      };
+      const playbackFailed = () => {
+        if (audioRef.current !== audio) return;
+        stopAll();
+        setPhase("idle");
+        setError("The speaker test could not play. Check your audio output and retry.");
+      };
+      audio.onerror = playbackFailed;
+      await audio.play().catch(playbackFailed);
+      return;
+    }
+
     const msg = getMicTestMessage(language);
 
-    // Try S2S streaming endpoint first (same voice as interview)
+    // The playback loop below consumes raw float32 PCM samples.
     try {
       const abort = new AbortController();
       abortRef.current = abort;
 
-      const res = await fetch("/api/voice/tts-s2s", {
+      const res = await fetch("/api/voice/tts-s2s?format=pcm_f32le", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: msg, language: languageRef.current }),
-        signal: abort.signal,
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(8_000)]),
       });
 
       if (res.ok && res.body) {
@@ -741,40 +784,46 @@ function MicCheck({ done, onDone, language, allowSkip = true }: { done: boolean;
         if (remaining > 0) {
           await new Promise((r) => setTimeout(r, remaining * 1000 + 100));
         }
-        ctx.close().catch(() => {});
+        ctx.close().catch(() => { });
         audioCtxRef.current = null;
         abortRef.current = null;
-        if (relayConnectorRef.current?.isReady) {
+        if (relayConnectorRef.current) {
+          forwardingAudioRef.current = true;
           setPhase("listening");
-        } else {
-          startListening();
         }
         return;
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") return;
+      await audioCtxRef.current?.close().catch(() => {});
+      audioCtxRef.current = null;
       // S2S unavailable, fall back to browser SpeechSynthesis
     }
 
+    abortRef.current = null;
     fallbackToSpeechSynthesis();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [startListening]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interviewId, sessionId, startListening, language, stopAll]);
 
   const fallbackToSpeechSynthesis = useCallback(() => {
+    const connector = relayConnectorRef.current;
+    if (!connector) return;
+    const beginCapture = () => {
+      if (relayConnectorRef.current !== connector) return;
+      forwardingAudioRef.current = true;
+      setPhase("listening");
+    };
     const speechSynthesisApi = getSpeechSynthesisApi();
     if (!speechSynthesisApi || typeof SpeechSynthesisUtterance === "undefined") {
-      startListening();
+      beginCapture();
       return;
     }
 
     setPhase("playing");
-    const msg = getMicTestMessage(language);
-    const utterance = new SpeechSynthesisUtterance(msg);
-    utterance.rate = 1;
-    utterance.pitch = 1;
+    const utterance = new SpeechSynthesisUtterance(getMicTestMessage(language));
     utterance.lang = getSpeechSynthesisLocale(language);
-    utterance.onend = () => { if (relayConnectorRef.current?.isReady) { setPhase("listening"); } else { startListening(); } };
-    utterance.onerror = () => { if (relayConnectorRef.current?.isReady) { setPhase("listening"); } else { startListening(); } };
+    utterance.onend = beginCapture;
+    utterance.onerror = beginCapture;
     speechSynthesisApi.speak(utterance);
   }, [getSpeechSynthesisApi, startListening, language]);
 
@@ -1163,6 +1212,8 @@ function ScreenCheck({
 }
 
 export function IntervieweeOnboarding({
+  interviewId,
+  sessionId,
   interviewTitle,
   interviewDescription,
   questionCount,
@@ -1170,9 +1221,7 @@ export function IntervieweeOnboarding({
   language,
   antiCheatingEnabled = false,
   voiceEnabled = false,
-  chatEnabled = false,
-  aiName = "AI Interviewer",
-  questionTypes = [],
+  videoEnabled = false,
   onComplete,
 }: IntervieweeOnboardingProps) {
   const [step, setStep] = useState<OnboardingStep>("info");
@@ -1183,7 +1232,7 @@ export function IntervieweeOnboarding({
   const [screenDone, setScreenDone] = useState(false);
   const [starting, setStarting] = useState(false);
 
-  const allChecksDone = cameraDone && micDone && screenDone;
+  const allChecksDone = (!voiceEnabled || micDone) && (!videoEnabled || (cameraDone && screenDone));
 
   const handleComplete = useCallback(() => {
     setStarting(true);
@@ -1194,7 +1243,7 @@ export function IntervieweeOnboarding({
     <header className="sticky top-0 z-50 flex h-14 items-center border-b bg-card px-4 sm:px-6">
       <div className="flex items-center gap-1">
         <AuralLogo size={28} className="shrink-0" />
-        <span className="font-heading text-base font-bold tracking-[2px]">AURAL</span>
+        <span className="font-heading text-base font-bold tracking-[2px]">COPILOT</span>
       </div>
     </header>
   );
@@ -1219,7 +1268,7 @@ export function IntervieweeOnboarding({
               </div>
 
               <div className="mt-2 text-sm text-muted-foreground">
-                {questionCount} questions &middot;{" "}
+                {voiceEnabled ? "Spoken interview" : `${questionCount} questions`} &middot;{" "}
                 {timeLimitMinutes
                   ? `${timeLimitMinutes} min`
                   : "No time limit"}
@@ -1248,11 +1297,8 @@ export function IntervieweeOnboarding({
                     </li>
                     <li>
                       <span className="font-medium text-foreground">Tab switching and focus tracking:</span>{" "}
-                      Leaving the interview page or switching to another window will
-                      be automatically detected and recorded. If you leave more
-                      than{" "}
-                      <span className="font-medium text-primary">3</span> times,
-                      your session will be flagged for review.
+                      Stay in the interview tab. You will receive a warning for
+                      each of the first two departures. A third departure ends the session.
                     </li>
                     <li>
                       <span className="font-medium text-foreground">External paste blocked:</span>{" "}
@@ -1264,15 +1310,9 @@ export function IntervieweeOnboarding({
                       The system will detect if you have multiple monitors connected.
                       Please unplug or turn off additional screens before starting.
                     </li>
-                    <li>
-                      This interview requires a camera to collect your registration
-                      photo and capture your behavior. All photos are privacy
-                      protected.
-                    </li>
-                    <li>
-                      The interview will screen capture throughout. Screen capture
-                      requires authorization.
-                    </li>
+                    {videoEnabled && (
+                      <li>Camera and screen sharing are part of the device check for this interview.</li>
+                    )}
                   </ol>
                 </>
               ) : (
@@ -1291,15 +1331,9 @@ export function IntervieweeOnboarding({
                     web page with ads, message pop-ups. Please do not leave the
                     interview page during the whole process.
                   </li>
-                  <li>
-                    This interview requires a camera to collect your registration
-                    photo and capture your behavior. All photos are privacy
-                    protected.
-                  </li>
-                  <li>
-                    The interview will screen capture throughout. Screen capture
-                    requires authorization.
-                  </li>
+                  {videoEnabled && (
+                    <li>Camera and screen sharing are part of the device check for this interview.</li>
+                  )}
                 </ol>
               )}
             </CardContent>
@@ -1330,54 +1364,15 @@ export function IntervieweeOnboarding({
     return <PreparingScreen />;
   }
 
-  if (step === "howItWorks") {
-    if (!voiceEnabled) {
-      handleComplete();
-      return null;
-    }
-
-    const mockContext: InterviewContext = {
-      title: interviewTitle,
-      aiName: aiName ?? "AI Interviewer",
-      aiTone: "professional",
-      language: language ?? "en-US",
-      followUpDepth: "medium",
-      questions: Array.from({ length: questionCount }, (_, i) => ({
-        text: `Question ${i + 1}`,
-        type: questionTypes?.[i] ?? "OPEN_ENDED",
-        order: i,
-      })),
-    };
-
-    return (
-      <IntervieweeTourProvider mode="voice">
-        <PreviewWrapper onReady={handleComplete}>
-          <VoiceInterface
-            sessionId="__preview__"
-            interviewId="__preview__"
-            interviewTitle={interviewTitle}
-            aiName={aiName ?? "AI Interviewer"}
-            questionCount={questionCount}
-            interviewContext={mockContext}
-            durationMinutes={timeLimitMinutes ?? undefined}
-            chatEnabled={chatEnabled}
-            onComplete={() => {}}
-            preview
-          />
-        </PreviewWrapper>
-        <IntervieweeTourOverlay />
-      </IntervieweeTourProvider>
-    );
-  }
 
   return (
     <div className="flex min-h-screen flex-col bg-muted/30">
       {header}
       <StepIndicator current="checklist" />
       <div className="mx-auto w-full max-w-2xl flex-1 space-y-4 px-4 pb-8">
-        <CameraCheck done={cameraDone} onDone={() => setCameraDone(true)} allowSkip={!antiCheatingEnabled} />
-        <MicCheck done={micDone} onDone={() => setMicDone(true)} language={language} allowSkip={!antiCheatingEnabled} />
-        <ScreenCheck done={screenDone} onDone={() => setScreenDone(true)} allowSkip={!antiCheatingEnabled} />
+        {videoEnabled && <CameraCheck done={cameraDone} onDone={() => setCameraDone(true)} allowSkip={!voiceEnabled && !antiCheatingEnabled} />}
+        {voiceEnabled && <MicCheck interviewId={interviewId} sessionId={sessionId} done={micDone} onDone={() => setMicDone(true)} language={language} allowSkip={false} />}
+        {videoEnabled && <ScreenCheck done={screenDone} onDone={() => setScreenDone(true)} allowSkip={!antiCheatingEnabled} />}
 
         <div className="flex items-center justify-center gap-3 pt-4">
           <Button variant="outline" onClick={() => setStep("info")}>
@@ -1385,12 +1380,9 @@ export function IntervieweeOnboarding({
           </Button>
           <Button
             disabled={!allChecksDone}
-            onClick={() => {
-              if (voiceEnabled) setStep("howItWorks");
-              else onComplete();
-            }}
+            onClick={handleComplete}
           >
-            Next
+            Enter interview
           </Button>
         </div>
         <p className="text-center text-xs text-muted-foreground">

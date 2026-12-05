@@ -85,8 +85,6 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
         setStepIndex(stored.currentStep);
         setActive(true);
       }
-    } else {
-      setShowWelcome(true);
     }
     setReady(true);
   }, []);

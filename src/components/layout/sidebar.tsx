@@ -16,16 +16,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { createClient } from "@/lib/supabase/client";
+import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
     ArrowUpRight,
-    BookMarked,
-    BrainCircuit,
     ChevronUp,
     FolderKanban,
     Gauge,
-    HelpCircle,
     LayoutDashboard,
     LifeBuoy,
     Loader2,
@@ -36,15 +33,14 @@ import {
     Palette,
     PanelLeftClose,
     PanelLeftOpen,
-    PlayCircle,
     Plus,
     Settings,
     Sun
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { Header } from "./header";
 import { SupportDrawer } from "./support-drawer";
 
@@ -68,6 +64,9 @@ function ThemeToggle() {
         {options.map((opt) => (
           <button
             key={opt.value}
+            type="button"
+            aria-label={opt.label}
+            aria-pressed={theme === opt.value}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -103,21 +102,12 @@ function SidebarLink({
   collapsed: boolean;
   suffix?: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-
-  const navigating = isPending && !active;
-
   return (
     <Link
       href={href}
-      onClick={(e) => {
-        if (active) return;
-        e.preventDefault();
-        startTransition(() => {
-          router.push(href);
-        });
-      }}
+      prefetch={false}
+      aria-label={label}
+      aria-current={active ? "page" : undefined}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
         active
@@ -125,11 +115,7 @@ function SidebarLink({
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
-      {navigating ? (
-        <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
-      ) : (
-        <Icon className="h-4 w-4 shrink-0" />
-      )}
+      <Icon className="h-4 w-4 shrink-0" />
       {!collapsed &&
         (suffix ? (
           <>
@@ -150,25 +136,15 @@ export function Sidebar({
   onToggle: () => void;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, profile } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
-  const [creatingInterview, setCreatingInterview] = useState(false);
   const { t } = useAppLocale();
 
   const projectNavigation = [
     { name: t("sidebar.dashboard"), href: "/dashboard", icon: LayoutDashboard },
     { name: t("sidebar.interviews"), href: "/interviews", icon: MessageSquare },
-    { name: t("sidebar.practices"), href: "/practices", icon: BrainCircuit },
-    { name: t("sidebar.sessions"), href: "/candidates", icon: PlayCircle },
-    { name: t("sidebar.questions"), href: "/questions", icon: HelpCircle },
-    { name: t("sidebar.answerBank"), href: "/answer-bank", icon: BookMarked },
   ];
-
-  useEffect(() => {
-    setCreatingInterview(false);
-  }, [pathname]);
 
   const displayName = profile?.name || user?.email?.split("@")[0] || "User";
   const initials =
@@ -183,8 +159,6 @@ export function Sidebar({
     pathname.startsWith("/org/") ||
     pathname.startsWith("/usage");
 
-  const isSettingsActive = pathname.startsWith("/settings");
-
   return (
     <aside
       className={cn(
@@ -194,11 +168,11 @@ export function Sidebar({
     >
       {/* Logo */}
       <div className="flex h-14 items-center border-b px-4">
-        <Link href="/organizations" className="flex items-center gap-1">
+        <Link href="/dashboard" aria-label={t("sidebar.dashboard")} className="flex items-center gap-1">
           <AuralLogo size={28} className="shrink-0" />
           {!collapsed && (
             <span className="font-heading text-base font-bold tracking-[2px]">
-              AURAL
+              COPILOT
             </span>
           )}
         </Link>
@@ -248,19 +222,12 @@ export function Sidebar({
                 collapsed ? "justify-center" : "justify-start",
               )}
               size={collapsed ? "icon" : "default"}
-              disabled={creatingInterview}
-              onClick={() => {
-                if (pathname === "/interviews/new") return;
-                setCreatingInterview(true);
-                router.push("/interviews/new");
-              }}
+              asChild
             >
-              {creatingInterview ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
+              <Link href="/interviews/new" prefetch={false} aria-label={t("sidebar.newInterview")}>
                 <Plus className="h-4 w-4" />
-              )}
-              {!collapsed && t("sidebar.newInterview")}
+                {!collapsed && t("sidebar.newInterview")}
+              </Link>
             </Button>
           </div>
 
@@ -268,7 +235,7 @@ export function Sidebar({
           <nav className="flex-1 space-y-1 px-3">
             {projectNavigation.map((item) => (
               <SidebarLink
-                key={item.name}
+                key={item.href}
                 href={item.href}
                 icon={item.icon}
                 label={item.name}
@@ -278,15 +245,7 @@ export function Sidebar({
             ))}
           </nav>
 
-          {/* Bottom section: Settings + Support */}
           <div className="space-y-1 px-3 pb-2">
-            <SidebarLink
-              href="/settings"
-              icon={Settings}
-              label={t("sidebar.projectSettings")}
-              active={isSettingsActive}
-              collapsed={collapsed}
-            />
             <button
               onClick={() => setSupportOpen(true)}
               className={cn(
@@ -382,15 +341,7 @@ export function Sidebar({
               onSelect={async (e) => {
                 e.preventDefault();
                 setSigningOut(true);
-                const supabase = createClient();
-                try {
-                  await supabase.auth.signOut();
-                } catch {
-                  // Session may have expired; clear local state instead
-                  await supabase.auth
-                    .signOut({ scope: "local" })
-                    .catch(() => {});
-                }
+                await signOut({ callbackUrl: "/login" }).catch(() => {});
                 window.location.href = "/login";
               }}
             >

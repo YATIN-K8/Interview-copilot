@@ -1,5 +1,7 @@
 "use client";
 
+import { SavedReportLink } from "@/components/human-interview/SavedReportLink";
+
 import { InterviewResults } from "@/components/interview/interview-results";
 import { CandidateManager } from "@/components/interview/candidate-manager";
 import { useSearchParams } from "next/navigation";
@@ -26,10 +28,13 @@ export default function SessionsTab() {
   }
 
   return (
-    <CandidateManager
-      interviewId={interviewId}
-      interview={interview}
-      onViewSession={(sessionId) => setSelectedSessionId(sessionId)}
-    />
+    <div className="space-y-4">
+      <SavedReportLink sourceId={interviewId} />
+      <CandidateManager
+        interviewId={interviewId}
+        interview={interview}
+        onViewSession={(sessionId) => setSelectedSessionId(sessionId)}
+      />
+    </div>
   );
 }

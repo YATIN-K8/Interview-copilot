@@ -1,5 +1,6 @@
 "use client";
 
+import { INTERVIEWER_NAME } from "../../lib/ai/interviewer-name";
 import { CodeBlock } from "@/components/code-editor/code-block";
 import {
     CodeEditorCanvas,
@@ -1168,7 +1169,7 @@ export function ChatInterface({
   );
 
   const previewMessages: Message[] = preview ? [
-    { id: "p-1", role: "ASSISTANT", content: `Hi! I'm ${interview.aiName}. Let's start — ${interview.questions[0]?.text ?? "tell me about yourself."}`, timestamp: "" },
+    { id: "p-1", role: "ASSISTANT", content: `Hi! I'm ${INTERVIEWER_NAME}. Let's start — ${interview.questions[0]?.text ?? "tell me about yourself."}`, timestamp: "" },
     { id: "p-2", role: "USER", content: "Sure, I have been working as a software engineer for...", timestamp: "" },
   ] : [];
   const displayMessages = (preview ? previewMessages : messages).filter(
@@ -1223,7 +1224,7 @@ export function ChatInterface({
               {interview.title}
             </h1>
             <p className="hidden text-xs text-muted-foreground md:block">
-              Chat Interview with {interview.aiName}
+              Chat Interview with {INTERVIEWER_NAME}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1398,10 +1399,10 @@ export function ChatInterface({
                   <p className="mb-3 whitespace-pre-wrap text-sm text-muted-foreground">{currentQ.description}</p>
                 )}
                 {isCodingQuestion && currentQ?.starterCode?.code && (
-                  <div className="overflow-hidden rounded-md border bg-zinc-950">
-                    <div className="flex items-center gap-1.5 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5">
-                      <Code2 className="h-3 w-3 text-zinc-400" />
-                      <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                  <div className="overflow-hidden rounded-md border bg-card">
+                    <div className="flex items-center gap-1.5 border-b bg-muted px-3 py-1.5">
+                      <Code2 className="h-3 w-3 text-muted-foreground" />
+                      <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                         Starter Code — {currentQ.starterCode.language}
                       </span>
                     </div>

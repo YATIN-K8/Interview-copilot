@@ -7,15 +7,15 @@
  * each template below.
  */
 import {
-    AI_TONE_ZH,
-    AI_TONE_ZH_DEFAULT,
-    type BiText,
-    bt,
-    INTERVIEW_MESSAGES,
-    QUESTION_TYPE_HINT,
-    QUESTION_TYPE_LABEL,
-    ROLE_LABELS,
-    SCREEN_PROMPT,
+  AI_TONE_ZH,
+  AI_TONE_ZH_DEFAULT,
+  type BiText,
+  bt,
+  INTERVIEW_MESSAGES,
+  QUESTION_TYPE_HINT,
+  QUESTION_TYPE_LABEL,
+  ROLE_LABELS,
+  SCREEN_PROMPT,
 } from "../src/lib/i18n";
 
 // ── Types ───────────────────────────────────────────────────────────

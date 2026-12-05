@@ -1,3 +1,4 @@
+import { INTERVIEWER_NAME } from "../interviewer-name";
 import type { Tables } from "@/lib/supabase/types";
 import type { LLMMessage } from "../types";
 
@@ -29,7 +30,7 @@ export function buildInterviewerPrompt(ctx: InterviewContext): LLMMessage[] {
     interview.videoEnabled && "Video",
   ].filter(Boolean).join(", ");
 
-  const systemPrompt = `You are ${interview.aiName}, an expert interviewer conducting a structured conversation.
+  const systemPrompt = `You are ${INTERVIEWER_NAME}, an expert interviewer conducting a structured conversation.
 
 INTERVIEW CONTEXT:
 - Title: ${interview.title}

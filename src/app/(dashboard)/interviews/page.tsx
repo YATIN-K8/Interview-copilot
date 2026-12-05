@@ -1,5 +1,6 @@
 "use client";
 
+import { nextStepForCreatedInterview } from "@/lib/prepare-human-room";
 import { useAppLocale } from "@/components/app-locale-provider";
 import { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
@@ -82,7 +83,6 @@ import {
   Users,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { exportToXlsx } from "@/lib/export-xlsx";
 import {
   INTERVIEW_TEMPLATES,
   type InterviewTemplate,
@@ -196,6 +196,7 @@ export default function InterviewsPage() {
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [searchQuery, setSearchQuery] = useState("");
   const [timeRange, setTimeRange] = useState<string>("ALL");
+  const [typeFilter, setTypeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [sortKey, setSortKey] = useState<SortKey | null>("date");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -204,8 +205,6 @@ export default function InterviewsPage() {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [singleDeleteId, setSingleDeleteId] = useState<string | null>(null);
-  const [navigatingId, setNavigatingId] = useState<string | null>(null);
-  const [creatingNew, setCreatingNew] = useState(false);
   const [creatingTemplateId, setCreatingTemplateId] = useState<string | null>(
     null,
   );
@@ -213,7 +212,7 @@ export default function InterviewsPage() {
   const createFromTemplate = trpc.interview.createFromTemplate.useMutation({
     onSuccess: (interview) => {
       utils.interview.list.invalidate();
-      router.push(`/interviews/${interview.id}/edit`);
+      router.push(nextStepForCreatedInterview(interview.id));
     },
     onError: (err) => {
       toast({
@@ -346,6 +345,7 @@ export default function InterviewsPage() {
   const processedInterviews = useMemo(() => {
     let result = interviews.data?.interviews ?? [];
 
+    if (typeFilter !== "ALL") result = result.filter(iv => iv.interviewType === typeFilter);
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       result = result.filter(
@@ -383,16 +383,8 @@ export default function InterviewsPage() {
             bVal = b.publicSlug && b.isActive && !b.requireInvite ? 1 : 0;
             break;
           case "channels": {
-            const ch = (iv: typeof a) =>
-              [
-                iv.chatEnabled && "C",
-                iv.voiceEnabled && "V",
-                iv.videoEnabled && "R",
-              ]
-                .filter(Boolean)
-                .join("");
-            aVal = ch(a);
-            bVal = ch(b);
+            aVal = a.interviewType;
+            bVal = b.interviewType;
             break;
           }
           case "questions":
@@ -419,7 +411,7 @@ export default function InterviewsPage() {
     }
 
     return result;
-  }, [interviews.data, searchQuery, statusFilter, timeRange, sortKey, sortDir]);
+  }, [interviews.data, typeFilter, searchQuery, statusFilter, timeRange, sortKey, sortDir]);
 
   const totalPages = Math.max(
     1,
@@ -447,17 +439,11 @@ export default function InterviewsPage() {
     });
   };
 
-  const handleExport = useCallback(() => {
+  const handleExport = useCallback(async () => {
     const rows = processedInterviews.map((iv) => ({
       Title: iv.title,
       Description: iv.description || "",
-      Channels: [
-        iv.chatEnabled && "Chat",
-        iv.voiceEnabled && "Voice",
-        iv.videoEnabled && "Video",
-      ]
-        .filter(Boolean)
-        .join(", "),
+      "Interview type": iv.interviewType,
       Access:
         iv.publicSlug && iv.isActive && !iv.requireInvite
           ? "Public"
@@ -466,6 +452,7 @@ export default function InterviewsPage() {
       Sessions: iv._count.sessions,
       Created: formatDate(iv.createdAt),
     }));
+    const { exportToXlsx } = await import("@/lib/export-xlsx");
     exportToXlsx(rows, `interviews-${new Date().toISOString().slice(0, 10)}`);
   }, [processedInterviews, formatDate]);
 
@@ -567,25 +554,17 @@ export default function InterviewsPage() {
               <List className="h-3.5 w-3.5" />
             </Button>
           </div>
-          <Button
-            disabled={creatingNew}
-            onClick={() => {
-              setCreatingNew(true);
-              router.push("/interviews/new");
-            }}
-          >
-            {creatingNew ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
+          <Button asChild>
+            <Link href="/interviews/new">
               <Plus className="mr-2 h-4 w-4" />
-            )}
-            {t("sidebar.newInterview")}
+              {t("sidebar.newInterview")}
+            </Link>
           </Button>
         </div>
       </div>
 
       {/* Filter bar */}
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -599,6 +578,14 @@ export default function InterviewsPage() {
           />
         </div>
 
+        <Select value={typeFilter} onValueChange={value => { setTypeFilter(value); setPage(0); clearSelection(); }}>
+          <SelectTrigger className="w-[180px]" aria-label="Interview type"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All interview types</SelectItem>
+            <SelectItem value="HUMAN INTERVIEW">HUMAN INTERVIEW</SelectItem>
+            <SelectItem value="AI INTERVIEW">AI INTERVIEW</SelectItem>
+          </SelectContent>
+        </Select>
         <Select
           value={timeRange}
           onValueChange={(v) => {
@@ -836,15 +823,12 @@ export default function InterviewsPage() {
             return (
               <Card
                 key={interview.id}
-                onMouseEnter={() =>
-                  utils.interview.getById.prefetch({ id: interview.id })
-                }
                 onClick={() => {
                   if (selectedIds.size > 0) {
                     toggleSelect(interview.id);
                   } else {
-                    setNavigatingId(interview.id);
-                    router.push(`/interviews/${interview.id}/edit`);
+
+                    router.push(interview.listingHref);
                   }
                 }}
                 className={cn(
@@ -852,15 +836,8 @@ export default function InterviewsPage() {
                   isSelected
                     ? "border-primary ring-1 ring-primary bg-primary/5"
                     : "hover:shadow-md hover:border-primary/30 hover:bg-muted/30",
-                  navigatingId === interview.id &&
-                    "opacity-70 pointer-events-none",
                 )}
               >
-                {navigatingId === interview.id && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/60">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  </div>
-                )}
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex-1 min-w-0">
@@ -907,15 +884,7 @@ export default function InterviewsPage() {
                         {t("interviews.inviteOnly")}
                       </Badge>
                     )}
-                    {interview.chatEnabled && (
-                      <Badge variant="outline">{t("dashboard.chat")}</Badge>
-                    )}
-                    {interview.voiceEnabled && (
-                      <Badge variant="outline">{t("dashboard.voice")}</Badge>
-                    )}
-                    {interview.videoEnabled && (
-                      <Badge variant="outline">{t("dashboard.video")}</Badge>
-                    )}
+                    <Badge variant="outline">{interview.interviewType}</Badge>
                   </div>
                 </CardContent>
               </Card>
@@ -955,7 +924,7 @@ export default function InterviewsPage() {
                   onSort={handleSort}
                 />
                 <SortableHead
-                  label={t("dashboard.chat")}
+                  label="Interview type"
                   sortKey="channels"
                   activeKey={sortKey}
                   direction={sortDir}
@@ -998,23 +967,16 @@ export default function InterviewsPage() {
                 return (
                   <TableRow
                     key={interview.id}
-                    className={cn(
-                      "cursor-pointer",
-                      navigatingId === interview.id &&
-                        "opacity-50 pointer-events-none",
-                    )}
+                    className="cursor-pointer"
                     data-state={
                       selectedIds.has(interview.id) ? "selected" : undefined
-                    }
-                    onMouseEnter={() =>
-                      utils.interview.getById.prefetch({ id: interview.id })
                     }
                     onClick={() => {
                       if (selectedIds.size > 0) {
                         toggleSelect(interview.id);
                       } else {
-                        setNavigatingId(interview.id);
-                        router.push(`/interviews/${interview.id}/edit`);
+
+                        router.push(interview.listingHref);
                       }
                     }}
                   >
@@ -1060,19 +1022,7 @@ export default function InterviewsPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex gap-1">
-                        {interview.chatEnabled && (
-                          <Badge variant="outline">{t("dashboard.chat")}</Badge>
-                        )}
-                        {interview.voiceEnabled && (
-                          <Badge variant="outline">
-                            {t("dashboard.voice")}
-                          </Badge>
-                        )}
-                        {interview.videoEnabled && (
-                          <Badge variant="outline">
-                            {t("dashboard.video")}
-                          </Badge>
-                        )}
+                        <Badge variant="outline">{interview.interviewType}</Badge>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
@@ -1091,11 +1041,7 @@ export default function InterviewsPage() {
                       {renderActionsMenu(interview)}
                     </TableCell>
                     <TableCell className="w-8">
-                      {navigatingId === interview.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                      )}
+                      <ChevronRight className="h-4 w-4 text-muted-foreground" />
                     </TableCell>
                   </TableRow>
                 );

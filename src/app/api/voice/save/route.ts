@@ -1,24 +1,41 @@
+import { hasCandidateSession } from "@/lib/candidate-session";
 import { svgDataUrlToPng } from "@/lib/ai/convert-svg";
+import { verifyInterviewQuotes } from "@/lib/ai/interview-evidence";
 import { extractJson } from "@/lib/ai/extract-json";
 import { buildSummaryPrompt } from "@/lib/ai/prompts/summary";
 import { getProvider, REPORT_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import {
   handleVoiceSave,
   type ActivitySegment,
   type CompletionSession,
   type ProgressSession,
   type VoiceSaveOps,
-  type VoiceSavePayload,
 } from "./logic";
 
 const log = createLogger("api/voice/save");
+const payloadSchema = z.object({
+  sessionId: z.string().uuid(),
+  complete: z.boolean().optional(),
+  currentQuestionIndex: z.number().int().nonnegative().optional(),
+  messages: z.array(z.object({
+    id: z.string().uuid().optional(),
+    timestamp: z.string().datetime().optional(),
+    role: z.enum(["user", "assistant"]),
+    content: z.string().min(1).max(20000),
+    questionId: z.string().uuid().optional(),
+    source: z.enum(["voice", "chat"]).optional(),
+  })).max(500).optional(),
+});
 const voiceSaveOps: VoiceSaveOps = {
   async insertMessages(sessionId, messages) {
-    await supabaseAdmin.from("messages").insert(
+    const { error } = await supabaseAdmin.from("messages").upsert(
       messages.map((m) => ({
+        id: m.id ?? crypto.randomUUID(),
+        ...(m.timestamp ? { timestamp: m.timestamp } : {}),
         sessionId,
         role: m.role === "user" ? ("USER" as const) : ("ASSISTANT" as const),
         content: m.content,
@@ -27,7 +44,9 @@ const voiceSaveOps: VoiceSaveOps = {
         wordCount: m.content.split(/\s+/).length,
         transcription: m.source === "chat" ? "chat" : null,
       })),
+      { onConflict: "id", ignoreDuplicates: true },
     );
+    if (error) throw error;
   },
   async loadSessionForCompletion(sessionId) {
     const { data } = await supabaseAdmin
@@ -91,7 +110,9 @@ const voiceSaveOps: VoiceSaveOps = {
     return (data as ProgressSession | null) ?? null;
   },
   async updateSession(sessionId, payload) {
-    await supabaseAdmin.from("sessions").update(payload).eq("id", sessionId);
+    const { error } = await supabaseAdmin.from("sessions").update(payload)
+      .eq("id", sessionId).eq("status", "IN_PROGRESS");
+    if (error) throw error;
   },
   generateSummary,
   log,
@@ -104,8 +125,10 @@ const voiceSaveOps: VoiceSaveOps = {
  * and fire-and-forget an AI summary/analysis so the interviewee isn't blocked.
  */
 export async function POST(req: Request) {
-  const payload = (await req.json()) as VoiceSavePayload;
-  const result = await handleVoiceSave(payload, voiceSaveOps);
+  const parsed = payloadSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid interview data" }, { status: 400 });
+  if (!hasCandidateSession(parsed.data.sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+  const result = await handleVoiceSave(parsed.data, voiceSaveOps);
   return NextResponse.json(result.body, { status: result.status });
 }
 
@@ -124,7 +147,7 @@ async function generateSummary(
       .eq("sessionId", sessionId)
       .order("timestamp", { ascending: true });
 
-    if (!allMessages || allMessages.length === 0) {
+    if (!allMessages?.some(message => message.role === "USER" && message.contentType === "TEXT")) {
       log.info("No messages to summarize");
       return;
     }
@@ -238,6 +261,7 @@ async function generateSummary(
 
     const insightsData: Record<string, unknown> = {
       keyInsights: parsed.keyInsights ?? [],
+      notableQuotes: verifyInterviewQuotes(parsed.notableQuotes, textMessages),
     };
     if (parsed.criteriaEvaluations) {
       insightsData.criteriaEvaluations = parsed.criteriaEvaluations;
@@ -252,7 +276,10 @@ async function generateSummary(
       insightsData.toneAnalysis = parsed.toneAnalysis;
     }
 
-    await supabaseAdmin
+    if (typeof parsed.summary !== "string" || !parsed.summary.trim()) {
+      throw new Error("The report has no summary");
+    }
+    const { error: reportError } = await supabaseAdmin
       .from("sessions")
       .update({
         summary: String(parsed.summary ?? ""),
@@ -261,6 +288,7 @@ async function generateSummary(
         insights: insightsData,
       })
       .eq("id", sessionId);
+    if (reportError) throw reportError;
 
     const themeCount = Array.isArray(parsed.themes) ? parsed.themes.length : 0;
     const insightCount = Array.isArray(parsed.keyInsights)

@@ -68,25 +68,25 @@ export default async function ArticlePage({
         <div className="flex items-center gap-3 mb-3">
           <AudienceBadge audience={article.audience} />
         </div>
-        <h1 className="font-heading text-3xl font-bold text-mk-text mb-2">
+        <h1 className="font-heading text-3xl font-bold text-foreground mb-2">
           {article.title}
         </h1>
-        <p className="text-mk-text-secondary">{article.description}</p>
+        <p className="text-muted-foreground">{article.description}</p>
       </div>
 
-      <hr className="border-mk-border mb-8" />
+      <hr className="border-border mb-8" />
 
       <ArticleContent>
         <Content />
       </ArticleContent>
 
-      <hr className="border-mk-border my-10" />
+      <hr className="border-border my-10" />
 
       <div className="flex items-center justify-between gap-4 pb-4">
         {prev ? (
           <Link
             href={`/docs/${catSlug}/${prev.slug}`}
-            className="group flex items-center gap-2 text-sm text-mk-text-secondary hover:text-mk-terracotta transition-colors"
+            className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-mk-terracotta transition-colors"
           >
             <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
             {prev.title}
@@ -97,7 +97,7 @@ export default async function ArticlePage({
         {next ? (
           <Link
             href={`/docs/${catSlug}/${next.slug}`}
-            className="group flex items-center gap-2 text-sm text-mk-text-secondary hover:text-mk-terracotta transition-colors"
+            className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-mk-terracotta transition-colors"
           >
             {next.title}
             <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />

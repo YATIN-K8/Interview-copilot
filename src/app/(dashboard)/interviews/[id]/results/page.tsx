@@ -1,5 +1,7 @@
 "use client";
 
+import { SavedReportLink } from "@/components/human-interview/SavedReportLink";
+
 import { useParams, useSearchParams } from "next/navigation";
 import { trpc } from "@/lib/trpc/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -28,6 +30,7 @@ export default function ResultsPage() {
         </p>
       </div>
 
+      <SavedReportLink sourceId={id} />
       <InterviewResults interviewId={id} initialSessionId={sessionId} />
     </div>
   );

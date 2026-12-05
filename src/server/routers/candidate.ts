@@ -1,3 +1,4 @@
+import { grantCandidateSession } from "@/lib/candidate-session";
 import { nanoid } from "@/lib/id";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -149,6 +150,24 @@ export const candidateRouter = router({
       }
 
       return { created: data?.length ?? 0, total: deduped.length };
+    }),
+
+  renewExpiredInvite: protectedProcedure
+    .input(z.object({ id: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const { data: candidate } = await ctx.supabase.from("candidates")
+        .select("interviewId, inviteToken, inviteExpiresAt").eq("id", input.id).single();
+      if (!candidate) throw new TRPCError({ code: "NOT_FOUND" });
+      const { role } = await verifyInterviewAccess(ctx.supabase, candidate.interviewId, ctx.user.id);
+      assertMinRole(role, "MEMBER");
+      const now = Date.now();
+      if (Date.parse(candidate.inviteExpiresAt) > now) return candidate.inviteToken as string;
+      const token = nanoid(24);
+      const { data, error } = await ctx.supabase.from("candidates")
+        .update({ inviteToken: token, inviteExpiresAt: new Date(now + 14 * 86400000).toISOString() })
+        .eq("id", input.id).eq("inviteToken", candidate.inviteToken).select("inviteToken").maybeSingle();
+      if (error || !data) throw new TRPCError({ code: "CONFLICT", message: "Refresh the invitation and try again." });
+      return data.inviteToken as string;
     }),
 
   list: protectedProcedure
@@ -444,6 +463,7 @@ export const candidateRouter = router({
           "*, session:sessions(*), interview:interviews(*, questions(*))",
         )
         .eq("inviteToken", input.token)
+        .gt("inviteExpiresAt", new Date().toISOString())
         .single();
 
       if (!candidate) {
@@ -455,13 +475,14 @@ export const candidateRouter = router({
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const interview = candidate.interview as any;
-      if (!interview) {
+      if (!interview?.isActive) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "Interview is no longer available",
         });
       }
 
+      if (candidate.sessionId) grantCandidateSession(candidate.sessionId, candidate.inviteExpiresAt);
       return candidate;
     }),
 });

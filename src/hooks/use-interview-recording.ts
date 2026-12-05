@@ -2,11 +2,8 @@
 
 import { createLogger } from "@/lib/logger";
 import {
-    getStoredCameraStream,
     getStoredScreenStream,
-    setStoredCameraStream,
     setStoredScreenStream,
-    wasCameraSkipped,
     wasScreenSkipped,
 } from "@/lib/media-stream-store";
 import fixWebmDuration from "fix-webm-duration";
@@ -24,6 +21,7 @@ export interface ScreenshotEntry {
 interface UseInterviewRecordingOptions {
   sessionId: string;
   enabled: boolean;
+  cameraStream: MediaStream | null;
   screenshotIntervalMs?: number;
 }
 
@@ -88,10 +86,10 @@ function resolveBlobDuration(blob: Blob): Promise<number | undefined> {
 export function useInterviewRecording({
   sessionId,
   enabled,
+  cameraStream,
   screenshotIntervalMs = 60_000,
 }: UseInterviewRecordingOptions) {
   const [isRecording, setIsRecording] = useState(false);
-  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
   const [screenStream, setScreenStream] = useState<MediaStream | null>(null);
 
   // Refs for recording infrastructure
@@ -112,29 +110,18 @@ export function useInterviewRecording({
   const ttsSourcesRef = useRef<AudioBufferSourceNode[]>([]);
 
   // Keep refs in sync with state
-  useEffect(() => { cameraStreamRef.current = cameraStream; }, [cameraStream]);
+  useEffect(() => {
+    cameraStreamRef.current = cameraStream;
+    const video = cameraVideoRef.current;
+    if (video) {
+      video.srcObject = cameraStream;
+      if (cameraStream) void video.play().catch(() => {});
+    }
+  }, [cameraStream]);
   useEffect(() => { screenStreamRef.current = screenStream; }, [screenStream]);
 
-  /** Acquire camera and screen streams, reusing stored streams from onboarding. */
+  /** Acquire the screen stream, reusing the onboarding stream when available. */
   const acquireStreams = useCallback(async () => {
-    // Reuse camera stream from onboarding if still active
-    const storedCam = getStoredCameraStream();
-    if (storedCam) {
-      setCameraStream(storedCam);
-      cameraStreamRef.current = storedCam;
-      setStoredCameraStream(null);
-    } else if (!wasCameraSkipped()) {
-      try {
-        const cam = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "user", width: 640, height: 480 },
-        });
-        setCameraStream(cam);
-        cameraStreamRef.current = cam;
-      } catch (err) {
-        log.warn("Camera not available:", err);
-      }
-    }
-
     // Reuse screen stream from onboarding if still active
     const storedScreen = getStoredScreenStream();
     if (storedScreen) {
@@ -319,7 +306,7 @@ export function useInterviewRecording({
       recorder.start(5000); // collect chunks every 5s
       recorderRef.current = recorder;
 
-      // Acquire camera + screen
+      // The interview owns the camera stream. Acquire the screen when requested.
       await acquireStreams();
 
       // Set up hidden video elements for screenshot capture
@@ -441,10 +428,8 @@ export function useInterviewRecording({
     mixDestRef.current = null;
     recorderRef.current = null;
 
-    // Stop camera/screen tracks
-    cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
+    // The interview releases the camera when the session view closes.
     screenStreamRef.current?.getTracks().forEach((t) => t.stop());
-    setCameraStream(null);
     setScreenStream(null);
 
     // Clean up hidden video elements
@@ -476,7 +461,6 @@ export function useInterviewRecording({
       try { recorderRef.current?.stop(); } catch { /* noop */ }
       try { micSourceRef.current?.disconnect(); } catch { /* noop */ }
       try { mixCtxRef.current?.close(); } catch { /* noop */ }
-      cameraStreamRef.current?.getTracks().forEach((t) => t.stop());
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());
       if (cameraVideoRef.current) { cameraVideoRef.current.remove(); cameraVideoRef.current = null; }
       if (screenVideoRef.current) { screenVideoRef.current.remove(); screenVideoRef.current = null; }
@@ -489,7 +473,6 @@ export function useInterviewRecording({
     addTtsChunk,
     cancelTts,
     attachMicStream,
-    cameraStream,
     screenStream,
     isRecording,
     screenshots: screenshotsRef,

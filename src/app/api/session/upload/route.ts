@@ -1,3 +1,4 @@
+import { hasCandidateSession } from "@/lib/candidate-session";
 import { createLogger } from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { NextResponse } from "next/server";
@@ -28,6 +29,7 @@ export async function POST(req: Request) {
       );
     }
 
+    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
     if (type !== "recording" && type !== "screenshot") {
       return NextResponse.json(
         { error: 'type must be "recording" or "screenshot"' },
@@ -39,6 +41,8 @@ export async function POST(req: Request) {
     const defaultExt = type === "recording"
       ? (file.type?.includes("mp4") || file.type?.includes("m4a") ? "m4a" : "webm")
       : "jpg";
+    if (filename && (!/^[A-Za-z0-9_.-]{1,180}$/.test(filename) || filename.includes(".."))) return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+    if (file.size > (type === "recording" ? 100 : 8) * 1024 * 1024) return NextResponse.json({ error: "File too large" }, { status: 413 });
     const storagePath = `${sessionId}/${filename || `${Date.now()}.${defaultExt}`}`;
 
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -64,7 +68,7 @@ export async function POST(req: Request) {
 
     const { data: signedData, error: signedError } = await supabaseAdmin.storage
       .from(bucket)
-      .createSignedUrl(storagePath, 60 * 60 * 24 * 365); // 1 year
+      .createSignedUrl(storagePath, 300);
 
     if (signedError || !signedData?.signedUrl) {
       log.error("Signed URL error:", bucket, signedError);

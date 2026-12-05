@@ -2,6 +2,7 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { INTERVIEWER_NAME } from "../../../../../lib/ai/interviewer-name";
 import { AntiCheatingGuard } from "@/components/session/anti-cheating-banner";
 import { IntervieweeOnboarding } from "@/components/session/interviewee-onboarding";
 import { PreparingScreen } from "@/components/session/preparing-screen";
@@ -27,6 +28,7 @@ export default function InviteSessionPage() {
   const router = useRouter();
 
   const [completed, setCompleted] = useState(false);
+  const [integrityPaused, setIntegrityPaused] = useState(false);
   const [completionReason, setCompletionReason] = useState<string | undefined>();
   const [onboardingDone, setOnboardingDone] = useState(false);
 
@@ -63,6 +65,21 @@ export default function InviteSessionPage() {
     return <PreparingScreen />;
   }
 
+  if (session.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-2 py-12 text-center">
+            <h1 className="text-2xl font-bold">Interview ended</h1>
+            <p className="text-muted-foreground">
+              The session is closed. Contact your recruiter if you need a new invitation.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (completed || session.status === "COMPLETED") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
@@ -88,6 +105,7 @@ export default function InviteSessionPage() {
   if (!onboardingDone) {
     return (
       <IntervieweeOnboarding
+        interviewId={interview.id} sessionId={session.id}
         interviewTitle={interview.title}
         interviewDescription={interview.description}
         questionCount={interview.questions?.length ?? 0}
@@ -95,9 +113,7 @@ export default function InviteSessionPage() {
         language={interview.language}
         antiCheatingEnabled={!!interview.antiCheatingEnabled}
         voiceEnabled={!!interview.voiceEnabled}
-        chatEnabled={!!interview.chatEnabled}
-        aiName={interview.aiName}
-        questionTypes={(interview.questions ?? []).map((q: any) => q.type as string)}
+        videoEnabled={!!interview.videoEnabled}
         onComplete={() => setOnboardingDone(true)}
       />
     );
@@ -109,7 +125,7 @@ export default function InviteSessionPage() {
     const interviewContext = {
       title: interview.title,
       objective: interview.objective,
-      aiName: interview.aiName,
+      aiName: INTERVIEWER_NAME,
       aiTone: interview.aiTone,
       language: interview.language,
       followUpDepth: interview.followUpDepth,
@@ -125,17 +141,18 @@ export default function InviteSessionPage() {
 
     return (
       <>
-        <AntiCheatingGuard enabled={!!interview.antiCheatingEnabled} sessionId={session.id} />
+        <AntiCheatingGuard enabled={!!interview.antiCheatingEnabled} sessionId={session.id} onCancelled={() => handleComplete("INTEGRITY_LIMIT")} onWarningChange={setIntegrityPaused} />
         <VoiceInterface
           sessionId={session.id}
           interviewId={interview.id}
           interviewTitle={interview.title}
-          aiName={interview.aiName}
+          aiName={INTERVIEWER_NAME}
           questionCount={interview.questions.length}
           interviewContext={interviewContext}
           durationMinutes={interview.timeLimitMinutes ?? undefined}
           chatEnabled={!!interview.chatEnabled}
           onComplete={handleComplete}
+          integrityPaused={integrityPaused}
           videoMode={!!interview.videoEnabled}
         />
       </>
@@ -144,7 +161,7 @@ export default function InviteSessionPage() {
 
   return (
     <>
-      <AntiCheatingGuard enabled={!!interview.antiCheatingEnabled} sessionId={session.id} />
+      <AntiCheatingGuard enabled={!!interview.antiCheatingEnabled} sessionId={session.id} onCancelled={() => handleComplete("INTEGRITY_LIMIT")} onWarningChange={setIntegrityPaused} />
       <ChatInterface
         sessionId={session.id}
         interview={{

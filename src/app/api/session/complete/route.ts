@@ -1,3 +1,4 @@
+import { hasCandidateSession } from "@/lib/candidate-session";
 import {
   computeMessageBasedDuration,
   computeSegmentDuration,
@@ -18,6 +19,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
     }
 
+    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
     const { data: session } = await supabaseAdmin
       .from("sessions")
       .select("id, status, startedAt, lastActivityAt, interviewId, activitySegments")
@@ -28,7 +30,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
-    if (session.status === "COMPLETED") {
+    if (session.status !== "IN_PROGRESS") {
       return NextResponse.json({ ok: true, alreadyCompleted: true });
     }
 
@@ -57,7 +59,7 @@ export async function POST(req: Request) {
       );
     }
 
-    await supabaseAdmin
+    const { error } = await supabaseAdmin
       .from("sessions")
       .update({
         status: "COMPLETED" as const,
@@ -65,7 +67,8 @@ export async function POST(req: Request) {
         activitySegments: closed,
         totalDurationSeconds: duration,
       })
-      .eq("id", sessionId);
+      .eq("id", sessionId).eq("status", "IN_PROGRESS");
+    if (error) throw error;
 
     log.info(`Session ${sessionId} completed via safety-net (${duration}s)`);
 

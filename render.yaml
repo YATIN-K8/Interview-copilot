@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: interview-copilot-voice-relay
+    env: docker
+    dockerfilePath: Dockerfile.voice-relay
+    plan: free
+    region: oregon
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: INTERVIEW_VOICE_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: VOICE_RELAY_SECRET
+        sync: false
+      - key: NEXT_PUBLIC_APP_URL
+        sync: false
+      - key: GROQ_VOICE_ALLOWED_ORIGINS
+        sync: false

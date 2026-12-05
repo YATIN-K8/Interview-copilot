@@ -1,5 +1,6 @@
 "use client";
 
+import { nextStepForCreatedInterview } from "@/lib/prepare-human-room";
 import { useAppLocale } from "@/components/app-locale-provider";
 import { AIGenerator } from "@/components/interview/ai-generator";
 import { useProject } from "@/components/project-provider";
@@ -7,9 +8,6 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,7 +19,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { AI_TONES, FOLLOW_UP_DEPTHS, LANGUAGES } from "@/lib/constants";
@@ -30,15 +27,14 @@ import {
   Loader2,
   MessageSquare,
   Mic,
-  PenLine,
   ShieldCheck,
-  Sparkles,
   Video,
 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 export default function NewInterviewPage() {
+  const [useGenerator, setUseGenerator] = useState(true);
   const router = useRouter();
   const searchParams = useSearchParams();
   const { locale } = useAppLocale();
@@ -50,9 +46,9 @@ export default function NewInterviewPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [objective, setObjective] = useState("");
-  const [chatEnabled, setChatEnabled] = useState(true);
+  const [chatEnabled, setChatEnabled] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [videoEnabled, setVideoEnabled] = useState(true);
+  const [videoEnabled, setVideoEnabled] = useState(false);
   const [aiTone, setAiTone] = useState<
     "CASUAL" | "PROFESSIONAL" | "FORMAL" | "FRIENDLY"
   >("FRIENDLY");
@@ -61,13 +57,13 @@ export default function NewInterviewPage() {
   >("MODERATE");
   const [language, setLanguage] = useState("en");
   const [duration, setDuration] = useState<number | undefined>(undefined);
-  const [antiCheatingEnabled, setAntiCheatingEnabled] = useState(false);
+  const [antiCheatingEnabled, setAntiCheatingEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
 
   const createMutation = trpc.interview.create.useMutation({
     onSuccess: (interview) => {
       toast({ title: isZh ? "面试已创建" : "Interview created" });
-      router.push(`/interviews/${interview.id}/edit`);
+      router.replace(nextStepForCreatedInterview(interview.id));
     },
     onError: (error) => {
       toast({
@@ -96,7 +92,8 @@ export default function NewInterviewPage() {
         timeLimitMinutes: duration,
         antiCheatingEnabled,
       });
-    } finally {
+    } catch {
+      // The mutation displays the server error. Allow the user to retry.
       setLoading(false);
     }
   };
@@ -108,39 +105,20 @@ export default function NewInterviewPage() {
           {isZh ? "创建面试" : "Create Interview"}
         </h1>
         <p className="text-muted-foreground">
-          {isZh
-            ? "手动创建，或使用 AI 为你生成一场面试。"
-            : "Build manually or let AI generate an interview for you."}
+          {useGenerator
+            ? (isZh ? "上传职位描述 PDF，或直接输入职位描述，生成面试问题。" : "Attach a job description PDF, or type or paste the description to generate interview questions.")
+            : isZh
+            ? "保存面试详情后，选择 AI 面试或人工面试。"
+            : "Enter the interview details. After saving, choose an AI or human interviewer."}
         </p>
       </div>
 
-      <Tabs defaultValue="ai" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="ai" className="gap-2">
-            <Sparkles className="h-4 w-4" />
-            {isZh ? "AI 生成器" : "AI Generator"}
-          </TabsTrigger>
-          <TabsTrigger value="manual" className="gap-2">
-            <PenLine className="h-4 w-4" />
-            {isZh ? "手动创建" : "Manual"}
-          </TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="ai">
-          <AIGenerator projectId={projectId} />
-        </TabsContent>
-
-        <TabsContent value="manual">
+      <Button variant="link" className="px-0" onClick={() => setUseGenerator(!useGenerator)}>
+        {useGenerator ? (isZh ? "手动输入面试详情" : "Enter interview details manually") : (isZh ? "从职位描述生成题目" : "Generate questions from a job description")}
+      </Button>
+      {useGenerator ? <AIGenerator projectId={projectId} /> : (
           <Card>
-            <CardHeader>
-              <CardTitle>{isZh ? "手动创建" : "Create Manually"}</CardTitle>
-              <CardDescription>
-                {isZh
-                  ? "先完成基础设置，然后在编辑器中添加题目。"
-                  : "Set up the basics, then add questions in the editor."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="pt-6">
               <form onSubmit={handleManualCreate} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="title">{isZh ? "标题" : "Title"}</Label>
@@ -210,6 +188,7 @@ export default function NewInterviewPage() {
                   </p>
                 </div>
 
+                <details className="space-y-4"><summary className="cursor-pointer font-medium">{isZh ? "AI 面试设置" : "AI interview settings"}</summary>
                 <div className="space-y-2">
                   <Label>{isZh ? "沟通渠道" : "Communication Channels"}</Label>
                   <p className="text-xs text-muted-foreground">
@@ -403,15 +382,15 @@ export default function NewInterviewPage() {
                   </div>
                 </div>
 
-                <Button type="submit" disabled={loading || !title}>
+                </details>
+                <Button type="submit" disabled={loading || !title.trim()}>
                   {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   {isZh ? "创建面试" : "Create Interview"}
                 </Button>
               </form>
             </CardContent>
           </Card>
-        </TabsContent>
-      </Tabs>
+      )}
     </div>
   );
 }

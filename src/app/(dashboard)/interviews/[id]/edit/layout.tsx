@@ -2,6 +2,7 @@
 
 import { useAppLocale } from "@/components/app-locale-provider";
 import { ShareModal } from "@/components/interview/share-modal";
+import { InterviewModeModal } from "@/components/interview/interview-mode-modal";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,11 +16,12 @@ import {
     ListOrdered,
     Loader2,
     Lock,
+    PlayCircle,
     Settings,
     Share2,
     Users,
 } from "lucide-react";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { EditInterviewProvider } from "./edit-context";
 
@@ -83,6 +85,8 @@ export default function EditInterviewLayout({
   const [isPending, startTransition] = useTransition();
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const search = useSearchParams();
+  const [modeModalOpen, setModeModalOpen] = useState(["choose", "ai"].includes(search.get("launch") ?? ""));
   const id = params.id as string;
   const basePath = `/interviews/${id}/edit`;
 
@@ -99,7 +103,7 @@ export default function EditInterviewLayout({
   const previewMutation = trpc.session.createPreview.useMutation({
     onSuccess: (data) => {
       const slug = (interview.data as any)?.publicSlug; // eslint-disable-line @typescript-eslint/no-explicit-any
-      window.open(`/i/${slug}/session?sid=${data.sessionId}&preview=true`, "_blank");
+      router.push(`/i/${slug}/session?sid=${data.sessionId}`);
     },
     onError: (err) => {
       toast({ title: t("interviewEdit.previewFailed"), description: err.message, variant: "destructive" });
@@ -164,6 +168,7 @@ export default function EditInterviewLayout({
               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
               {(data as any).publicSlug && (
                 <Button
+                  variant="outline"
                   size="sm"
                   className="gap-2"
                   disabled={previewMutation.isPending}
@@ -177,6 +182,16 @@ export default function EditInterviewLayout({
                   {t("interviewEdit.testAsCandidate")}
                 </Button>
               )}
+              {/* ── Start Interview — mode selector ─────────────── */}
+              <Button
+                id="start-interview-btn"
+                size="sm"
+                className="gap-2 bg-primary hover:bg-primary/90"
+                onClick={() => setModeModalOpen(true)}
+              >
+                <PlayCircle className="h-3.5 w-3.5" />
+                Start Interview
+              </Button>
             </div>
           </div>
           <div className="flex items-center gap-2 mt-1">
@@ -258,6 +273,19 @@ export default function EditInterviewLayout({
         publicSlug={(data as any).publicSlug ?? null}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         isPublic={!!(data as any).publicSlug && (data as any).isActive && !(data as any).requireInvite}
+      />
+
+      {/* ── Interview Mode Selector ─────────────────────────── */}
+      <InterviewModeModal
+        open={modeModalOpen}
+        startWithAI={search.get("launch") === "ai"}
+        onClose={() => setModeModalOpen(false)}
+        interviewId={id}
+        interviewTitle={data.title}
+        publicSlug={data.isActive && !data.requireInvite ? data.publicSlug : null}
+        voiceEnabled={!!data.voiceEnabled}
+        chatEnabled={!!data.chatEnabled}
+        hasQuestions={!!data.questions?.length}
       />
     </EditInterviewProvider>
   );

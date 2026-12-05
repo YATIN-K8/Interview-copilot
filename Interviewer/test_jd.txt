@@ -1,0 +1,20 @@
+Job Title: Senior ML Platform Engineer
+Location: Remote (US/Canada)
+
+Job Description:
+We are looking for a Senior ML Platform Engineer to build and scale our machine learning infrastructure. You will design, build, and maintain robust, high-performance pipelines and platforms that support our production machine learning models.
+
+Must-Haves:
+- 5+ years of experience in Software Engineering, MLOps, or Platform Engineering
+- Strong expertise with Python, PyTorch, and TensorFlow
+- Production experience with Kubernetes, Docker, and Kubeflow
+- Familiarity with Google Cloud Platform (GCP) or AWS cloud infrastructures
+- Experience building CI/CD pipelines for ML models
+
+Key Skills:
+- MLOps
+- Kubernetes
+- Python
+- PyTorch
+- GCP
+- CI/CD

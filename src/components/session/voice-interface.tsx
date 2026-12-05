@@ -2,64 +2,61 @@
 
 import { CodeBlock } from "@/components/code-editor/code-block";
 import {
-    CodeEditorCanvas,
-    type CodeEditorCanvasRef,
+  CodeEditorCanvas,
+  type CodeEditorCanvasRef,
 } from "@/components/code-editor/code-editor-canvas";
 import { IntervieweeHelpPopover } from "@/components/session/interviewee-help-popover";
 import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
 } from "@/components/ui/sheet";
 import {
-    WhiteboardCanvas,
-    type WhiteboardCanvasRef,
+  WhiteboardCanvas,
+  type WhiteboardCanvasRef,
 } from "@/components/whiteboard/whiteboard-canvas";
 import { useInterviewRecording } from "@/hooks/use-interview-recording";
+import { useInterviewCamera } from "@/hooks/use-interview-camera";
 import { useIsMobile } from "@/hooks/use-is-mobile";
+import { VoiceOrb } from "@/components/voice/VoiceOrb";
 import { useVoice, type InterviewContext } from "@/hooks/use-voice";
 import {
-    AlertCircle,
-    Check,
-    CheckCircle2,
-    ChevronLeft,
-    ChevronRight,
-    ChevronDown,
-    ChevronUp,
-    Clock,
-    Code2,
-    FileText,
-    Loader2,
-    MessageSquare,
-    Mic,
-    MicOff,
-    PenLine,
-    PhoneOff,
-    Plus,
-    Save,
-    Send,
-    SkipBack,
-    SkipForward,
-    Video,
-    Volume2,
-    X,
+  AlertCircle,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Code2,
+  FileText,
+  Loader2,
+  MessageSquare,
+  Mic,
+  MicOff,
+  PenLine,
+  PhoneOff,
+  Plus,
+  Save,
+  Send,
+  Video,
+  Volume2,
+  X,
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -101,30 +98,6 @@ function isExpandedTranscript(previous: string, next: string): boolean {
   }
 
   return prefixLen >= Math.min(24, Math.floor(prev.length * 0.7));
-}
-
-function looksLikeInterviewFarewell(text: string): boolean {
-  const normalized = normalizeTranscript(text);
-  if (!normalized || /[?？]/.test(normalized)) return false;
-
-  return [
-    /\bgood\s*bye\b/,
-    /\bgoodbye\b/,
-    /\bbye for now\b/,
-    /\bhave a great day\b/,
-    /\btake care\b/,
-    /\bwrap up here\b/,
-    /\bthat'?s all for now\b/,
-    /\bthank(?:s| you)(?: so much)? for your time\b/,
-    /\bi wish you all the best\b/,
-    /\bbest moving forward\b/,
-    /\bthat wraps up\b/,
-    /\bwraps up our\b/,
-    /\bbest in your .*journey\b/,
-    /再见/,
-    /保重/,
-    /祝你/,
-  ].some((pattern) => pattern.test(normalized));
 }
 
 function isBriefStandaloneVoiceUtterance(text: string): boolean {
@@ -303,63 +276,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   ]);
 }
 
-function DraggablePip({ children }: { children: React.ReactNode }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const dragState = useRef({ dragging: false, startX: 0, startY: 0, origX: 0, origY: 0 });
-  const [pos, setPos] = useState({ right: 16, bottom: 64 });
-  const [isDragging, setIsDragging] = useState(false);
-
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    e.preventDefault();
-    const container = containerRef.current;
-    if (!container) return;
-    container.setPointerCapture(e.pointerId);
-    dragState.current = {
-      dragging: true,
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: pos.right,
-      origY: pos.bottom,
-    };
-    setIsDragging(true);
-  }, [pos]);
-
-  const onPointerMove = useCallback((e: React.PointerEvent) => {
-    if (!dragState.current.dragging) return;
-    const dx = e.clientX - dragState.current.startX;
-    const dy = e.clientY - dragState.current.startY;
-    setPos({
-      right: Math.max(0, dragState.current.origX - dx),
-      bottom: Math.max(0, dragState.current.origY - dy),
-    });
-  }, []);
-
-  const onPointerUp = useCallback((e: React.PointerEvent) => {
-    if (!dragState.current.dragging) return;
-    dragState.current.dragging = false;
-    containerRef.current?.releasePointerCapture(e.pointerId);
-    setIsDragging(false);
-  }, []);
-
-  return (
-    <div
-      ref={containerRef}
-      className="absolute z-40 overflow-hidden rounded-lg border bg-black shadow-lg select-none"
-      style={{
-        right: pos.right,
-        bottom: pos.bottom,
-        cursor: isDragging ? "grabbing" : "grab",
-        touchAction: "none",
-      }}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-    >
-      {children}
-    </div>
-  );
-}
-
 interface VoiceInterfaceProps {
   sessionId: string;
   interviewId: string;
@@ -372,6 +288,7 @@ interface VoiceInterfaceProps {
   initialDrawings?: Array<{ id: string; label: string; snapshotData: string }>;
   chatEnabled?: boolean;
   onComplete?: () => void;
+  integrityPaused?: boolean;
   videoMode?: boolean;
   /** Render in static preview mode — shows full layout without connecting */
   preview?: boolean;
@@ -393,6 +310,7 @@ export function VoiceInterface({
   initialDrawings,
   chatEnabled = false,
   onComplete,
+  integrityPaused = false,
   videoMode = false,
   preview = false,
 }: VoiceInterfaceProps) {
@@ -430,7 +348,7 @@ export function VoiceInterface({
   const codeEditorRef = useRef<CodeEditorCanvasRef>(null);
   const liveCodeSnapshotRef = useRef<string | null>(null);
   const lastFinalTranscriptRef = useRef("");
-  const handleEndInterviewRef = useRef<() => void>(() => {});
+  const handleEndInterviewRef = useRef<() => void>(() => { });
 
   // ── Countdown timer state ────────────────────────────────────────
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
@@ -447,10 +365,10 @@ export function VoiceInterface({
     () =>
       initialDrawings?.length
         ? initialDrawings.map((d) => ({
-            id: d.id,
-            label: d.label,
-            snapshotData: d.snapshotData,
-          }))
+          id: d.id,
+          label: d.label,
+          snapshotData: d.snapshotData,
+        }))
         : [{ id: crypto.randomUUID(), label: "Drawing 1", snapshotData: null }],
   );
   const [activeDrawingIdx, setActiveDrawingIdx] = useState(0);
@@ -489,7 +407,7 @@ export function VoiceInterface({
         return () => clearTimeout(timer);
       }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whiteboardActive]);
 
   // ── Persist active drawing/code on page close ───────────────────
@@ -591,10 +509,12 @@ export function VoiceInterface({
     window.addEventListener("pointerup", onUp);
   }, []);
 
+  const camera = useInterviewCamera();
   // ── Recording hook (video mode) ──────────────────────────────────
   const recording = useInterviewRecording({
     sessionId,
     enabled: videoMode,
+    cameraStream: camera.stream,
   });
 
   const cameraPipRef = useRef<HTMLVideoElement>(null);
@@ -602,14 +522,14 @@ export function VoiceInterface({
   // Bind camera stream to PIP video element
   useEffect(() => {
     const video = cameraPipRef.current;
-    if (video && recording.cameraStream) {
-      video.srcObject = recording.cameraStream;
-      video.play().catch(() => {});
+    if (video && camera.stream) {
+      video.srcObject = camera.stream;
+      video.play().catch(() => { });
     }
     return () => {
       if (video) video.srcObject = null;
     };
-  }, [recording.cameraStream]);
+  }, [camera.stream]);
 
   // ── Voice hooks ─────────────────────────────────────────────────
   const handleTranscript = useCallback(
@@ -657,6 +577,7 @@ export function VoiceInterface({
     interviewId,
     sessionId,
     interviewContext,
+    integrityPaused: integrityPaused || (!preview && !camera.live),
     onTranscript: handleTranscript,
     onAIResponse: handleAIResponse,
     onError: handleError,
@@ -788,8 +709,8 @@ export function VoiceInterface({
           if (!svgUrl) return;
           svgToPngDataUrl(svgUrl).then((pngUrl) => {
             if (pngUrl) voice.sendWhiteboardUpdate(pngUrl);
-          }).catch(() => {});
-        }).catch(() => {});
+          }).catch(() => { });
+        }).catch(() => { });
       }
     },
     [drawings, activeDrawingIdx, persistDrawing, voice],
@@ -967,6 +888,7 @@ export function VoiceInterface({
       await persistCodeSnippet(snippet, snapshotData);
       setCodeSaveStatus("saved");
 
+
       // Send code content to relay for agent context
       try {
         const parsed = JSON.parse(snapshotData);
@@ -1073,41 +995,6 @@ export function VoiceInterface({
     setCodeSaveStatus("saved");
   }, [codeSnippets, activeSnippetIdx, persistCodeSnippet]);
 
-  // ── Save-before-navigate wrappers ───────────────────────────────
-  const saveCurrentContent = useCallback(async () => {
-    const wb = whiteboardRef.current;
-    if (wb) {
-      const snapshot = wb.getSnapshotData();
-      const drawing = drawings[activeDrawingIdx];
-      if (drawing && snapshot) {
-        setDrawings((prev) =>
-          prev.map((d, i) => (i === activeDrawingIdx ? { ...d, snapshotData: snapshot } : d)),
-        );
-        await persistDrawing(drawing, snapshot);
-      }
-    }
-    const ce = codeEditorRef.current;
-    if (ce) {
-      const snapshot = ce.getSnapshotData();
-      const snippet = codeSnippets[activeSnippetIdx];
-      if (snippet && snapshot) {
-        setCodeSnippets((prev) =>
-          prev.map((s, i) => (i === activeSnippetIdx ? { ...s, snapshotData: snapshot } : s)),
-        );
-        await persistCodeSnippet(snippet, snapshot);
-      }
-    }
-  }, [drawings, activeDrawingIdx, persistDrawing, codeSnippets, activeSnippetIdx, persistCodeSnippet]);
-
-  const handlePreviousQuestion = useCallback(async () => {
-    await saveCurrentContent();
-    voice.previousQuestion();
-  }, [saveCurrentContent, voice]);
-
-  const handleNextQuestion = useCallback(async () => {
-    await saveCurrentContent();
-    voice.nextQuestion();
-  }, [saveCurrentContent, voice]);
 
   // ── Editor toggle helpers (save before deactivate, restore on activate)
   const saveCodeEditorState = useCallback(() => {
@@ -1166,7 +1053,7 @@ export function VoiceInterface({
       }, 400);
       return () => clearTimeout(timer);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codeEditorActive]);
 
   useEffect(() => {
@@ -1178,7 +1065,7 @@ export function VoiceInterface({
       }, 400);
       return () => clearTimeout(timer);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [whiteboardActive]);
 
   // ── Common save-and-end logic ───────────────────────────────────
@@ -1222,13 +1109,15 @@ export function VoiceInterface({
         console.error("[voice] Failed to save recording:", err);
       }
 
-      await withTimeout(voice.disconnect(), 8000, "voice disconnect");
-    } catch (err) {
-      console.error("[voice] Failed to end interview cleanly:", err);
-    } finally {
+      await voice.disconnect();
       onComplete?.();
+    } catch {
+      endingRef.current = false;
+      handleError("Could not save the interview. Select End to retry.");
+    } finally {
+      setIsSaving(false);
     }
-  }, [saveAllDrawings, saveAllCodeSnippets, videoMode, recording, sessionId, voice, onComplete]);
+  }, [saveAllDrawings, saveAllCodeSnippets, videoMode, recording, sessionId, voice, onComplete, handleError]);
 
   useEffect(() => {
     handleEndInterviewRef.current = handleEndInterview;
@@ -1254,38 +1143,12 @@ export function VoiceInterface({
   // ── Send chat message helper ──────────────────────────────────
   const handleSendChat = useCallback((text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    voice.interruptPlayback();
+    if (!trimmed || !voice.sendTextMessage(trimmed)) return false;
     const msg: Message = { id: crypto.randomUUID(), role: "user", content: trimmed, source: "chat" };
     setMessages((prev) => [...prev, msg]);
     setChatMessages((prev) => [...prev, msg]);
-    voice.sendTextMessage(trimmed);
+    return true;
   }, [voice]);
-
-  // ── Derived state ───────────────────────────────────────────────
-  const progress =
-    voice.totalQuestions > 0
-      ? ((voice.currentQuestionIndex + 1) / voice.totalQuestions) * 100
-      : 0;
-  const lastAssistantMessage = useMemo(
-    () => [...messages].reverse().find((message) => message.role === "assistant") ?? null,
-    [messages],
-  );
-  const latestAssistantFarewellCandidate = useMemo(() => {
-    const liveTranscript = voice.aiTranscript.trim();
-    if (liveTranscript) return liveTranscript;
-    return lastAssistantMessage?.content ?? "";
-  }, [voice.aiTranscript, lastAssistantMessage]);
-  const hasVisibleFarewell =
-    !!latestAssistantFarewellCandidate &&
-    looksLikeInterviewFarewell(latestAssistantFarewellCandidate);
-  const farewellReadyToClose =
-    hasVisibleFarewell &&
-    voice.lastAssistantUtteranceEndedAt > 0 &&
-    !voice.isSpeaking;
-  const shouldShowCompletionScreen =
-    !preview &&
-    locallyCompleted;
 
   const formatTime = (totalSec: number) => {
     const m = Math.floor(totalSec / 60);
@@ -1295,38 +1158,12 @@ export function VoiceInterface({
   const isTimeLow = remainingSeconds !== null && remainingSeconds <= 60;
 
   useEffect(() => {
-    if (!farewellReadyToClose || locallyCompleted) return;
-    const timer = setTimeout(() => {
-      handleEndInterviewRef.current();
-    }, 2000);
-    return () => clearTimeout(timer);
-  }, [farewellReadyToClose, locallyCompleted]);
-
-  useEffect(() => {
-    if (!voice.isInterviewComplete || locallyCompleted || hasVisibleFarewell) return;
-    const timer = setTimeout(() => {
-      handleEndInterviewRef.current();
-    }, 8000);
-    return () => clearTimeout(timer);
-  }, [voice.isInterviewComplete, locallyCompleted, hasVisibleFarewell]);
-  const completionScreen = (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
-      <Card className="w-full max-w-md">
-        <CardContent className="py-12 text-center">
-          <CheckCircle2 className="mx-auto h-16 w-16 text-secondary-500" />
-          <h2 className="mt-4 text-2xl font-bold">Thank you!</h2>
-          <p className="mt-2 text-muted-foreground">
-            Your interview has been completed successfully. We appreciate your
-            time and thoughtful responses.
-          </p>
-        </CardContent>
-      </Card>
-    </div>
-  );
+    if (preview || integrityPaused || !voice.isInterviewComplete || voice.isSpeaking || locallyCompleted) return;
+    handleEndInterviewRef.current();
+  }, [preview, integrityPaused, voice.isInterviewComplete, voice.isSpeaking, locallyCompleted]);
 
   const sortedQuestions = interviewContext.questions.slice().sort((a, b) => a.order - b.order);
   const currentQVoice = sortedQuestions[voice.currentQuestionIndex];
-  const currentQuestionText = currentQVoice?.text || "";
   const isCodingQuestion = currentQVoice?.type === "CODING";
   const isWhiteboardQuestion = currentQVoice?.type === "WHITEBOARD";
   const showVoiceTransitioning = voice.isTransitioning;
@@ -1337,6 +1174,7 @@ export function VoiceInterface({
     !showVoiceTransitioning &&
     !showVoiceProcessing &&
     !showVoiceSpeaking &&
+    camera.live &&
     voice.isListening;
 
   const codeEditorInitialData = useMemo(() => {
@@ -1508,8 +1346,8 @@ export function VoiceInterface({
   }, [voice.isConnected, isCodingQuestion, isWhiteboardQuestion]);
 
   // ── Render ──────────────────────────────────────────────────────
-  return shouldShowCompletionScreen ? completionScreen : (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-background">
+  return (
+    <div className="ai-voice-interview relative flex h-dvh flex-col overflow-hidden bg-background text-foreground">
       {/* Saving overlay */}
       {isSaving && (
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm">
@@ -1543,24 +1381,11 @@ export function VoiceInterface({
             <IntervieweeHelpPopover mode="voice" />
           </div>
         </div>
-        {/* Question progress + timer (mobile: timer in header to avoid blocking bottom buttons) */}
-        <div className="mt-2 flex items-center gap-3">
-          <Progress value={progress} className="h-1.5 flex-1" />
-          <span className="shrink-0 text-xs font-medium text-muted-foreground">
-            Q{voice.currentQuestionIndex + 1} / {voice.totalQuestions}
-          </span>
-          {remainingSeconds !== null && isMobile && (
-            <div className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums ${isTimeLow ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
-              <Clock className="h-3 w-3" />
-              <span>{formatTime(remainingSeconds)} left</span>
-            </div>
-          )}
-        </div>
-        {/* Current question text */}
-        {voice.isConnected && currentQuestionText && (
-          <p className="mt-1.5 text-xs text-muted-foreground line-clamp-1">
-            {currentQuestionText}
-          </p>
+        {remainingSeconds !== null && isMobile && (
+          <div className="mt-2 flex items-center gap-1.5 text-xs tabular-nums">
+            <Clock className="h-3 w-3" />
+            <span>{formatTime(remainingSeconds)} left</span>
+          </div>
         )}
       </div>
 
@@ -1569,6 +1394,15 @@ export function VoiceInterface({
         <div className="mx-6 mt-2 flex items-center gap-2 rounded-md bg-destructive/10 px-4 py-2 text-sm text-destructive">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
+        </div>
+      )}
+
+      {camera.error && (
+        <div role="alert" className="mx-3 mt-2 flex shrink-0 items-center justify-between gap-3 rounded-md border px-3 py-2 text-sm md:mx-6">
+          <span>{camera.error}</span>
+          {voice.isConnected && (
+            <Button size="sm" onClick={() => void camera.enable()} disabled={camera.requesting}>Enable camera</Button>
+          )}
         </div>
       )}
 
@@ -1588,14 +1422,14 @@ export function VoiceInterface({
                   </div>
                 )}
                 {voice.isListening && (
-                  <div className="flex items-center gap-1.5 text-secondary-500">
+                  <div className="flex items-center gap-1.5 text-foreground dark:text-secondary-500">
                     <div className="relative h-4 w-4">
                       <Mic className="absolute inset-0 h-full w-full text-muted-foreground/30" />
                       <div
                         className="absolute inset-0 overflow-hidden transition-[clip-path] duration-150 ease-out"
                         style={{ clipPath: `inset(${(1 - voice.audioLevel) * 100}% 0 0 0)` }}
                       >
-                        <Mic className="h-full w-full text-secondary-400" />
+                        <Mic className="h-full w-full text-foreground dark:text-secondary-400" />
                       </div>
                     </div>
                     <span className="text-xs font-medium">Listening</span>
@@ -1630,159 +1464,153 @@ export function VoiceInterface({
               </div>
               {/* Tabs — conditional on whiteboard or code editor */}
               {whiteboardActive ? (
-              <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5">
-                {drawings.map((d, i) => (
-                  <div
-                    key={d.id}
-                    className={`group flex items-center gap-0.5 rounded-md text-xs font-medium transition-colors ${
-                      i === activeDrawingIdx
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted/50 text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {editingDrawingId === d.id ? (
-                      <input
-                        autoFocus
-                        defaultValue={d.label}
-                        className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
-                        onBlur={(e) => renameDrawing(d.id, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") renameDrawing(d.id, e.currentTarget.value);
-                          if (e.key === "Escape") setEditingDrawingId(null);
-                        }}
-                      />
-                    ) : (
-                      <button
-                        className="px-2.5 py-1"
-                        onClick={() => switchDrawing(i)}
-                        onDoubleClick={() => setEditingDrawingId(d.id)}
-                        title="Double-click to rename"
-                      >
-                        {d.label}
-                      </button>
-                    )}
-                    {drawings.length > 1 && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); deleteDrawing(i); }}
-                        className={`mr-0.5 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${
-                          i === activeDrawingIdx
-                            ? "hover:bg-primary-foreground/20"
-                            : "hover:bg-muted-foreground/20"
+                <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5">
+                  {drawings.map((d, i) => (
+                    <div
+                      key={d.id}
+                      className={`group flex items-center gap-0.5 rounded-md text-xs font-medium transition-colors ${i === activeDrawingIdx
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted"
                         }`}
-                        title="Delete drawing"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  onClick={addNewDrawing}
-                  className="flex items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
-                  title="New drawing"
-                >
-                  <Plus className="h-3 w-3" />
-                  New
-                </button>
-                <div className="ml-auto">
+                    >
+                      {editingDrawingId === d.id ? (
+                        <input
+                          autoFocus
+                          defaultValue={d.label}
+                          className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
+                          onBlur={(e) => renameDrawing(d.id, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") renameDrawing(d.id, e.currentTarget.value);
+                            if (e.key === "Escape") setEditingDrawingId(null);
+                          }}
+                        />
+                      ) : (
+                        <button
+                          className="px-2.5 py-1"
+                          onClick={() => switchDrawing(i)}
+                          onDoubleClick={() => setEditingDrawingId(d.id)}
+                          title="Double-click to rename"
+                        >
+                          {d.label}
+                        </button>
+                      )}
+                      {drawings.length > 1 && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); deleteDrawing(i); }}
+                          className={`mr-0.5 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${i === activeDrawingIdx
+                              ? "hover:bg-primary-foreground/20"
+                              : "hover:bg-muted-foreground/20"
+                            }`}
+                          title="Delete drawing"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
                   <button
-                    onClick={handleManualSave}
-                    disabled={saveStatus === "saving"}
-                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      saveStatus === "saved"
-                        ? "text-secondary-600 dark:text-secondary-400"
-                        : "text-muted-foreground hover:bg-muted"
-                    }`}
-                    title="Save drawing"
+                    onClick={addNewDrawing}
+                    className="flex items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+                    title="New drawing"
                   >
-                    {saveStatus === "saving" ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : saveStatus === "saved" ? (
-                      <Check className="h-3 w-3" />
-                    ) : (
-                      <Save className="h-3 w-3" />
-                    )}
-                    {saveStatus === "saved" ? "Saved" : "Save"}
+                    <Plus className="h-3 w-3" />
+                    New
                   </button>
+                  <div className="ml-auto">
+                    <button
+                      onClick={handleManualSave}
+                      disabled={saveStatus === "saving"}
+                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${saveStatus === "saved"
+                          ? "text-foreground dark:text-secondary-400"
+                          : "text-muted-foreground hover:bg-muted"
+                        }`}
+                      title="Save drawing"
+                    >
+                      {saveStatus === "saving" ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : saveStatus === "saved" ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      {saveStatus === "saved" ? "Saved" : "Save"}
+                    </button>
+                  </div>
                 </div>
-              </div>
               ) : (
-              <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5">
-                {codeSnippets.map((s, i) => (
-                  <div
-                    key={s.id}
-                    className={`group flex items-center gap-0.5 rounded-md text-xs font-medium transition-colors ${
-                      i === activeSnippetIdx
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-muted/50 text-muted-foreground hover:bg-muted"
-                    }`}
-                  >
-                    {editingSnippetId === s.id ? (
-                      <input
-                        autoFocus
-                        defaultValue={s.label}
-                        className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
-                        onBlur={(e) => renameCodeSnippet(s.id, e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") renameCodeSnippet(s.id, e.currentTarget.value);
-                          if (e.key === "Escape") setEditingSnippetId(null);
-                        }}
-                      />
-                    ) : (
-                      <button
-                        className="px-2.5 py-1"
-                        onClick={() => switchCodeSnippet(i)}
-                        onDoubleClick={() => setEditingSnippetId(s.id)}
-                        title="Double-click to rename"
-                      >
-                        {s.label}
-                      </button>
-                    )}
-                    {codeSnippets.length > 1 && (
-                      <button
-                        onClick={(e) => { e.stopPropagation(); deleteCodeSnippet(i); }}
-                        className={`mr-0.5 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${
-                          i === activeSnippetIdx
-                            ? "hover:bg-primary-foreground/20"
-                            : "hover:bg-muted-foreground/20"
+                <div className="flex items-center gap-1 border-b bg-card px-3 py-1.5">
+                  {codeSnippets.map((s, i) => (
+                    <div
+                      key={s.id}
+                      className={`group flex items-center gap-0.5 rounded-md text-xs font-medium transition-colors ${i === activeSnippetIdx
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted/50 text-muted-foreground hover:bg-muted"
                         }`}
-                        title="Delete snippet"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-                <button
-                  onClick={addNewCodeSnippet}
-                  className="flex items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
-                  title="New snippet"
-                >
-                  <Plus className="h-3 w-3" />
-                  New
-                </button>
-                <div className="ml-auto">
+                    >
+                      {editingSnippetId === s.id ? (
+                        <input
+                          autoFocus
+                          defaultValue={s.label}
+                          className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
+                          onBlur={(e) => renameCodeSnippet(s.id, e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") renameCodeSnippet(s.id, e.currentTarget.value);
+                            if (e.key === "Escape") setEditingSnippetId(null);
+                          }}
+                        />
+                      ) : (
+                        <button
+                          className="px-2.5 py-1"
+                          onClick={() => switchCodeSnippet(i)}
+                          onDoubleClick={() => setEditingSnippetId(s.id)}
+                          title="Double-click to rename"
+                        >
+                          {s.label}
+                        </button>
+                      )}
+                      {codeSnippets.length > 1 && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); deleteCodeSnippet(i); }}
+                          className={`mr-0.5 rounded p-0.5 opacity-0 transition-opacity group-hover:opacity-100 ${i === activeSnippetIdx
+                              ? "hover:bg-primary-foreground/20"
+                              : "hover:bg-muted-foreground/20"
+                            }`}
+                          title="Delete snippet"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
                   <button
-                    onClick={handleCodeManualSave}
-                    disabled={codeSaveStatus === "saving"}
-                    className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                      codeSaveStatus === "saved"
-                        ? "text-secondary-600 dark:text-secondary-400"
-                        : "text-muted-foreground hover:bg-muted"
-                    }`}
-                    title="Save snippet"
+                    onClick={addNewCodeSnippet}
+                    className="flex items-center gap-0.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+                    title="New snippet"
                   >
-                    {codeSaveStatus === "saving" ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : codeSaveStatus === "saved" ? (
-                      <Check className="h-3 w-3" />
-                    ) : (
-                      <Save className="h-3 w-3" />
-                    )}
-                    {codeSaveStatus === "saved" ? "Saved" : "Save"}
+                    <Plus className="h-3 w-3" />
+                    New
                   </button>
+                  <div className="ml-auto">
+                    <button
+                      onClick={handleCodeManualSave}
+                      disabled={codeSaveStatus === "saving"}
+                      className={`flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${codeSaveStatus === "saved"
+                          ? "text-foreground dark:text-secondary-400"
+                          : "text-muted-foreground hover:bg-muted"
+                        }`}
+                      title="Save snippet"
+                    >
+                      {codeSaveStatus === "saving" ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : codeSaveStatus === "saved" ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        <Save className="h-3 w-3" />
+                      )}
+                      {codeSaveStatus === "saved" ? "Saved" : "Save"}
+                    </button>
+                  </div>
                 </div>
-              </div>
               )}
               {/* Canvas — fills remaining space */}
               <div className="flex-1 min-h-0">
@@ -1846,10 +1674,10 @@ export function VoiceInterface({
                         <p className="mb-3 text-xs text-muted-foreground">{currentQVoice.description}</p>
                       )}
                       {currentQVoice.starterCode?.code && (
-                        <div className="overflow-hidden rounded-md border bg-zinc-950">
-                          <div className="flex items-center gap-1.5 border-b border-zinc-800 bg-zinc-900 px-3 py-1.5">
-                            <Code2 className="h-3 w-3 text-zinc-400" />
-                            <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                        <div className="overflow-hidden rounded-md border bg-card">
+                          <div className="flex items-center gap-1.5 border-b bg-muted px-3 py-1.5">
+                            <Code2 className="h-3 w-3 text-muted-foreground" />
+                            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                               Starter Code — {currentQVoice.starterCode.language}
                             </span>
                           </div>
@@ -1898,13 +1726,12 @@ export function VoiceInterface({
               className={`flex flex-1 flex-col ${isMobile ? "min-h-0" : ""}`}
             >
               <div
-                className={`flex flex-col items-center justify-center gap-8 ${
-                  isMobile
+                className={`flex flex-col items-center justify-center gap-8 ${isMobile
                     ? mobileTranscriptCollapsed
                       ? "min-h-0 flex-1 py-4"
                       : "min-h-0 shrink-0 py-4"
                     : "flex-1"
-                }`}
+                  }`}
                 style={
                   isMobile
                     ? mobileTranscriptCollapsed
@@ -1913,138 +1740,130 @@ export function VoiceInterface({
                     : undefined
                 }
               >
-              {/* Status indicator */}
-              <div className="flex flex-col items-center gap-4">
-                {showVoiceTransitioning && (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    <span className="text-sm font-medium">
-                      {voice.transitionDirection === "previous" ? "Preparing previous question..." : "Preparing next question..."}
-                    </span>
-                  </div>
-                )}
-                {showVoiceProcessing && (
-                  <div className="flex flex-col items-center gap-3">
+                {/* Status indicator */}
+                <div className="flex flex-col items-center gap-4">
+                  {showVoiceTransitioning && (
                     <div className="flex items-center gap-2 text-muted-foreground">
                       <Loader2 className="h-5 w-5 animate-spin" />
-                      <span className="text-sm font-medium">Thinking...</span>
+                      <span className="text-sm font-medium">
+                        {voice.transitionDirection === "previous" ? "Preparing previous question..." : "Preparing next question..."}
+                      </span>
                     </div>
-                    {(() => {
-                      const lastUserMsg = messages.filter((m) => m.role === "user").pop();
-                      const displayText = lastUserMsg?.content || voice.userTranscript;
-                      return displayText ? (
-                        <p className="max-w-md text-center text-sm text-muted-foreground">
-                          &ldquo;{displayText}&rdquo;
-                        </p>
-                      ) : null;
-                    })()}
-                  </div>
-                )}
-                {showVoiceSpeaking && (
-                  <div className="flex items-center gap-2 text-primary">
-                    <Volume2 className="h-5 w-5 animate-pulse" />
-                    <span className="text-sm font-medium">{aiName} is speaking...</span>
-                  </div>
-                )}
-                {showVoiceListening && (
-                  <div className="flex flex-col items-center gap-3">
-                    {/* Mic icon with fill level */}
-                    <div className="relative h-10 w-10">
-                      <Mic className="absolute inset-0 h-full w-full text-muted-foreground/30" />
-                      <div
-                        className="absolute inset-0 overflow-hidden transition-[clip-path] duration-150 ease-out"
-                        style={{ clipPath: `inset(${(1 - voice.audioLevel) * 100}% 0 0 0)` }}
-                      >
-                        <Mic className="h-full w-full text-secondary-400" />
-                      </div>
-                    </div>
-                    <span className="text-sm font-medium text-secondary-500">Listening...</span>
-                  </div>
-                )}
-
-                {/* Live transcript while listening */}
-                {showVoiceListening && voice.userTranscript && (
-                  <p className="max-w-md text-center text-sm text-muted-foreground">
-                    &ldquo;{voice.userTranscript}&rdquo;
-                  </p>
-                )}
-
-                {/* Audio waveform — driven by real audio level */}
-                {(showVoiceSpeaking || showVoiceListening) && (
-                  <div className="flex items-center gap-1">
-                    {Array.from({ length: 20 }).map((_, i) => {
-                      const level = showVoiceSpeaking ? 0.5 : voice.audioLevel;
-                      const barVariance = Math.sin((i + Date.now() / 200) * 0.7) * 0.3 + 0.7;
-                      return (
-                        <div
-                          key={i}
-                          className={`w-1 rounded-full transition-all duration-150 ${
-                            level > 0.02 ? "bg-primary" : "bg-muted"
-                          }`}
-                          style={{
-                            height: `${8 + level * barVariance * 32}px`,
-                          }}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-
-                {/* AI response text */}
-                {voice.aiTranscript && !showVoiceListening && (
-                  <p className="max-w-md text-center text-sm text-muted-foreground italic">
-                    {voice.aiTranscript.length > 200
-                      ? voice.aiTranscript.slice(0, 200) + "..."
-                      : voice.aiTranscript}
-                  </p>
-                )}
-              </div>
-
-              {!voice.isConnected && !preview && (
-                <Button
-                  size="lg"
-                  disabled={isStartingInterview}
-                  onClick={async () => {
-                    setError("");
-                    setIsStartingInterview(true);
-                    try {
-                      await voice.connect();
-                    } catch {
-                      setIsStartingInterview(false);
-                    }
-                  }}
-                  className="gap-2 rounded-full px-8"
-                >
-                  {isStartingInterview ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                  ) : (
-                    <Mic className="h-5 w-5" />
                   )}
-                  {isStartingInterview ? "Connecting..." : "Start Voice Interview"}
-                </Button>
-              )}
+                  {showVoiceProcessing && (
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-5 w-5 animate-spin" />
+                        <span className="text-sm font-medium">Thinking...</span>
+                      </div>
+                      {(() => {
+                        const lastUserMsg = messages.filter((m) => m.role === "user").pop();
+                        const displayText = lastUserMsg?.content || voice.userTranscript;
+                        return displayText ? (
+                          <p className="max-w-md text-center text-sm text-muted-foreground">
+                            &ldquo;{displayText}&rdquo;
+                          </p>
+                        ) : null;
+                      })()}
+                    </div>
+                  )}
+                  {showVoiceSpeaking && (
+                    <div className="flex items-center gap-2 text-primary">
+                      <Volume2 className="h-5 w-5 animate-pulse" />
+                      <span className="text-sm font-medium">{aiName} is speaking...</span>
+                    </div>
+                  )}
+                  {showVoiceListening && <span className="sr-only" role="status">Listening</span>}
 
-              {!voice.isConnected && !preview && isStartingInterview && (
-                <p className="text-sm text-muted-foreground">
-                  Connecting to the interview. This can take a few seconds.
-                </p>
-              )}
+                  {/* Live transcript while listening */}
+                  {showVoiceListening && voice.userTranscript && (
+                    <p className="max-w-md text-center text-sm text-muted-foreground">
+                      &ldquo;{voice.userTranscript}&rdquo;
+                    </p>
+                  )}
 
-              {preview && (
-                <p className="text-sm text-muted-foreground">
-                  This is where the voice conversation happens
-                </p>
-              )}
-              {voice.isConnected && !showVoiceListening && !showVoiceProcessing && !showVoiceSpeaking && (
-                <p className="text-sm text-muted-foreground">
-                  Click the mic to start speaking
-                </p>
-              )}
-              {voice.isConnected && showVoiceListening && (
-                <p className="text-sm text-muted-foreground">
-                  Speak naturally — AI will respond automatically
-                </p>
-              )}
+                  {(voice.isConnected || preview) && (
+                    <VoiceOrb
+                      state={
+                        showVoiceSpeaking
+                          ? "speaking"
+                          : showVoiceListening
+                            ? "listening"
+                            : showVoiceProcessing
+                              ? "thinking"
+                              : "idle"
+                      }
+                      audioLevel={voice.audioLevel}
+                    />
+                  )}
+
+                  {/* AI response text */}
+                  {voice.aiTranscript && (
+                    <p className="max-w-md text-center text-sm text-muted-foreground italic">
+                      {voice.aiTranscript}
+                    </p>
+                  )}
+                </div>
+
+                {!voice.isConnected && !preview && (
+                  <Button
+                    size="lg"
+                    disabled={isStartingInterview}
+                    onClick={async () => {
+                      setError("");
+                      setIsStartingInterview(true);
+                      try {
+                        if (!(await camera.enable())) {
+                          setIsStartingInterview(false);
+                          return;
+                        }
+                        await voice.startListening();
+                        if (!voice.mediaStreamRef.current || !camera.isLive()) {
+                          voice.stopListening();
+                          setIsStartingInterview(false);
+                          return;
+                        }
+                        await voice.connect();
+                      } catch {
+                        setIsStartingInterview(false);
+                      }
+                    }}
+                    className="gap-2 rounded-full px-8"
+                  >
+                    {isStartingInterview ? (
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                    ) : (
+                      <Mic className="h-5 w-5" />
+                    )}
+                    {isStartingInterview ? "Connecting..." : "Start Voice Interview"}
+                  </Button>
+                )}
+
+                {!voice.isConnected && !preview && isStartingInterview && (
+                  <p className="text-sm text-muted-foreground">
+                    Connecting to the interview. This can take a few seconds.
+                  </p>
+                )}
+
+                {!voice.isConnected && !preview && !isStartingInterview && (
+                  <p className="text-sm text-muted-foreground">Your camera is required for this interview.</p>
+                )}
+
+                {preview && (
+                  <p className="text-sm text-muted-foreground">
+                    This is where the voice conversation happens
+                  </p>
+                )}
+                {voice.isConnected && camera.live && !showVoiceListening && !showVoiceProcessing && !showVoiceSpeaking && (
+                  <p className="text-sm text-muted-foreground">
+                    Click the mic to start speaking
+                  </p>
+                )}
+                {voice.isConnected && showVoiceListening && (
+                  <p className="text-sm text-muted-foreground">
+                    Speak naturally — AI will respond automatically
+                  </p>
+                )}
               </div>
 
               {/* Mobile: draggable divider between voice and transcript */}
@@ -2091,7 +1910,7 @@ export function VoiceInterface({
                             <div className="flex items-start gap-1.5 text-sm">
                               <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
                               <div>
-                                <span className="font-medium text-secondary-600 dark:text-secondary-400">You:</span>{" "}
+                                <span className="font-medium text-foreground dark:text-secondary-400">You:</span>{" "}
                                 Sure, I have been working as a software engineer for...
                               </div>
                             </div>
@@ -2114,11 +1933,10 @@ export function VoiceInterface({
                                 )}
                                 <div>
                                   <span
-                                    className={`font-medium ${
-                                      msg.role === "user"
-                                        ? "text-secondary-600 dark:text-secondary-400"
+                                    className={`font-medium ${msg.role === "user"
+                                        ? "text-foreground dark:text-secondary-400"
                                         : "text-primary"
-                                    }`}
+                                      }`}
                                   >
                                     {msg.role === "user" ? "You" : aiName}:
                                   </span>{" "}
@@ -2130,7 +1948,7 @@ export function VoiceInterface({
                               <div className="flex items-start gap-1.5 text-sm animate-pulse">
                                 <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
                                 <div>
-                                  <span className="font-medium text-secondary-600 dark:text-secondary-400">You:</span>{" "}
+                                  <span className="font-medium text-foreground dark:text-secondary-400">You:</span>{" "}
                                   <span className="text-muted-foreground">{voice.userTranscript}</span>
                                 </div>
                               </div>
@@ -2175,199 +1993,214 @@ export function VoiceInterface({
 
         {/* ── Right panel — Transcript + optional Chat (desktop only) ── */}
         {!isMobile && (
-        <div
-          ref={rightPanelRef}
-          className="flex min-h-0 shrink-0 flex-col border-l bg-card"
-          style={{ width: desktopTranscriptCollapsed ? COLLAPSED_RIGHT_DOCK_WIDTH : rightWidth }}
-        >
-          {desktopTranscriptCollapsed ? (
-            <button
-              type="button"
-              className="flex h-full w-full flex-col items-center justify-start gap-3 px-2 py-4 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
-              onClick={() => setDesktopTranscriptCollapsed(false)}
-            >
-              <ChevronLeft className="h-4 w-4 shrink-0" />
-              <span
-                className="text-[11px] font-medium uppercase tracking-[0.2em]"
-                style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}
+          <div
+            ref={rightPanelRef}
+            className="flex min-h-0 shrink-0 flex-col border-l bg-card"
+            style={{ width: desktopTranscriptCollapsed ? COLLAPSED_RIGHT_DOCK_WIDTH : rightWidth }}
+          >
+            {desktopTranscriptCollapsed ? (
+              <button
+                type="button"
+                className="flex h-full w-full flex-col items-center justify-start gap-3 px-2 py-4 text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground"
+                onClick={() => setDesktopTranscriptCollapsed(false)}
               >
-                Transcript
-              </span>
-            </button>
-          ) : (
-            <>
-              {/* Transcript section */}
-              <div
-                data-tour="voice-transcript"
-                className="flex min-h-0 flex-col overflow-hidden"
-                style={
-                  chatOpen && chatEnabled
-                    ? { height: `${chatSplitPercent}%` }
-                    : { flex: 1 }
-                }
-              >
-                <button
-                  type="button"
-                  className="flex items-center justify-between border-b px-4 py-2 text-left"
-                  onClick={() => setDesktopTranscriptCollapsed(true)}
+                <ChevronLeft className="h-4 w-4 shrink-0" />
+                <span
+                  className="text-[11px] font-medium uppercase tracking-[0.2em]"
+                  style={{ writingMode: "vertical-rl", textOrientation: "mixed" }}
                 >
-                  <p className="text-xs font-medium text-muted-foreground">Transcript</p>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                </button>
-                <ScrollArea className="min-h-0 flex-1">
-                  <div className="space-y-3 p-4">
-                    {preview ? (
-                      <>
-                        <div className="flex items-start gap-1.5 text-sm">
-                          <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
-                          <div>
-                            <span className="font-medium text-primary">{aiName}:</span>{" "}
-                            Welcome! Let&apos;s begin the interview. Could you start by telling me about yourself?
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-1.5 text-sm">
-                          <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                          <div>
-                            <span className="font-medium text-secondary-600 dark:text-secondary-400">You:</span>{" "}
-                            Sure, I have been working as a software engineer for...
-                          </div>
-                        </div>
-                        <p className="text-center text-xs text-muted-foreground italic">(sample transcript)</p>
-                      </>
-                    ) : messages.length === 0 && !voice.aiTranscript && !voice.userTranscript ? (
-                      <p className="py-8 text-center text-sm text-muted-foreground">
-                        Transcript will appear here once the conversation starts.
-                      </p>
-                    ) : (
-                      <>
-                        {messages.map((msg) => (
-                          <div key={msg.id} className="flex items-start gap-1.5 text-sm">
-                            {msg.role === "user" ? (
-                              msg.source === "chat"
-                                ? <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                                : <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                            ) : (
-                              <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                            )}
-                            <div>
-                              <span
-                                className={`font-medium ${
-                                  msg.role === "user"
-                                    ? "text-secondary-600 dark:text-secondary-400"
-                                    : "text-primary"
-                                }`}
-                              >
-                                {msg.role === "user" ? "You" : aiName}:
-                              </span>{" "}
-                              {msg.content}
-                            </div>
-                          </div>
-                        ))}
-                        {voice.userTranscript && (
-                          <div className="flex items-start gap-1.5 text-sm animate-pulse">
-                            <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                            <div>
-                              <span className="font-medium text-secondary-600 dark:text-secondary-400">You:</span>{" "}
-                              <span className="text-muted-foreground">{voice.userTranscript}</span>
-                            </div>
-                          </div>
-                        )}
-                        {voice.isProcessing && !voice.aiTranscript && (
-                          <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                            <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-primary/60" />
-                            <span className="text-xs italic">Thinking...</span>
-                          </div>
-                        )}
-                        {voice.aiTranscript && (() => {
-                          const alreadyInMessages = hasRecentAssistantTranscript(messages, voice.aiTranscript);
-                          if (alreadyInMessages) return null;
-                          return (
-                            <div className="flex items-start gap-1.5 text-sm">
-                              <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
-                              <div>
-                                <span className="font-medium text-primary">{aiName}:</span>{" "}
-                                <span className="text-muted-foreground">{voice.aiTranscript}</span>
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </>
-                    )}
-                    <div ref={transcriptEndRef} />
-                  </div>
-                </ScrollArea>
-              </div>
-
-              {/* Draggable horizontal divider */}
-              {chatOpen && chatEnabled && (
+                  Transcript
+                </span>
+              </button>
+            ) : (
+              <>
+                {/* Transcript section */}
                 <div
-                  className="group flex h-1 cursor-row-resize touch-none items-center justify-center border-t border-b border-border bg-muted/30 transition-colors hover:bg-primary/10 active:bg-primary/20"
-                  onPointerDown={onChatDragStart}
-                />
-              )}
-
-              {/* Chat section (toggled via control bar) */}
-              {chatOpen && chatEnabled && (
-                <div
+                  data-tour="voice-transcript"
                   className="flex min-h-0 flex-col overflow-hidden"
-                  style={{ height: `${100 - chatSplitPercent}%` }}
+                  style={
+                    chatOpen && chatEnabled
+                      ? { height: `${chatSplitPercent}%` }
+                      : { flex: 1 }
+                  }
                 >
-                  <div className="flex items-center border-b px-4 py-2">
-                    <p className="text-xs font-medium text-muted-foreground">Chat</p>
-                  </div>
+                  <button
+                    type="button"
+                    className="flex items-center justify-between border-b px-4 py-2 text-left"
+                    onClick={() => setDesktopTranscriptCollapsed(true)}
+                  >
+                    <p className="text-xs font-medium text-muted-foreground">Transcript</p>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </button>
                   <ScrollArea className="min-h-0 flex-1">
                     <div className="space-y-3 p-4">
-                      {chatMessages.length === 0 ? (
-                        <p className="py-4 text-center text-xs text-muted-foreground">
-                          Send a message to start chatting.
+                      {preview ? (
+                        <>
+                          <div className="flex items-start gap-1.5 text-sm">
+                            <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                            <div>
+                              <span className="font-medium text-primary">{aiName}:</span>{" "}
+                              Welcome! Let&apos;s begin the interview. Could you start by telling me about yourself?
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-1.5 text-sm">
+                            <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                            <div>
+                              <span className="font-medium text-foreground dark:text-secondary-400">You:</span>{" "}
+                              Sure, I have been working as a software engineer for...
+                            </div>
+                          </div>
+                          <p className="text-center text-xs text-muted-foreground italic">(sample transcript)</p>
+                        </>
+                      ) : messages.length === 0 && !voice.aiTranscript && !voice.userTranscript ? (
+                        <p className="py-8 text-center text-sm text-muted-foreground">
+                          Transcript will appear here once the conversation starts.
                         </p>
                       ) : (
-                        chatMessages.map((msg) => (
-                          <div key={msg.id} className="flex items-start gap-1.5 text-sm">
-                            <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
-                            <p className="text-foreground">{msg.content}</p>
-                          </div>
-                        ))
+                        <>
+                          {messages.map((msg) => (
+                            <div key={msg.id} className="flex items-start gap-1.5 text-sm">
+                              {msg.role === "user" ? (
+                                msg.source === "chat"
+                                  ? <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                                  : <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                              ) : (
+                                <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                              )}
+                              <div>
+                                <span
+                                  className={`font-medium ${msg.role === "user"
+                                      ? "text-foreground dark:text-secondary-400"
+                                      : "text-primary"
+                                    }`}
+                                >
+                                  {msg.role === "user" ? "You" : aiName}:
+                                </span>{" "}
+                                {msg.content}
+                              </div>
+                            </div>
+                          ))}
+                          {voice.userTranscript && (
+                            <div className="flex items-start gap-1.5 text-sm animate-pulse">
+                              <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                              <div>
+                                <span className="font-medium text-foreground dark:text-secondary-400">You:</span>{" "}
+                                <span className="text-muted-foreground">{voice.userTranscript}</span>
+                              </div>
+                            </div>
+                          )}
+                          {voice.isProcessing && !voice.aiTranscript && (
+                            <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
+                              <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-primary/60" />
+                              <span className="text-xs italic">Thinking...</span>
+                            </div>
+                          )}
+                          {voice.aiTranscript && (() => {
+                            const alreadyInMessages = hasRecentAssistantTranscript(messages, voice.aiTranscript);
+                            if (alreadyInMessages) return null;
+                            return (
+                              <div className="flex items-start gap-1.5 text-sm">
+                                <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                                <div>
+                                  <span className="font-medium text-primary">{aiName}:</span>{" "}
+                                  <span className="text-muted-foreground">{voice.aiTranscript}</span>
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </>
                       )}
-                      <div ref={chatEndRef} />
+                      <div ref={transcriptEndRef} />
                     </div>
                   </ScrollArea>
-                  <div className="flex items-center gap-2 border-t px-3 py-2">
-                    <Input
-                      ref={chatInputRef}
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      placeholder="Type a message..."
-                      className="h-8 flex-1 text-sm"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" && !e.shiftKey && chatInput.trim()) {
-                          e.preventDefault();
-                          handleSendChat(chatInput);
-                          setChatInput("");
-                        }
-                      }}
-                    />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="h-7 w-7 shrink-0"
-                      disabled={!chatInput.trim()}
-                      onClick={() => {
-                        handleSendChat(chatInput);
-                        setChatInput("");
-                        chatInputRef.current?.focus();
-                      }}
-                    >
-                      <Send className="h-3.5 w-3.5" />
-                    </Button>
-                  </div>
                 </div>
-              )}
-            </>
-          )}
-        </div>
+
+                {/* Draggable horizontal divider */}
+                {chatOpen && chatEnabled && (
+                  <div
+                    className="group flex h-1 cursor-row-resize touch-none items-center justify-center border-t border-b border-border bg-muted/30 transition-colors hover:bg-primary/10 active:bg-primary/20"
+                    onPointerDown={onChatDragStart}
+                  />
+                )}
+
+                {/* Chat section (toggled via control bar) */}
+                {chatOpen && chatEnabled && (
+                  <div
+                    className="flex min-h-0 flex-col overflow-hidden"
+                    style={{ height: `${100 - chatSplitPercent}%` }}
+                  >
+                    <div className="flex items-center border-b px-4 py-2">
+                      <p className="text-xs font-medium text-muted-foreground">Chat</p>
+                    </div>
+                    <ScrollArea className="min-h-0 flex-1">
+                      <div className="space-y-3 p-4">
+                        {chatMessages.length === 0 ? (
+                          <p className="py-4 text-center text-xs text-muted-foreground">
+                            Send a message to start chatting.
+                          </p>
+                        ) : (
+                          chatMessages.map((msg) => (
+                            <div key={msg.id} className="flex items-start gap-1.5 text-sm">
+                              <MessageSquare className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
+                              <p className="text-foreground">{msg.content}</p>
+                            </div>
+                          ))
+                        )}
+                        <div ref={chatEndRef} />
+                      </div>
+                    </ScrollArea>
+                    <div className="flex items-center gap-2 border-t px-3 py-2">
+                      <Input
+                        ref={chatInputRef}
+                        value={chatInput}
+                        onChange={(e) => setChatInput(e.target.value)}
+                        placeholder="Type a message..."
+                        className="h-8 flex-1 text-sm"
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey && chatInput.trim()) {
+                            e.preventDefault();
+                            if (handleSendChat(chatInput)) setChatInput("");
+                          }
+                        }}
+                      />
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7 shrink-0"
+                        disabled={!chatInput.trim()}
+                        onClick={() => {
+                          if (handleSendChat(chatInput)) setChatInput("");
+                          chatInputRef.current?.focus();
+                        }}
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         )}
       </div>
+
+      {camera.stream && (
+        <div className="shrink-0 py-2 pl-3 md:pl-4">
+          <div data-candidate-camera className="relative w-fit overflow-hidden rounded-lg border bg-black">
+            <video
+              ref={cameraPipRef}
+              autoPlay
+              playsInline
+              muted
+              aria-label="Your camera preview"
+              className="h-[clamp(3.5rem,12dvh,7rem)] aspect-[4/3] -scale-x-100 object-cover"
+            />
+            <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+              <Video className="size-3" aria-hidden="true" /> You
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* ── Bottom control bar (Zoom-like) ──────────────────── */}
       {(voice.isConnected || preview) && (
@@ -2383,12 +2216,13 @@ export function VoiceInterface({
           <div data-tour="voice-mic" className="flex flex-col items-center gap-0.5">
             <Button
               size="icon"
+              aria-label={voice.isListening ? "Mute microphone" : "Unmute microphone"}
+              disabled={!preview && !camera.live}
               variant={voice.isListening ? "default" : "secondary"}
-              className={`h-9 w-9 rounded-full transition-all ${
-                voice.isListening
-                  ? "bg-secondary-500 hover:bg-secondary-600 border-secondary-500"
+              className={`h-9 w-9 rounded-full transition-all ${voice.isListening
+                  ? "dark:bg-secondary-500 dark:hover:bg-secondary-600 dark:border-secondary-500"
                   : ""
-              }`}
+                }`}
               onClick={() => {
                 if (voice.isListening) {
                   voice.stopListening();
@@ -2424,7 +2258,7 @@ export function VoiceInterface({
           )}
 
           {/* Whiteboard + Code Editor toggles */}
-          <div data-tour="voice-tools" className="flex items-center gap-2 md:gap-6">
+          {(isWhiteboardQuestion || isCodingQuestion) && <div data-tour="voice-tools" className="flex items-center gap-2 md:gap-6">
             <div className="flex flex-col items-center gap-0.5">
               <Button
                 size="icon"
@@ -2448,54 +2282,14 @@ export function VoiceInterface({
               </Button>
               <span className="hidden text-[10px] text-muted-foreground md:block">Code</span>
             </div>
-          </div>
+          </div>}
 
-          {/* Previous / Next / End */}
-          <div data-tour="voice-progress" className="flex items-center gap-2 md:gap-6">
-            <div className="flex flex-col items-center gap-0.5">
-              <Button
-                size="icon"
-                variant="secondary"
-                className="h-9 w-9 rounded-full"
-                onClick={handlePreviousQuestion}
-                disabled={
-                  voice.isTransitioning ||
-                  voice.currentQuestionIndex <= 0
-                }
-              >
-                {voice.isTransitioning && voice.transitionDirection === "previous" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <SkipBack className="h-4 w-4" />
-                )}
-              </Button>
-              <span className="hidden text-[10px] text-muted-foreground md:block">Previous</span>
-            </div>
-
-            <div className="flex flex-col items-center gap-0.5">
-              <Button
-                size="icon"
-                variant="secondary"
-                className="h-9 w-9 rounded-full"
-                onClick={handleNextQuestion}
-                disabled={
-                  voice.isTransitioning ||
-                  voice.currentQuestionIndex >= voice.totalQuestions - 1
-                }
-              >
-                {voice.isTransitioning && voice.transitionDirection !== "previous" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <SkipForward className="h-4 w-4" />
-                )}
-              </Button>
-              <span className="hidden text-[10px] text-muted-foreground md:block">Next</span>
-            </div>
-
+          <div data-tour="voice-progress" className="flex items-center">
             <div className="flex flex-col items-center gap-0.5">
               <Button
                 size="icon"
                 variant="destructive"
+                aria-label="End interview"
                 className="h-9 w-9 rounded-full"
                 onClick={() => setShowEndDialog(true)}
               >
@@ -2505,24 +2299,6 @@ export function VoiceInterface({
             </div>
           </div>
         </div>
-      )}
-
-      {/* ── Camera PIP overlay (video mode) — draggable ────── */}
-      {videoMode && recording.cameraStream && (
-        <DraggablePip>
-          <video
-            ref={cameraPipRef}
-            autoPlay
-            playsInline
-            muted
-            className="h-28 w-36 object-cover"
-            style={{ transform: "scaleX(-1)" }}
-          />
-          <div className="absolute bottom-1 left-1 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5">
-            <Video className="h-2.5 w-2.5 text-white" />
-            <span className="text-[9px] text-white">Camera</span>
-          </div>
-        </DraggablePip>
       )}
 
       {/* ── End interview confirmation dialog ─────────────── */}
@@ -2576,11 +2352,10 @@ export function VoiceInterface({
                         )}
                         <div>
                           <span
-                            className={`font-medium ${
-                              msg.role === "user"
-                                ? "text-secondary-600 dark:text-secondary-400"
+                            className={`font-medium ${msg.role === "user"
+                                ? "text-foreground dark:text-secondary-400"
                                 : "text-primary"
-                            }`}
+                              }`}
                           >
                             {msg.role === "user" ? "You" : aiName}:
                           </span>{" "}
@@ -2592,7 +2367,7 @@ export function VoiceInterface({
                       <div className="flex items-start gap-1.5 text-sm animate-pulse">
                         <Mic className="mt-0.5 h-3 w-3 shrink-0 text-muted-foreground" />
                         <div>
-                          <span className="font-medium text-secondary-600 dark:text-secondary-400">You:</span>{" "}
+                          <span className="font-medium text-foreground dark:text-secondary-400">You:</span>{" "}
                           <span className="text-muted-foreground">{voice.userTranscript}</span>
                         </div>
                       </div>
@@ -2625,8 +2400,7 @@ export function VoiceInterface({
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey && chatInput.trim()) {
                     e.preventDefault();
-                    handleSendChat(chatInput);
-                    setChatInput("");
+                    if (handleSendChat(chatInput)) setChatInput("");
                   }
                 }}
               />
@@ -2636,8 +2410,7 @@ export function VoiceInterface({
                 className="h-7 w-7 shrink-0"
                 disabled={!chatInput.trim()}
                 onClick={() => {
-                  handleSendChat(chatInput);
-                  setChatInput("");
+                  if (handleSendChat(chatInput)) setChatInput("");
                   chatInputRef.current?.focus();
                 }}
               >

@@ -267,9 +267,9 @@ function SessionDetail({
       !autoTriggered.current &&
       !summary.isLoading &&
       summary.data &&
-      summary.data.status === "COMPLETED" &&
+      (summary.data.status === "COMPLETED" || summary.data.status === "ABANDONED") &&
       !summary.data.summary &&
-      summary.data.messages.length > 0
+      summary.data.messages.some((message: { role: string; contentType: string }) => message.role === "USER" && message.contentType === "TEXT")
     ) {
       autoTriggered.current = true;
       handleGenerateSummary();
@@ -394,27 +394,29 @@ function SessionDetail({
   // Parse insights data
   const insightsData = summary.data?.insights as
     | {
-        keyInsights?: string[];
-        criteriaEvaluations?: {
-          name: string;
-          score: number;
-          reasoning: string;
+      keyInsights?: string[];
+      notableQuotes?: string[];
+      criteriaEvaluations?: {
+        name: string;
+        score: number;
+        reasoning: string;
+      }[];
+      questionEvaluations?: QuestionEvaluation[];
+      researchFindings?: ResearchFinding[];
+      toneAnalysis?: {
+        overall?: string;
+        details?: string;
+        segments?: {
+          question: string;
+          tone: string;
+          confidence: string;
+          notes: string;
         }[];
-        questionEvaluations?: QuestionEvaluation[];
-        researchFindings?: ResearchFinding[];
-        toneAnalysis?: {
-          overall?: string;
-          details?: string;
-          segments?: {
-            question: string;
-            tone: string;
-            confidence: string;
-            notes: string;
-          }[];
-        };
-      }
+      };
+    }
     | string[]
     | null;
+  const notableQuotes = Array.isArray(insightsData) ? [] : (insightsData?.notableQuotes ?? []);
   const keyInsights = Array.isArray(insightsData)
     ? insightsData
     : (insightsData?.keyInsights ?? []);
@@ -507,11 +509,11 @@ function SessionDetail({
             {(() => {
               const screenshots = summary.data?.screenshots as
                 | {
-                    url: string;
-                    path: string;
-                    timestamp: string;
-                    type: "camera" | "screen";
-                  }[]
+                  url: string;
+                  path: string;
+                  timestamp: string;
+                  type: "camera" | "screen";
+                }[]
                 | null;
               const avatarUrl =
                 screenshots?.find((s) => s.type === "camera")?.url ?? null;
@@ -709,6 +711,19 @@ function SessionDetail({
               </Card>
             )}
 
+            {notableQuotes.length > 0 && (
+              <Card>
+                <CardHeader><CardTitle>Transcript evidence</CardTitle></CardHeader>
+                <CardContent className="space-y-3">
+                  {notableQuotes.map(quote => (
+                    <blockquote key={quote} className="border-l-2 pl-3 text-sm text-muted-foreground">
+                      {quote}
+                    </blockquote>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+
             {/* Per-Question Evaluations */}
             {questionEvaluations.length > 0 && (
               <Card>
@@ -893,9 +908,9 @@ function SessionDetail({
                                     className={cn(
                                       "text-xs capitalize",
                                       seg.confidence === "high" &&
-                                        "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400",
+                                      "border-green-300 text-green-700 dark:border-green-700 dark:text-green-400",
                                       seg.confidence === "low" &&
-                                        "border-red-300 text-red-700 dark:border-red-700 dark:text-red-400",
+                                      "border-red-300 text-red-700 dark:border-red-700 dark:text-red-400",
                                     )}
                                   >
                                     {seg.confidence}
@@ -919,87 +934,87 @@ function SessionDetail({
             {(keyInsights.length > 0 ||
               (summary.data?.themes && summary.data.themes.length > 0) ||
               sentimentData) && (
-              <div className="grid gap-6 md:grid-cols-3">
-                {keyInsights.length > 0 && (
-                  <Card
-                    className={
-                      !sentimentData &&
-                      (!summary.data?.themes ||
-                        summary.data.themes.length === 0)
-                        ? "md:col-span-3"
-                        : ""
-                    }
-                  >
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Lightbulb className="h-4 w-4" />
-                        Key Insights
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <ul className="list-disc space-y-1.5 pl-4 text-sm">
-                        {keyInsights.map((insight, i) => (
-                          <li key={i}>{String(insight)}</li>
-                        ))}
-                      </ul>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {summary.data?.themes && summary.data.themes.length > 0 && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Tags className="h-4 w-4" />
-                        Themes
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex flex-wrap gap-2">
-                        {summary.data.themes.map((theme: string) => (
-                          <Badge key={theme} variant="outline">
-                            {theme}
-                          </Badge>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {sentimentData && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center justify-between">
-                        <span className="flex items-center gap-2">
-                          <SmilePlus className="h-4 w-4" />
-                          Sentiment
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className={cn(
-                            "capitalize",
-                            sentimentData.overall === "positive"
-                              ? "border-secondary-200 bg-secondary-50 text-secondary-700 dark:border-secondary-800 dark:bg-secondary-900/30 dark:text-secondary-300"
-                              : sentimentData.overall === "negative"
-                                ? "border-destructive-200 bg-destructive-50 text-destructive-700 dark:border-destructive-800 dark:bg-destructive-900/30 dark:text-destructive-300"
-                                : "border-tertiary-200 bg-tertiary-50 text-tertiary-700 dark:border-tertiary-800 dark:bg-tertiary-900/30 dark:text-tertiary-300",
-                          )}
-                        >
-                          {sentimentData.overall ?? "N/A"}
-                        </Badge>
-                      </CardTitle>
-                    </CardHeader>
-                    {sentimentData.details && (
+                <div className="grid gap-6 md:grid-cols-3">
+                  {keyInsights.length > 0 && (
+                    <Card
+                      className={
+                        !sentimentData &&
+                          (!summary.data?.themes ||
+                            summary.data.themes.length === 0)
+                          ? "md:col-span-3"
+                          : ""
+                      }
+                    >
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Lightbulb className="h-4 w-4" />
+                          Key Insights
+                        </CardTitle>
+                      </CardHeader>
                       <CardContent>
-                        <p className="text-sm text-muted-foreground">
-                          {sentimentData.details}
-                        </p>
+                        <ul className="list-disc space-y-1.5 pl-4 text-sm">
+                          {keyInsights.map((insight, i) => (
+                            <li key={i}>{String(insight)}</li>
+                          ))}
+                        </ul>
                       </CardContent>
-                    )}
-                  </Card>
-                )}
-              </div>
-            )}
+                    </Card>
+                  )}
+
+                  {summary.data?.themes && summary.data.themes.length > 0 && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <Tags className="h-4 w-4" />
+                          Themes
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="flex flex-wrap gap-2">
+                          {summary.data.themes.map((theme: string) => (
+                            <Badge key={theme} variant="outline">
+                              {theme}
+                            </Badge>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {sentimentData && (
+                    <Card>
+                      <CardHeader>
+                        <CardTitle className="flex items-center justify-between">
+                          <span className="flex items-center gap-2">
+                            <SmilePlus className="h-4 w-4" />
+                            Sentiment
+                          </span>
+                          <Badge
+                            variant="outline"
+                            className={cn(
+                              "capitalize",
+                              sentimentData.overall === "positive"
+                                ? "border-secondary-200 bg-secondary-50 text-secondary-700 dark:border-secondary-800 dark:bg-secondary-900/30 dark:text-secondary-300"
+                                : sentimentData.overall === "negative"
+                                  ? "border-destructive-200 bg-destructive-50 text-destructive-700 dark:border-destructive-800 dark:bg-destructive-900/30 dark:text-destructive-300"
+                                  : "border-tertiary-200 bg-tertiary-50 text-tertiary-700 dark:border-tertiary-800 dark:bg-tertiary-900/30 dark:text-tertiary-300",
+                            )}
+                          >
+                            {sentimentData.overall ?? "N/A"}
+                          </Badge>
+                        </CardTitle>
+                      </CardHeader>
+                      {sentimentData.details && (
+                        <CardContent>
+                          <p className="text-sm text-muted-foreground">
+                            {sentimentData.details}
+                          </p>
+                        </CardContent>
+                      )}
+                    </Card>
+                  )}
+                </div>
+              )}
 
             {/* Whiteboard — shown if any whiteboard messages exist */}
             {(() => {
@@ -1153,16 +1168,16 @@ function SessionDetail({
                       return (
                         <div
                           key={msg.id}
-                          className="overflow-hidden rounded-lg border bg-zinc-950"
+                          className="overflow-hidden rounded-lg border bg-card"
                         >
-                          <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-900 px-3 py-1.5">
+                          <div className="flex items-center justify-between border-b bg-muted px-3 py-1.5">
                             <span className="text-xs font-medium text-zinc-200">
                               {label}
                             </span>
                             <div className="flex items-center gap-2">
                               <Badge
                                 variant="outline"
-                                className="border-zinc-700 text-[10px] font-normal text-zinc-400"
+                                className="border-zinc-700 text-[10px] font-normal text-muted-foreground"
                               >
                                 {language}
                               </Badge>
@@ -1215,11 +1230,11 @@ function SessionDetail({
             {(() => {
               const screenshots = summary.data?.screenshots as
                 | {
-                    url: string;
-                    path: string;
-                    timestamp: string;
-                    type: "camera" | "screen";
-                  }[]
+                  url: string;
+                  path: string;
+                  timestamp: string;
+                  type: "camera" | "screen";
+                }[]
                 | null;
               if (!screenshots || screenshots.length === 0) return null;
               const cameraShots = screenshots.filter(
@@ -1377,11 +1392,10 @@ function SessionDetail({
                                   className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}
                                 >
                                   <div
-                                    className={`max-w-[75%] rounded-lg px-4 py-2.5 ${
-                                      isUser
+                                    className={`max-w-[75%] rounded-lg px-4 py-2.5 ${isUser
                                         ? "bg-primary text-primary-foreground"
                                         : "bg-secondary-100 dark:bg-secondary text-secondary-900 dark:text-secondary-foreground"
-                                    }`}
+                                      }`}
                                   >
                                     <div className="mb-1 flex items-center justify-between gap-3">
                                       <span
@@ -1437,11 +1451,10 @@ function SessionDetail({
                                 className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}
                               >
                                 <div
-                                  className={`max-w-[75%] rounded-lg px-4 py-2.5 ${
-                                    isUser
+                                  className={`max-w-[75%] rounded-lg px-4 py-2.5 ${isUser
                                       ? "bg-primary text-primary-foreground"
                                       : "bg-secondary-100 dark:bg-secondary text-secondary-900 dark:text-secondary-foreground"
-                                  }`}
+                                    }`}
                                 >
                                   <div className="mb-1 flex items-center justify-between gap-3">
                                     <span

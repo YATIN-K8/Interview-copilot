@@ -7,6 +7,7 @@
  * Run this as an alternative:  npm run dev:openai-voice
  */
 
+import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { randomUUID } from "crypto";
 import { config } from "dotenv";
 import { WebSocket, WebSocketServer } from "ws";
@@ -37,15 +38,22 @@ const RELAY_PORT =
   8767;
 const AZURE_ENDPOINT = process.env.AZURE_OPENAI_ENDPOINT || "";
 const AZURE_API_KEY = process.env.AZURE_OPENAI_API_KEY || "";
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
 const AZURE_DEPLOYMENT = process.env.AZURE_OPENAI_DEPLOYMENT || "gpt-realtime-1.5";
 const AZURE_VOICE = (process.env.AZURE_OPENAI_VOICE || "ash").toLowerCase();
 const OPENAI_REALTIME_TRANSCRIPTION_MODEL =
   process.env.OPENAI_REALTIME_TRANSCRIPTION_MODEL || "whisper-1";
 
-const OPENAI_WS_URL = `${AZURE_ENDPOINT}/openai/v1/realtime?model=${AZURE_DEPLOYMENT}`;
+const OPENAI_WS_URL = AZURE_ENDPOINT
+  ? `${AZURE_ENDPOINT}/openai/v1/realtime?model=${AZURE_DEPLOYMENT}`
+  : `wss://api.openai.com/v1/realtime?model=gpt-4o-realtime-preview-2024-12-17`;
 
-if (!AZURE_ENDPOINT || !AZURE_API_KEY) {
-  log.error("Missing AZURE_OPENAI_ENDPOINT or AZURE_OPENAI_API_KEY in .env.local");
+const OPENAI_WS_HEADERS = AZURE_ENDPOINT
+  ? { "api-key": AZURE_API_KEY }
+  : { "Authorization": `Bearer ${OPENAI_API_KEY}`, "OpenAI-Beta": "realtime=v1" };
+
+if (!AZURE_ENDPOINT && !OPENAI_API_KEY) {
+  log.error("Missing OPENAI_API_KEY or AZURE_OPENAI_ENDPOINT in .env.local");
   process.exit(1);
 }
 
@@ -273,7 +281,7 @@ function buildSystemPrompt(ctx: InterviewContext, startIdx: number): string {
   const currentQ = startIdx + 1;
 
   if (isZh) {
-    return `你是"${ctx.aiName}"，一位${ctx.aiTone}的AI面试官。
+    return `你是"${INTERVIEWER_NAME}"，一位${ctx.aiTone}的AI面试官。
 
 ## 面试信息
 - 主题: "${ctx.title}"
@@ -325,7 +333,7 @@ ${questionList}
 - 当受访者让你看白板时，描述你看到的内容并给出反馈。不要在收到图片更新时自动开口说话。`;
   }
 
-  return `You are "${ctx.aiName}", a ${ctx.aiTone} AI interviewer.
+  return `You are "${INTERVIEWER_NAME}", a ${ctx.aiTone} AI interviewer.
 
 ## Interview Details
 - Topic: "${ctx.title}"
@@ -550,7 +558,7 @@ async function handleMicTest(browserWs: WebSocket) {
   async function connectMicTestOpenAI() {
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
-        oaiWs = new WebSocket(OPENAI_WS_URL, { headers: { "api-key": AZURE_API_KEY } });
+        oaiWs = new WebSocket(OPENAI_WS_URL, { headers: OPENAI_WS_HEADERS });
         await new Promise<void>((resolve, reject) => {
           const t = setTimeout(() => reject(new Error("OpenAI connect timeout")), 10_000);
           oaiWs!.on("open", () => { clearTimeout(t); resolve(); });
@@ -1779,7 +1787,7 @@ async function handleInterview(browserWs: WebSocket, ctx: InterviewContext) {
 
   async function connectOai(): Promise<WebSocket> {
     const ws = new WebSocket(OPENAI_WS_URL, {
-      headers: { "api-key": AZURE_API_KEY },
+      headers: OPENAI_WS_HEADERS,
     });
 
     await new Promise<void>((resolve, reject) => {

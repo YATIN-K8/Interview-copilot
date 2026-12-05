@@ -47,7 +47,7 @@ export async function validateApiKey(
     );
   }
 
-  const rateLimited = checkRateLimit(key);
+  const rateLimited = await checkRateLimit(key);
   if (rateLimited) return rateLimited;
 
   supabaseAdmin

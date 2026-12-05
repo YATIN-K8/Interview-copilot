@@ -320,7 +320,7 @@ export function TourOverlay() {
       {spotlight && step && (
         <div
           ref={tooltipRef}
-          className="fixed z-[9999] w-80 rounded-xl bg-white shadow-2xl border border-border/50 tour-tooltip-enter"
+          className="fixed z-[9999] w-80 rounded-xl bg-popover shadow-2xl border border-border/50 tour-tooltip-enter"
           style={{ top: tooltipPos.top, left: tooltipPos.left }}
         >
           <div className="p-5 space-y-3">

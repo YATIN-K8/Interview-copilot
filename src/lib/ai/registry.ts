@@ -38,12 +38,17 @@ export function listProviders(): LLMProvider[] {
   return Array.from(providers.values());
 }
 
+export function resolveOpenAIModel() {
+  const hostname = new URL(process.env.OPENAI_BASE_URL || "https://api.openai.com").hostname;
+  return process.env.OPENAI_MODEL || (hostname === "api.groq.com" ? "openai/gpt-oss-120b" : "gpt-4o-mini");
+}
+
 /**
  * Model used for post-interview report generation.
  * Falls back through available providers.
  */
 export const REPORT_MODEL = process.env.OPENAI_API_KEY
-  ? "gpt-4o"
+  ? resolveOpenAIModel()
   : process.env.GEMINI_API_KEY
     ? "gemini-3.1-flash-lite"
     : process.env.KIMI_API_KEY
@@ -54,7 +59,7 @@ export const REPORT_MODEL = process.env.OPENAI_API_KEY
  * Model used for interview question generation and refinement.
  */
 export const GENERATOR_MODEL = process.env.OPENAI_API_KEY
-  ? "gpt-4o-mini"
+  ? resolveOpenAIModel()
   : process.env.GEMINI_API_KEY
     ? "gemini-3.1-flash-lite"
     : process.env.KIMI_API_KEY

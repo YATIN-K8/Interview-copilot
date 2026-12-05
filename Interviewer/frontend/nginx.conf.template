@@ -1,0 +1,18 @@
+server {
+    listen ${PORT};
+    server_name localhost;
+
+    location / {
+        root /usr/share/nginx/html;
+        index index.html index.htm;
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Proxy API requests to backend in production if needed,
+    # or handle static assets caching
+    location ~* \.(?:css|js|jpg|jpeg|gif|png|ico|svg|woff|woff2|ttf|eot)$ {
+        root /usr/share/nginx/html;
+        cache_control "public, max-age=31536000, immutable";
+        access_log off;
+    }
+}

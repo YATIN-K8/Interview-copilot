@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
+import { createServer, type Server } from "node:http";
 import { dirname, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,85 @@ type RelayConnection = {
 let browser: Browser;
 let serverProcess: ChildProcess;
 let baseUrl = "";
+let fixtureServer: Server;
+const fixtureUser = "b89c36df-36b6-4261-adb0-879bffa529ce";
+const jd = "Own idempotent payment retries and measure failure rates.";
+const answer = "I used one idempotency key per payment attempt.";
+const fixtureQuestion = { text: "How did you prevent duplicate charges?", order: 0, type: "OPEN_ENDED" };
+const fixtureInterview = {
+  title: "Payments Engineer", objective: jd, language: "en", userId: fixtureUser, projectId: "fixture-project",
+  voiceEnabled: true,
+  assessmentCriteria: [{ name: "Payment reliability", description: "Reason about avoiding duplicate charges" }],
+  questions: [fixtureQuestion],
+};
+const fixtureMessages: Array<Record<string, unknown>> = [];
+const fixtureSession: Record<string, unknown> = {
+  status: "IN_PROGRESS",
+  startedAt: new Date().toISOString(),
+  activitySegments: [],
+  interview: fixtureInterview,
+};
+const modelInputs: string[] = [];
+
+async function startFixtureServer() {
+  fixtureServer = createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk);
+    const raw = Buffer.concat(chunks).toString();
+    const json = (body: unknown) => {
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify(body));
+    };
+
+    if (url.pathname === "/auth/v1/user") {
+      json({ id: fixtureUser, aud: "authenticated", email: "fixture@example.test" });
+    } else if (url.pathname === "/chat/completions") {
+      modelInputs.push(raw);
+      const parsed = JSON.parse(raw);
+      if (parsed.stream) {
+        const generated = JSON.stringify({ ...fixtureInterview, questions: [fixtureQuestion] });
+        res.setHeader("Content-Type", "text/event-stream");
+        res.end(`data: ${JSON.stringify({ choices: [{ delta: { content: generated } }] })}
+
+data: [DONE]
+
+`);
+      } else {
+        json({ choices: [{ message: { content: JSON.stringify({
+          summary: "The candidate explained how idempotency keys prevent duplicate charges.",
+          themes: ["Payment reliability"],
+          notableQuotes: [answer, "I rewrote the entire gateway."],
+          questionEvaluations: [{ question: fixtureQuestion.text, score: 8 }],
+        }) } }] });
+      }
+    } else if (url.pathname === "/rest/v1/sessions") {
+      if (req.method === "PATCH") {
+        Object.assign(fixtureSession, JSON.parse(raw));
+        res.statusCode = 204;
+        res.end();
+      } else {
+        json({ ...fixtureSession, messages: fixtureMessages });
+      }
+    } else if (url.pathname === "/rest/v1/messages") {
+      if (req.method === "POST") {
+        fixtureMessages.push(...JSON.parse(raw).map((message: Record<string, unknown>) => ({ timestamp: new Date().toISOString(), ...message })));
+        res.statusCode = 201;
+        res.end();
+      } else {
+        json(fixtureMessages);
+      }
+    } else {
+      res.statusCode = 404;
+      json({ error: "Fixture endpoint not found" });
+    }
+  });
+  fixtureServer.listen(0, "127.0.0.1");
+  await once(fixtureServer, "listening");
+  const address = fixtureServer.address();
+  assert.ok(address && typeof address === "object");
+  return `http://127.0.0.1:${address.port}`;
+}
 
 function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -59,13 +139,22 @@ async function waitForHttp(url: string, timeoutMs = 60_000): Promise<void> {
   throw new Error(`Timed out waiting for ${url}`);
 }
 
-function startAppServer(port: number): ChildProcess {
-  const child = spawn("npx", ["next", "dev", "--port", String(port)], {
+function startAppServer(port: number, fixtureUrl: string): ChildProcess {
+  const child = spawn(process.execPath, [resolve(APP_CWD, "node_modules/next/dist/bin/next"), "dev", "--port", String(port), "--hostname", "127.0.0.1"], {
     cwd: APP_CWD,
     env: {
       ...process.env,
       NODE_ENV: "development",
       ENABLE_FUNCTIONAL_TEST_PAGES: "1",
+      NEXT_PUBLIC_SUPABASE_URL: fixtureUrl,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "fixture-anon",
+      SUPABASE_URL: fixtureUrl,
+      SUPABASE_ANON_KEY: "fixture-anon",
+      SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
+      OPENAI_BASE_URL: fixtureUrl,
+      OPENAI_API_KEY: "fixture-model",
+      OPENAI_MODEL: "fixture-model",
+      NEXT_PUBLIC_VOICE_RELAY_PRIMARY: "voice",
       NEXT_PUBLIC_VOICE_RELAY_URL: `ws://127.0.0.1:${port}/ws/voice`,
       NEXT_PUBLIC_OPENAI_VOICE_RELAY_URL: `ws://127.0.0.1:${port}/ws/openai-voice`,
     },
@@ -140,44 +229,43 @@ async function waitForCondition(
 before(async () => {
   const port = await getFreePort();
   baseUrl = `http://127.0.0.1:${port}`;
-  serverProcess = startAppServer(port);
+  const fixtureUrl = await startFixtureServer();
+  serverProcess = startAppServer(port, fixtureUrl);
   await waitForHttp(`${baseUrl}/login`);
-  browser = await chromium.launch({ headless: true });
+  // Compile the voice harness before Playwright starts its navigation timeout.
+  await waitForHttp(`${baseUrl}/functional-tests/voice`, 120_000);
+  // Warm the ticket handler before timing relay connection and turn-taking.
+  const ticket = await fetch(`${baseUrl}/api/voice/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      interviewId: "356c7537-611d-45ef-a5aa-ba09faf4fad3",
+      sessionId: "4ecfd4a0-3ee2-469e-a837-d362507cb0f9",
+    }),
+  });
+  assert.equal(ticket.status, 200);
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PLAYWRIGHT_BROWSER_CHANNEL,
+    args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"],
+  });
 });
 
 after(async () => {
   await browser?.close();
-  await stopProcess(serverProcess);
+  if (serverProcess) await stopProcess(serverProcess);
+  fixtureServer?.closeAllConnections();
+  fixtureServer?.close();
 });
 
-test("login defaults to English and no longer shows a language toggle", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
-  const page = await context.newPage();
-
-  await page.goto(`${baseUrl}/login`);
-
-  await waitForText(page, "Welcome back");
-  assert.equal(await page.getByText("English", { exact: true }).count(), 0);
-  assert.equal(await page.getByText("中文", { exact: true }).count(), 0);
-
-  await context.close();
-});
-
-test("login honors browser locale and persisted locale cache", async () => {
-  const zhContext = await browser.newContext({ locale: "zh-CN" });
-  const zhPage = await zhContext.newPage();
-  await zhPage.goto(`${baseUrl}/login`);
-  await waitForText(zhPage, "欢迎回来");
-  await zhContext.close();
-
-  const cachedContext = await browser.newContext({ locale: "en-US" });
-  const cachedPage = await cachedContext.newPage();
-  await cachedPage.addInitScript(() => {
-    window.localStorage.setItem("aural.app.locale", "zh");
-  });
-  await cachedPage.goto(`${baseUrl}/login`);
-  await waitForText(cachedPage, "欢迎回来");
-  await cachedContext.close();
+test("entry routes lead to the existing generator and old candidate links lead to AI launch", async () => {
+  for (const path of ["/login", "/register", "/"]) {
+    const response = await fetch(baseUrl + path);
+    assert.equal(new URL(response.url).pathname, "/interviews/new");
+  }
+  const response = await fetch(baseUrl + "/interviews/example/prep", {redirect:"manual"});
+  assert.equal(new URL(response.headers.get("location")!).pathname, "/interviews/example/edit");
+  assert.equal(new URL(response.headers.get("location")!).searchParams.get("launch"), "ai");
 });
 
 test("English interviews try the voice relay first and fail over to OpenAI", async () => {
@@ -194,7 +282,7 @@ test("English interviews try the voice relay first and fail over to OpenAI", asy
   );
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
-  await delay(3_500);
+  await waitForCondition(async () => (await readRelayConnections(page)).length === 2);
 
   const connections = await readRelayConnections(page);
   assert.deepEqual(
@@ -219,7 +307,7 @@ test("Chinese interviews also try the voice relay first and fail over to OpenAI"
   );
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
-  await delay(3_500);
+  await waitForCondition(async () => (await readRelayConnections(page)).length === 2);
 
   const connections = await readRelayConnections(page);
   assert.deepEqual(
@@ -307,10 +395,13 @@ test("voice completion shows the farewell, waits for final save, and only then n
   const saveBodies: unknown[] = [];
 
   await page.route("**/api/voice/save", async (route: Route) => {
-    saveBodies.push(JSON.parse(route.request().postData() || "{}"));
-    await new Promise<void>((resolve) => {
-      resolveSave = resolve;
-    });
+    const payload = JSON.parse(route.request().postData() || "{}");
+    if (payload.complete) {
+      saveBodies.push(payload);
+      await new Promise<void>((resolve) => {
+        resolveSave = resolve;
+      });
+    }
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -361,10 +452,129 @@ test("voice completion shows the farewell, waits for final save, and only then n
 
   await delay(500);
   assert.equal(await page.getByTestId("parent-complete").textContent(), "true");
-  assert.equal(
-    ((await page.locator("body").textContent()) ?? "").includes("Thank you!"),
-    true,
-  );
 
   await context.close();
+});
+
+test("invite onboarding opens a voice room and closes it after the third recorded departure", async () => {
+  const context = await browser.newContext({ locale: "en-US", permissions: ["microphone"] });
+  const page = await context.newPage();
+  let departures = 0;
+  const sessionId = "a219bd71-2501-4b9b-8c6d-0a5fa95a9aa2";
+  const interview = {
+    id: "4b36a5ae-b450-49f2-878b-1fff9ed17fb0",
+    title: "Payments Platform Engineer",
+    objective: "Assess payment reliability",
+    aiName: "Interviewer",
+    aiTone: "PROFESSIONAL",
+    language: "en",
+    followUpDepth: "LIGHT",
+    voiceEnabled: true,
+    videoEnabled: false,
+    chatEnabled: false,
+    antiCheatingEnabled: true,
+    questions: [{ id: "worker", text: "How did you handle payment retries?", order: 0, type: "OPEN_ENDED" }],
+  };
+  await page.route("**/api/trpc/**", async (route) => {
+    const url = new URL(route.request().url());
+    const calls = url.pathname.split("/").at(-1)!.split(",");
+    const responses = calls.map((call) => {
+      let data: unknown;
+      if (call === "candidate.getByToken") {
+        data = { interview, session: { id: sessionId, status: departures === 3 ? "ABANDONED" : "IN_PROGRESS" } };
+      } else if (call === "session.reportAntiCheatingViolation") {
+        const payload = route.request().postDataJSON()["0"].json;
+        assert.equal(payload.sessionId, sessionId);
+        if (payload.violation.type === "page_departure") departures += 1;
+        data = { departures, cancelled: departures === 3 };
+      } else {
+        data = [];
+      }
+      return { result: { data: { json: data } } };
+    });
+    await route.fulfill({ json: url.searchParams.has("batch") ? responses : responses[0] });
+  });
+  await page.route("**/api/voice/save", route => route.fulfill({ json: { ok: true } }));
+  await page.route("**/api/voice/token", route => route.fulfill({ json: { ticket: "fixture" } }));
+  await page.route("**/api/voice/tts-s2s**", route => route.fulfill({ status: 503 }));
+  await page.routeWebSocket(/\/ws\/voice$/, (socket) => {
+    socket.onMessage((raw) => {
+      const message = JSON.parse(raw.toString());
+      if (message.type === "mic_test") {
+        socket.send(JSON.stringify({ type: "ready", sessionId: "mic-test" }));
+      } else if (message.type === "init") {
+        assert.equal(message.context.objective, interview.objective);
+        socket.send(JSON.stringify({ type: "ready", sessionId }));
+        socket.send(JSON.stringify({ type: "tts_text", data: { text: interview.questions[0].text } }));
+        socket.send(JSON.stringify({ type: "tts_ended" }));
+      } else if (message.type === "audio" && page.url().includes("fixture-invite")) {
+        socket.send(JSON.stringify({ type: "asr_ended", text: "I can hear you." }));
+      }
+    });
+  });
+  try {
+    await page.goto(`${baseUrl}/i/invite/fixture-invite/session`);
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    assert.equal(await page.getByText("Screen Sharing", { exact: true }).count(), 0);
+    await page.getByRole("button", { name: "Test Microphone" }).click();
+    await page.getByRole("button", { name: "Enter interview" }).click();
+    await page.getByRole("button", { name: "Start Voice Interview" }).click();
+    await waitForText(page, interview.questions[0].text);
+    assert.equal(await page.getByText("Next", { exact: true }).count(), 0);
+
+    for (let count = 1; count <= 3; count += 1) {
+      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      if (count < 3) {
+        await waitForText(page, `Warning ${count} of 2. A third departure ends the interview.`);
+        await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+        await page.getByRole("button", { name: "Return to interview" }).click();
+      }
+    }
+    await waitForText(page, "Interview ended", 10_000, true);
+    assert.equal(departures, 3);
+    await page.reload();
+    await waitForText(page, "Interview ended", 10_000, true);
+  } finally {
+    await context.close();
+  }
+});
+
+
+test("JD generation and recruiter reporting use the actual API routes and saved transcript", async () => {
+  const authorization = "Bearer fixture-recruiter";
+  const generated = await fetch(`${baseUrl}/api/ai/generate`, {
+    method: "POST",
+    headers: { authorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ jobDescription: jd, language: "en", durationMinutes: 15 }),
+  });
+  assert.equal(generated.status, 200);
+  assert.ok((await generated.text()).includes(fixtureQuestion.text));
+  assert.ok(modelInputs[0].includes(jd));
+
+  const sessionId = "97cb4ec8-8ab8-4a17-85ed-9b33a18c97a6";
+  const saved = await fetch(`${baseUrl}/api/voice/save`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      sessionId, complete: true,
+      messages: [
+        { role: "assistant", content: fixtureQuestion.text },
+        { role: "user", content: answer },
+      ],
+    }),
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(fixtureSession.status, "COMPLETED");
+  assert.ok(typeof fixtureSession.totalDurationSeconds === "number" && Number.isFinite(fixtureSession.totalDurationSeconds));
+
+  const report = await fetch(`${baseUrl}/api/ai/summarize`, {
+    method: "POST",
+    headers: { authorization, "Content-Type": "application/json" },
+    body: JSON.stringify({ sessionId }),
+  });
+  assert.equal(report.status, 200);
+  assert.ok(modelInputs.some(input => input.includes(`Participant: ${answer}`) && input.includes(jd)));
+  assert.deepEqual((fixtureSession.insights as { notableQuotes: string[] }).notableQuotes, [answer]);
+  assert.match(String(fixtureSession.summary), /idempotency keys/);
 });

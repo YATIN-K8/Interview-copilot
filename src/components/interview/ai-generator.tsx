@@ -1,6 +1,8 @@
 "use client";
 
-import { QUESTION_TYPE_STYLES, QuestionCard } from "@/components/interview/question-card";
+import { nextStepForCreatedInterview } from "@/lib/prepare-human-room";
+import dynamic from "next/dynamic";
+import { QUESTION_TYPE_STYLES } from "./question-type-styles";
 import { useOrg } from "@/components/org-provider";
 import { AiButton } from "@/components/ui/ai-button";
 import {
@@ -86,6 +88,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+const QuestionCard = dynamic(() => import("./question-card").then(module => module.QuestionCard));
 
 type PromptSegment = string | { text: string; highlight: true };
 
@@ -261,13 +265,13 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
   const [hlRanges, setHlRanges] = useState<HLRange[]>([]);
   const prevDescRef = useRef("");
   const [duration, setDuration] = useState("20");
-  const [chatEnabled, setChatEnabled] = useState(true);
+  const [chatEnabled, setChatEnabled] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [videoEnabled, setVideoEnabled] = useState(true);
+  const [videoEnabled, setVideoEnabled] = useState(false);
   const [aiTone, setAiTone] = useState<"CASUAL" | "PROFESSIONAL" | "FORMAL" | "FRIENDLY">("FRIENDLY");
   const [followUpDepth, setFollowUpDepth] = useState<"LIGHT" | "MODERATE" | "DEEP">("MODERATE");
   const [language, setLanguage] = useState("en");
-  const [antiCheatingEnabled, setAntiCheatingEnabled] = useState(false);
+  const [antiCheatingEnabled, setAntiCheatingEnabled] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [streamPhase, setStreamPhase] = useState<"idle" | "thinking" | "writing">("idle");
   const [thinkingText, setThinkingText] = useState("");
@@ -424,7 +428,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
   }, [extractText]);
 
   const handleGenerate = async () => {
-    if (!description.trim()) return;
+    if (!description.trim() && !jdText) return;
 
     setGenerating(true);
     setStreamPhase("idle");
@@ -570,7 +574,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
       );
 
       toast({ title: "Interview created!" });
-      router.push(`/interviews/${interview.id}/edit/sessions`);
+      router.replace(nextStepForCreatedInterview(interview.id));
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong";
       toast({ title: "Error saving interview", description: message, variant: "destructive" });
@@ -682,7 +686,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2" data-tour="interview-prompt">
-            <Label htmlFor="ai-description">What kind of interview do you need?</Label>
+            <Label htmlFor="ai-description">Job description or interview brief</Label>
             {(() => {
               const segments = hlRanges.length ? segmentsFromRanges(description, hlRanges) : null;
               const hasHL = segments?.some((s) => typeof s !== "string") ?? false;
@@ -744,7 +748,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                     <div className="relative">
                       <Textarea
                         id="ai-description"
-                        placeholder="e.g. I want to assess senior React developers for our fintech startup, focusing on system design and problem-solving skills..."
+                        placeholder="Paste the job description or describe the role and skills to assess."
                         value={description}
                         onChange={(e) => {
                           const next = e.target.value;
@@ -1061,7 +1065,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
             className="w-full"
             data-tour="generate-interview"
             loading={generating}
-            disabled={!description.trim()}
+            disabled={!description.trim() && !jdText}
             onClick={handleGenerate}
           >
             {!generating && <Sparkles className="mr-2 h-4 w-4" />}

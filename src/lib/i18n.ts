@@ -20,7 +20,7 @@ export function getLanguageKey(language?: string): LangKey {
 // ── Onboarding (client-side) ────────────────────────────────────────
 
 export const MIC_TEST_MESSAGES: Record<LangKey, string> = {
-  en: "Hello! If you can hear my voice clearly, please say yes or confirm.",
+  en: "Hi there. If you can hear my voice clearly, please say yes or confirm.",
   zh: "你好！如果你能清楚地听到我的声音，请说「是」或「确认」。",
 };
 

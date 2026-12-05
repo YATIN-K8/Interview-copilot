@@ -155,7 +155,7 @@ export const interviewRouter = router({
       let query = ctx.supabase
         .from("interviews")
         .select(
-          "*, questions(id), sessions(id), project:projects!inner(id, organizationId)",
+          "*, questions(count), sessions(count), project:projects!inner(id, organizationId)",
         )
         .order("updatedAt", { ascending: false })
         .limit(limit + 1);
@@ -228,11 +228,18 @@ export const interviewRouter = router({
       const { data: raw } = await query;
       const rows = raw ?? [];
 
+      const humanIds = rows.filter(row => row.interviewType === "HUMAN INTERVIEW").map(row => row.id);
+      const rooms = humanIds.length ? await ctx.supabase.from("interviewer_interviews")
+        .select("source_interview_id,candidate_id").eq("meet_host_user_id", ctx.user.id)
+        .in("source_interview_id", humanIds) : { data: [], error: null };
+      if (rooms.error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const candidates = new Map(rooms.data?.map(room => [room.source_interview_id, room.candidate_id]));
       const interviews = rows.slice(0, limit).map((i) => ({
         ...i,
+        listingHref: candidates.has(i.id) ? `/human-interview/interview/${candidates.get(i.id)}` : `/interviews/${i.id}/edit`,
         _count: {
-          questions: (i.questions as { id: string }[])?.length ?? 0,
-          sessions: (i.sessions as { id: string }[])?.length ?? 0,
+          questions: i.questions?.[0]?.count ?? 0,
+          sessions: i.sessions?.[0]?.count ?? 0,
         },
         questions: undefined,
         sessions: undefined,
@@ -316,7 +323,7 @@ export const interviewRouter = router({
         chatEnabled: z.boolean().default(true),
         voiceEnabled: z.boolean().default(false),
         videoEnabled: z.boolean().default(false),
-        aiName: z.string().default("Aural"),
+        aiName: z.string().default("Interview Copilot"),
         aiTone: z
           .enum(["CASUAL", "PROFESSIONAL", "FORMAL", "FRIENDLY"])
           .default("PROFESSIONAL"),
@@ -548,6 +555,7 @@ export const interviewRouter = router({
         assessmentCriteria: z
           .array(z.object({ name: z.string(), description: z.string() }))
           .optional(),
+        interviewType: z.enum(["AI INTERVIEW", "HUMAN INTERVIEW"]).optional(),
         chatEnabled: z.boolean().optional(),
         voiceEnabled: z.boolean().optional(),
         videoEnabled: z.boolean().optional(),

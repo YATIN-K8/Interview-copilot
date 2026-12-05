@@ -1,3 +1,4 @@
+import { generationAllowance } from "@/lib/usage-admission";
 import { getAuthUser } from "@/lib/auth";
 import { getProvider, GENERATOR_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
@@ -5,12 +6,17 @@ import { createLogger } from "@/lib/logger";
 const log = createLogger("api/ai/generate");
 import { buildGeneratorPrompt } from "@/lib/ai/prompts/generator";
 function parseJsonSafe(raw: string): unknown {
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  const cleaned = raw
+    .replace(/<think>[\s\S]*?<\/think>/gi, "")
+    .replace(/```(?:json)?/gi, "")
+    .replace(/```/g, "")
+    .trim();
+  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
   if (!jsonMatch) throw new Error("Failed to parse AI response as JSON");
   try {
     return JSON.parse(jsonMatch[0]);
   } catch {
-    let repaired = jsonMatch[0].replace(/,\s*$/, "");
+    let repaired = jsonMatch[0].replace(/,\s*([}\]])/g, "$1").replace(/,\s*$/, "");
     const opens = (repaired.match(/\[/g) || []).length - (repaired.match(/\]/g) || []).length;
     const braces = (repaired.match(/\{/g) || []).length - (repaired.match(/\}/g) || []).length;
     for (let i = 0; i < opens; i++) repaired += "]";
@@ -26,12 +32,17 @@ export async function POST(req: Request) {
   }
 
   const { description, durationMinutes, language, jobDescription, resumeText } = await req.json();
-  if (!description) {
-    return new Response(JSON.stringify({ error: "Description is required" }), { status: 400 });
+  const brief = typeof description === "string" ? description.trim() : "";
+  const jd = typeof jobDescription === "string" ? jobDescription.trim() : "";
+  if (!brief && !jd) {
+    return Response.json({ error: "Enter a job description or interview brief." }, { status: 400 });
   }
 
+  if ([brief, jd, resumeText].some(value => typeof value === "string" && value.length > 80000)) return Response.json({ error: "Interview materials are too long." }, { status: 413 });
+  const limited = await generationAllowance(user);
+  if (limited) return limited;
   const provider = getProvider(GENERATOR_MODEL);
-  const messages = buildGeneratorPrompt(description, durationMinutes, language, jobDescription, resumeText);
+  const messages = buildGeneratorPrompt(brief || "Create a spoken interview based on the supplied job description.", durationMinutes, language, jd, resumeText);
 
   const encoder = new TextEncoder();
   const sse = (obj: Record<string, unknown>) =>
@@ -108,7 +119,13 @@ export async function POST(req: Request) {
         for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
           try {
             const fullContent = await collectLlmContent(attempt === 0);
-            generated = parseJsonSafe(fullContent) as { questions?: unknown[] };
+            const plan = parseJsonSafe(fullContent) as { title?: string; questions?: { text?: string }[] };
+            if (typeof plan.title !== "string" || !plan.title.trim() ||
+              !Array.isArray(plan.questions) || !plan.questions.length ||
+              plan.questions.some(question => typeof question?.text !== "string" || !question.text.trim())) {
+              throw new Error("The generated interview plan is incomplete");
+            }
+            generated = plan;
             break;
           } catch (error) {
             lastError = error;

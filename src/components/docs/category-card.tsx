@@ -40,18 +40,18 @@ export function CategoryCard({
   return (
     <Link
       href={`/docs/${category.slug}`}
-      className="group flex flex-col bg-white border border-mk-border rounded-lg p-6 hover:border-mk-terracotta/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 h-full"
+      className="group flex flex-col bg-card border border-border rounded-lg p-6 hover:border-mk-terracotta/50 hover:shadow-lg transition-all duration-300 hover:-translate-y-1 h-full"
     >
       <div className="w-11 h-11 bg-mk-terracotta/10 rounded-lg flex items-center justify-center mb-4 group-hover:bg-mk-terracotta/20 transition-colors duration-300">
         <Icon size={20} className="text-mk-terracotta" />
       </div>
-      <h3 className="font-heading text-base font-bold text-mk-text mb-1.5">
+      <h3 className="font-heading text-base font-bold text-foreground mb-1.5">
         {category.title}
       </h3>
-      <p className="text-sm text-mk-text-secondary leading-relaxed mb-3 flex-1">
+      <p className="text-sm text-muted-foreground leading-relaxed mb-3 flex-1">
         {category.description}
       </p>
-      <span className="text-xs text-mk-text-muted">
+      <span className="text-xs text-muted-foreground">
         {articleCount} {articleCount === 1 ? "article" : "articles"}
       </span>
     </Link>

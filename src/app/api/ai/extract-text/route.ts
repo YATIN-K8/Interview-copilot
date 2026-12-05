@@ -1,12 +1,14 @@
 import { getAuthUser } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import * as cheerio from "cheerio";
+import mammoth from "mammoth";
 
 const log = createLogger("api/ai/extract-text");
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require("pdf-parse") as (
-  buffer: Buffer,
+  buffer: Uint8Array,
+  options: { version: string },
 ) => Promise<{ text: string }>;
 
 const MAX_TEXT_LENGTH = 15_000;
@@ -53,13 +55,27 @@ export async function POST(req: Request) {
     let extractedText: string;
 
     if (file) {
-      const buffer = Buffer.from(await file.arrayBuffer());
-      const pdfData = await pdfParse(buffer);
-      extractedText = pdfData.text?.trim() ?? "";
+      const filename = file.name.toLowerCase();
+      const buffer = new Uint8Array(await file.arrayBuffer());
+
+      if (filename.endsWith(".txt") || filename.endsWith(".md")) {
+        extractedText = Buffer.from(buffer).toString("utf-8").trim();
+      } else if (filename.endsWith(".docx")) {
+        const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) });
+        extractedText = result.value?.trim() ?? "";
+      } else if (filename.endsWith(".pdf")) {
+        const pdfData = await pdfParse(buffer, { version: "v2.0.550" });
+        extractedText = pdfData.text?.trim() ?? "";
+      } else {
+        return Response.json(
+          { error: "Unsupported file format. Please upload PDF, DOCX, TXT, or MD." },
+          { status: 400 },
+        );
+      }
 
       if (!extractedText) {
         return Response.json(
-          { error: "Could not extract text from the PDF" },
+          { error: "Could not extract text from the uploaded file" },
           { status: 400 },
         );
       }
@@ -92,7 +108,7 @@ export async function POST(req: Request) {
 
       if (contentType.includes("application/pdf")) {
         const buffer = Buffer.from(await res.arrayBuffer());
-        const pdfData = await pdfParse(buffer);
+        const pdfData = await pdfParse(new Uint8Array(buffer), { version: "v2.0.550" });
         extractedText = pdfData.text?.trim() ?? "";
       } else {
         const html = await res.text();
