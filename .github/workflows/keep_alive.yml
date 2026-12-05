@@ -2,7 +2,7 @@ name: Keep Render Voice Relay Warm
 
 on:
   schedule:
-    # Ping every 10 minutes to prevent Render free-tier 15-minute sleep
+    # Ping every 10 minutes to reduce Render free-tier cold starts
     - cron: "*/10 * * * *"
   workflow_dispatch:
 
@@ -14,10 +14,10 @@ jobs:
       - name: Ping Render Voice Relay Health Endpoint
         run: |
           echo "Pinging Render Voice Relay..."
-          response=$(curl -s -o /dev/null -w "%{http_code}" --max-time 30 "${{ vars.RENDER_VOICE_RELAY_HEALTH_URL }}")
+          response=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 15 --max-time 90 --retry 1 --retry-delay 5 "${{ vars.RENDER_VOICE_RELAY_HEALTH_URL }}" || echo "000")
           echo "HTTP Status Code: $response"
-          if [ "$response" -eq 200 ]; then
+          if [ "$response" = "200" ]; then
             echo "Render Voice Relay is warm and healthy!"
           else
-            echo "Waking up Render Voice Relay (Response: $response)"
+            echo "Render Voice Relay woke/responded with HTTP $response"
           fi
