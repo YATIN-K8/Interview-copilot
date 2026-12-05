@@ -28,6 +28,11 @@ const maxAudioBytes = sampleRate * 2 * 90;
 if (!relaySecret) throw new Error("Set VOICE_RELAY_SECRET before starting the Groq voice relay.");
 if (!apiKey) throw new Error("Set GROQ_API_KEY before starting the Groq voice relay.");
 
+const optionItemSchema = z.union([
+  z.string(),
+  z.object({ label: z.string().optional(), value: z.string().optional() }),
+]);
+
 const contextSchema = z.object({
   title: z.string().max(500),
   objective: z.string().nullish(),
@@ -39,7 +44,10 @@ const contextSchema = z.object({
   questions: z.array(z.object({
     text: z.string().min(1).max(8000),
     description: z.string().nullish(),
-    options: z.object({ options: z.array(z.string()).optional() }).nullish(),
+    options: z.union([
+      z.object({ options: z.array(optionItemSchema).optional() }),
+      z.array(optionItemSchema),
+    ]).nullish(),
     order: z.number(),
   })).min(1).max(100),
 });
@@ -98,7 +106,11 @@ async function transcribe(pcm: Buffer, language: string, signal: AbortSignal) {
 }
 
 function questionText(question: InterviewContext["questions"][number]) {
-  return [question.text, ...(question.options?.options ?? [])].join(" ");
+  const raw = Array.isArray(question.options) ? question.options : question.options?.options ?? [];
+  const labels = raw
+    .map((item) => (typeof item === "string" ? item : item.label || item.value || ""))
+    .filter(Boolean);
+  return [question.text, ...labels].join(" ");
 }
 
 async function decide(

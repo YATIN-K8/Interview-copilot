@@ -100,7 +100,7 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
     aiName: "Interviewer", aiTone: "PROFESSIONAL", language: "en", followUpDepth: "LIGHT",
     questions: [
       { text: "Tell me how you handled a failing payment worker.", order: 0 },
-      { text: "Which signals would you monitor?", order: 1 },
+      { text: "Which signals would you monitor?", options: [{ label: "Latency", value: "latency" }], order: 1 },
     ],
   };
   ws.send(JSON.stringify({
@@ -125,7 +125,7 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
   assert.equal(events.some(event => event.type === "question_change"), false);
 
   ws.send(JSON.stringify({ type: "text_input", content: "To avoid charging customers twice." }));
-  await until(() => events.some(event => event.data?.text === "Which signals would you monitor?"));
+  await until(() => events.some(event => event.data?.text === "Which signals would you monitor? Latency"));
   assert.equal(events.find(event => event.type === "question_change")?.questionIndex, 1);
   assert.equal(events.some(event => event.data?.text?.includes("exceeds") === true), false);
   assert.ok(requests[1].messages[0].content.includes("Probing allowed: false"));
