@@ -9,18 +9,18 @@
     --foreground: 240 5% 10%;
     --card: 0 0% 100%;
     --card-foreground: 240 5% 10%;
-    --primary: 244 87% 79%;
-    --primary-foreground: 240 5% 10%;
+    --primary: 223 100% 33%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 240 5% 96%;
     --secondary-foreground: 240 5% 10%;
     --muted: 240 5% 96%;
     --muted-foreground: 215 16% 47%;
-    --accent: 244 30% 96%;
-    --accent-foreground: 244 87% 50%;
+    --accent: 223 30% 96%;
+    --accent-foreground: 223 87% 50%;
     --destructive: 0 84% 60%;
     --border: 240 5% 90%;
     --input: 240 5% 90%;
-    --ring: 244 87% 79%;
+    --ring: 223 87% 79%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 5% 10%;
     --destructive-foreground: 0 0% 100%;
@@ -33,18 +33,18 @@
     --foreground: 210 40% 90%;
     --card: 240 5% 6%;
     --card-foreground: 210 40% 90%;
-    --primary: 244 87% 79%;
-    --primary-foreground: 240 5% 4%;
+    --primary: 223 88% 67%;
+    --primary-foreground: 0 0% 4%;
     --secondary: 240 5% 10%;
     --secondary-foreground: 210 40% 90%;
     --muted: 240 5% 12%;
     --muted-foreground: 215 16% 47%;
-    --accent: 244 87% 79%;
+    --accent: 223 87% 79%;
     --accent-foreground: 240 5% 4%;
     --destructive: 0 84% 60%;
     --border: 240 5% 15%;
     --input: 240 5% 15%;
-    --ring: 244 87% 79%;
+    --ring: 223 87% 79%;
     --popover: 240 5% 6%;
     --popover-foreground: 210 40% 90%;
     --destructive-foreground: 0 0% 100%;
@@ -213,7 +213,7 @@ html:not(.dark) .ai-voice-interview {
   translate: -50% -50%;
   background: conic-gradient(
     from 0deg,
-    #09090b, #A09AF7, #09090b, #A09AF7, #09090b
+    #09090b, #9ab4f7, #09090b, #9ab4f7, #09090b
   );
   border-radius: 50%;
   animation: ai-spin 2s linear infinite;

@@ -35,7 +35,7 @@ const AiButton = React.forwardRef<HTMLButtonElement, AiButtonProps>(
         )}
         style={
           showBorder
-            ? { backgroundImage: "linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #8b5cf6)" }
+            ? { backgroundImage: "linear-gradient(90deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #5c88f6)" }
             : undefined
         }
       >

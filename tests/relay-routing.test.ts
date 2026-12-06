@@ -133,20 +133,20 @@ test("Production browser defaults use same-origin relay paths instead of raw rel
   const targets = buildRelayTargets({
     language: "en",
     browserProtocol: "https:",
-    browserHost: "aural-ai.com",
+    browserHost: "antifirm.example",
   });
 
-  assert.equal(targets[0].url, "wss://aural-ai.com/ws/voice");
-  assert.equal(targets[1].url, "wss://aural-ai.com/ws/openai-voice");
+  assert.equal(targets[0].url, "wss://antifirm.example/ws/voice");
+  assert.equal(targets[1].url, "wss://antifirm.example/ws/openai-voice");
 });
 
 test("Same-origin voice relay URL derives a same-origin OpenAI relay path", () => {
   const urls = resolveRelayUrls({
-    voiceRelayUrl: "wss://aural-ai.com/ws/voice",
+    voiceRelayUrl: "wss://antifirm.example/ws/voice",
   });
 
-  assert.equal(urls.voiceRelayUrl, "wss://aural-ai.com/ws/voice");
-  assert.equal(urls.openAiRelayUrl, "wss://aural-ai.com/ws/openai-voice");
+  assert.equal(urls.voiceRelayUrl, "wss://antifirm.example/ws/voice");
+  assert.equal(urls.openAiRelayUrl, "wss://antifirm.example/ws/openai-voice");
 });
 
 test("RelayConnector falls back to the secondary relay when the primary never becomes ready", async () => {
@@ -382,4 +382,69 @@ test("RelayConnector reports permanent failure after all relay targets fail", as
 
   await assert.rejects(connectPromise);
   assert.ok(permanentFailure);
+});
+
+
+test("initialization timeout falls back and ignores a late result", async () => {
+  const sockets: FakeSocket[] = [];
+  let releasePrimary!: (message: unknown) => void;
+  let attempts = 0;
+  const primary = new Promise(resolve => { releasePrimary = resolve; });
+  const connector = new RelayConnector({
+    targets: [
+      { kind: "voice", url: "ws://primary" },
+      { kind: "openai", url: "ws://fallback" },
+    ],
+    readyTimeoutMs: 100,
+    buildInitMessage: () => ++attempts === 1 ? primary : { type: "init" },
+    createSocket: url => {
+      const socket = new FakeSocket(url);
+      sockets.push(socket);
+      return socket;
+    },
+    onJsonMessage: () => {},
+  });
+  const connection = connector.connect();
+  await waitFor(() => sockets.length === 1);
+  sockets[0].emitOpen();
+  sockets[0].emitJson({ type: "ready" });
+  assert.equal((await connection).kind, "openai");
+  releasePrimary({ type: "init" });
+  await flush();
+  assert.equal(sockets.length, 1);
+  connector.close();
+});
+
+test("closing a pending initializer leaves the replacement connection intact", async () => {
+  const sockets: FakeSocket[] = [];
+  let releaseFirst!: (message: unknown) => void;
+  let attempts = 0;
+  let failures = 0;
+  const first = new Promise(resolve => { releaseFirst = resolve; });
+  const connector = new RelayConnector({
+    targets: [
+      { kind: "voice", url: "ws://primary" },
+      { kind: "openai", url: "ws://fallback" },
+    ],
+    buildInitMessage: () => ++attempts === 1 ? first : { type: "init" },
+    createSocket: url => {
+      const socket = new FakeSocket(url);
+      sockets.push(socket);
+      return socket;
+    },
+    onJsonMessage: () => {},
+    onPermanentFailure: () => { failures++; },
+  });
+  const canceled = assert.rejects(connector.connect(), /canceled/);
+  connector.close();
+  const replacement = connector.connect();
+  releaseFirst({ type: "init" });
+  await canceled;
+  sockets[0].emitOpen();
+  sockets[0].emitJson({ type: "ready" });
+  assert.equal((await replacement).kind, "voice");
+  assert.equal(attempts, 2);
+  assert.equal(sockets.length, 1);
+  assert.equal(failures, 0);
+  connector.close();
 });

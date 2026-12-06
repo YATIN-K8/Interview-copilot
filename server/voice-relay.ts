@@ -1,3 +1,4 @@
+import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 /**
  * WebSocket relay server using separate ASR 2.0 + TTS 2.0 services.
  *
@@ -22,6 +23,7 @@ import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { randomUUID } from "crypto";
 import { config } from "dotenv";
 import { WebSocket, WebSocketServer } from "ws";
+import { verifyVoiceRelayTicket } from "../src/lib/voice/server-relay-ticket";
 import { bt } from "../src/lib/i18n";
 import { createLogger } from "../src/lib/logger";
 import { callRelayLLM, logRelayLlmStartup } from "./relay-llm";
@@ -72,6 +74,8 @@ process.on("unhandledRejection", (reason) => {
 // ── Configuration ───────────────────────────────────────────────────
 
 const RELAY_PORT = Number(process.env.VOICE_RELAY_PORT) || 8766;
+const relaySecret = process.env.VOICE_RELAY_SECRET;
+if (!relaySecret) throw new Error("Set VOICE_RELAY_SECRET before starting the voice relay.");
 
 // ASR config — X-Api-Key auth (new console) for ASR 2.0
 const ASR_APP_ID = process.env.DOUBAO_APP_ID || process.env.DOUBAO_APP_KEY || "";
@@ -358,7 +362,7 @@ async function callWhiteboardVisionApi(
   return { text, finishReason: choice?.finish_reason };
 }
 
-async function describeWhiteboard(imageDataUrl: string, isZh: boolean): Promise<string> {
+async function describeWhiteboard(imageDataUrl: string, isZh: boolean, chargeTurn: ChargeVoiceTurn): Promise<string> {
   if (!VISION_LLM_API_KEY || !imageDataUrl) return "";
 
   const userPrompt = isZh
@@ -367,6 +371,7 @@ async function describeWhiteboard(imageDataUrl: string, isZh: boolean): Promise<
 
   const startMs = Date.now();
   try {
+    await chargeTurn();
     let { text, finishReason } = await callWhiteboardVisionApi(
       imageDataUrl,
       userPrompt,
@@ -381,6 +386,7 @@ async function describeWhiteboard(imageDataUrl: string, isZh: boolean): Promise<
       log.warn(
         `Vision LLM (${VISION_LLM_MODEL}) returned empty${finishReason ? ` (finish=${finishReason})` : ""} — retrying with ${VISION_LLM_RETRY_MODEL}`,
       );
+      await chargeTurn();
       ({ text, finishReason } = await callWhiteboardVisionApi(
         imageDataUrl,
         userPrompt,
@@ -700,7 +706,8 @@ function buildFarewellSayHello(isZh: boolean): string {
 async function summarizeQuestion(
   questionText: string,
   transcript: TranscriptEntry[],
-  isZh: boolean
+  isZh: boolean,
+  chargeTurn: ChargeVoiceTurn,
 ): Promise<string> {
   if (transcript.length === 0) return "";
 
@@ -709,6 +716,7 @@ async function summarizeQuestion(
     .join("\n");
 
   try {
+    await chargeTurn();
     const result = await callRelayLLM(bt(isZh, PROMPTS.summarize(questionText, t)));
     log.info(`Q summary: "${result.slice(0, 100)}..."`);
     return result;
@@ -720,7 +728,7 @@ async function summarizeQuestion(
 
 // ── Relay server ────────────────────────────────────────────────────
 
-const wss = new WebSocketServer({ port: RELAY_PORT });
+const wss = new WebSocketServer({ port: RELAY_PORT, maxPayload: 512 * 1024 });
 log.info(`ASR: resource=${ASR_RESOURCE_ID}, auth=${ASR_API_KEY ? `X-Api-Key(${ASR_API_KEY.slice(0, 8)}...)` : "AppKey+AccessKey"}`);
 log.info(`ASR VAD: end_window_size=${ASR_END_WINDOW_MS}ms, force_to_speech=${ASR_FORCE_SPEECH_MS}ms`);
 log.info(`ASR final coalescing: normal=${ASR_FINAL_COALESCE_MS}ms, long=${ASR_LONG_FINAL_COALESCE_MS}ms, quiet=${ASR_PENDING_FINAL_QUIET_MS}ms, active_speech_hold=${ASR_ACTIVE_SPEECH_HOLD_MS}ms, max_active_hold=${ASR_MAX_ACTIVE_SPEECH_HOLD_MS}ms, session_max_speech=${ASR_SESSION_MAX_CONTINUOUS_SPEECH_MS}ms, stuck_rotate=${ASR_STUCK_TEXT_ROTATE_MS}ms`);
@@ -742,17 +750,29 @@ wss.on("connection", (browserWs) => {
     browserWs.close();
   }, 10000);
 
-  const handler = (data: Buffer) => {
+  const handler = async (data: Buffer) => {
     try {
       const msg = JSON.parse(data.toString());
       if (msg.type === "mic_test") {
+        const ticket = verifyVoiceRelayTicket(msg.relayTicket, "mic_test", relaySecret);
+        if (!ticket) {
+          browserWs.close(1008, "Interview authorization required");
+          return;
+        }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
         handleMicTestConnection(browserWs);
-      } else if (msg.type === "init" && msg.context) {
+      } else if (msg.type === "init") {
+        const ticket = verifyVoiceRelayTicket(msg.relayTicket, "interview", relaySecret);
+        const context = ticket?.context;
+        if (!context || typeof context !== "object" || !Array.isArray((context as InterviewContext).questions)) {
+          browserWs.close(1008, "Interview authorization required");
+          return;
+        }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
-        handleBrowserConnection(browserWs, msg.context as InterviewContext);
+        const chargeTurn = await admitVoiceRelay(browserWs, ticket!);
+        if (chargeTurn) handleBrowserConnection(browserWs, context as InterviewContext, chargeTurn);
       }
     } catch {
       // Not JSON, ignore
@@ -965,7 +985,7 @@ async function handleMicTestConnection(browserWs: WebSocket) {
 
 // ── Interview handler ───────────────────────────────────────────────
 
-async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewContext) {
+async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewContext, chargeTurn: ChargeVoiceTurn) {
   // ── ASR state ──────────────────────────────────────────────────
   let asrWs: WebSocket | null = null;
   let asrAlive = false;
@@ -1628,7 +1648,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
     const currentQ = sortedQuestions[currentQuestionIndex];
     const transcriptSnapshot = [...questionTranscript];
     if (transcriptSnapshot.length > 0) {
-      summarizeQuestion(currentQ.text, transcriptSnapshot, isZh)
+      summarizeQuestion(currentQ.text, transcriptSnapshot, isZh, chargeTurn)
         .then((summary) => questionSummaries.push(summary))
         .catch(log.error);
     }
@@ -1670,7 +1690,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
 
       if (whiteboardDirty && latestWhiteboardImage) {
         log.info(`Whiteboard vision: calling vision LLM (inline wait ${WHITEBOARD_VISION_INLINE_TIMEOUT_MS}ms)`);
-        const visionPromise = describeWhiteboard(latestWhiteboardImage, isZh);
+        const visionPromise = describeWhiteboard(latestWhiteboardImage, isZh, chargeTurn);
         const result = await Promise.race([
           visionPromise.then((desc) => ({ desc, timedOut: false })),
           new Promise<{ desc: string; timedOut: boolean }>((resolve) =>
@@ -1835,6 +1855,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
 
     const maxTokens = getMaxTokensForQuestion(currentQ.type);
     const startMs = Date.now();
+    await chargeTurn();
     let response = await callRelayLLM(prompt, maxTokens);
 
     response = response.replace(/^(追问型|结束型|FOLLOW[- ]?UP|WRAP[- ]?UP)\s*[:：]\s*/i, "").trim();
@@ -2008,7 +2029,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
 
       if (currentQuestionIndex < sortedQuestions.length) {
         const summary = transcriptSnapshot.length > 0
-          ? await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh)
+          ? await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh, chargeTurn)
           : "";
         questionSummaries.push(summary);
 
@@ -2029,7 +2050,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
         await speakAndHandle(transition, { trackInTranscript: false });
       } else {
         if (transcriptSnapshot.length > 0) {
-          const lastSummary = await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh);
+          const lastSummary = await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh, chargeTurn);
           questionSummaries.push(lastSummary);
         }
 
@@ -2095,7 +2116,7 @@ async function handleBrowserConnection(browserWs: WebSocket, ctx: InterviewConte
 
       const currentQ = sortedQuestions[currentQuestionIndex];
       if (transcriptSnapshot.length > 0) {
-        const summary = await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh);
+        const summary = await summarizeQuestion(currentQ.text, transcriptSnapshot, isZh, chargeTurn);
         questionSummaries.push(summary);
       }
 

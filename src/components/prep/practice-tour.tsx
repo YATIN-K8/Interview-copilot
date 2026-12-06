@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { readStoredValue } from "@/lib/migrated-storage";
 import {
     BookOpenCheck,
     CheckCircle2,
@@ -106,12 +107,12 @@ export const PRACTICE_TOUR_STEPS: PracticeTourStep[] = [
   },
 ];
 
-export const PRACTICE_TOUR_STORAGE_KEY = "aural_practice_tour_done";
+export const PRACTICE_TOUR_STORAGE_KEY = "antifirm_practice_tour_done";
 
 export function isPracticeTourCompleted(): boolean {
   if (typeof window === "undefined") return true;
   try {
-    return window.localStorage.getItem(PRACTICE_TOUR_STORAGE_KEY) === "true";
+    return readStoredValue(PRACTICE_TOUR_STORAGE_KEY) === "true";
   } catch {
     return true;
   }
@@ -120,6 +121,7 @@ export function isPracticeTourCompleted(): boolean {
 export function markPracticeTourCompleted(): void {
   if (typeof window === "undefined") return;
   try {
+    readStoredValue(PRACTICE_TOUR_STORAGE_KEY);
     window.localStorage.setItem(PRACTICE_TOUR_STORAGE_KEY, "true");
   } catch {
     // localStorage unavailable

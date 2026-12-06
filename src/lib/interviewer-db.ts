@@ -427,3 +427,19 @@ async function _applyEventSideEffects(event: {
     }
   }
 }
+
+export async function getManualHumanInterview(host: string, launch: string) {
+  const { data, error } = await getServiceClient().from("interviewer_interviews")
+    .select("id").eq("meet_host_user_id", host).eq("manual_launch_id", launch).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function reserveManualHumanInterview(input: {
+  p_host: string; p_launch: string; p_title: string; p_role: string; p_jd: string;
+  p_rubric: Record<string, unknown>; p_candidate: string; p_email: string | null;
+}) {
+  const { data, error } = await getServiceClient().rpc("reserve_manual_human_interview", input);
+  if (error) throw error;
+  return data as { interview: IInterview; projectId: string; roleId: string };
+}

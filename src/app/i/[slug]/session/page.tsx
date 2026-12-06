@@ -1,4 +1,6 @@
 "use client";
+import { readStoredValue, clearStoredValue } from "@/lib/migrated-storage";
+
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -17,7 +19,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-const STORAGE_PREFIX = "aural_session_";
+const STORAGE_PREFIX = "antifirm_session_";
 
 const ChatInterface = dynamic(
   () => import("@/components/session/chat-interface").then((m) => m.ChatInterface),
@@ -55,7 +57,7 @@ export default function SlugSessionPage() {
 
   const sessionId = useMemo(() => {
     if (sidParam) return sidParam;
-    try { return localStorage.getItem(STORAGE_PREFIX + slug); } catch { return null; }
+    try { return readStoredValue(STORAGE_PREFIX + slug); } catch { return null; }
   }, [sidParam, slug]);
 
   const interview = trpc.interview.getBySlug.useQuery({ slug }, { retry: false });
@@ -94,7 +96,7 @@ export default function SlugSessionPage() {
   }
 
   if (session.data.status === "COMPLETED" || completed) {
-    try { localStorage.removeItem(STORAGE_PREFIX + slug); } catch { /* noop */ }
+    try { clearStoredValue(STORAGE_PREFIX + slug); } catch { /* noop */ }
     const isTimeLimit = completionReason === "TIME_LIMIT_EXCEEDED";
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">

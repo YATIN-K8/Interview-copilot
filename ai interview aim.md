@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary & Vision
 
-The objective of this initiative is to transition our interview system from a traditional **static form/quiz-style assessment** into a **fully autonomous, conversational AI recruiter** that meets and exceeds the standard established by **Zara AI (micro1)** and open-source references like **FoloUp** and **Aural OSS**.
+The objective of this initiative is to transition our interview system from a traditional **static form/quiz-style assessment** into a **fully autonomous, conversational AI recruiter** that meets and exceeds the standard established by **Zara AI (micro1)** and open-source references like **FoloUp** and **Antifirm OSS**.
 
 In the Zara AI paradigm:
 1. **The AI Recruiter Drives the Interview**: The candidate does not click through numbered questions or read prompts off the screen. An autonomous voice agent conducts an organic, spoken technical dialogue—probing, following up, clarifying claims, and naturally transitioning between topics.

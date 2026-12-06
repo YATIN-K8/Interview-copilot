@@ -4,14 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Check, Copy, Loader2 } from "lucide-react";
-import { AuralLogo } from "@/components/ui/aural-logo";
+import { AntifirmLogo } from "@/components/ui/antifirm-logo";
 import { Button } from "@/components/ui/button";
 
-const meetOrigin = "http://localhost:3001";
-
-export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, startRoom = false }: {
+export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, startRoom = false }: {
   candidateId: string;
   guestSlug?: string;
+  meetOrigin: string;
   roleTitle?: string;
   startRoom?: boolean;
 }) {
@@ -54,7 +53,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, startRoom = f
         meetOrigin,
       );
     }
-  }, [resolvedTheme]);
+  }, [meetOrigin, resolvedTheme]);
 
   useEffect(syncRoomTheme, [syncRoomTheme]);
 
@@ -84,7 +83,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, startRoom = f
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [meetOrigin]);
 
   async function copyInvite() {
     try {
@@ -99,8 +98,8 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, startRoom = f
     <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <AuralLogo size={32} />
-          <span className="hidden text-sm font-semibold tracking-wide sm:inline">COPILOT</span>
+          <AntifirmLogo size={32} />
+          <span className="hidden text-sm font-semibold tracking-wide sm:inline">ANTIFIRM</span>
         </div>
         <div className="min-w-0 border-l pl-3">
           <h1 className="truncate text-sm font-semibold sm:text-base">{title}</h1>

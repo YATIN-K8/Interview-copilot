@@ -4,8 +4,7 @@ import { signIn } from "next-auth/react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import FlowingWaveBackground from "./flowing-wave-background";
-import { AuralLogo } from "@/components/ui/aural-logo";
+import SmokyBackground from "./smoky-background";
 
 function GoogleIcon() {
   return (
@@ -105,200 +104,203 @@ function LoginFormInner() {
         .fade-in-up { animation: fadeInUp 0.5s ease-out both; }
       `}</style>
 
-      <FlowingWaveBackground />
+      <SmokyBackground />
 
       <div className="relative z-10 flex min-h-dvh w-full items-center justify-center overflow-hidden p-4 font-sans text-white sm:p-6">
-        <div className="relative z-10 w-full max-w-[390px] mx-auto rounded-2xl bg-[#090b10]/80 backdrop-blur-2xl border border-white/10 shadow-[0_0_50px_rgba(139,92,246,0.16)] p-5 sm:p-7 fade-in-up">
-          <div className="text-center mb-5">
-            <AuralLogo size={42} className="mx-auto mb-2.5" />
-            <div className="text-2xl sm:text-3xl tracking-tight text-white mb-1.5 drop-shadow-md flex items-baseline justify-center">
-              <span className="font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent">
-                Interview Copilot
-              </span>
-            </div>
-            <p className="text-xs text-zinc-400 leading-relaxed font-sans">
-              Sign in to access your AI &amp; Human interview workspace
-            </p>
-          </div>
+        <div className="relative w-full max-w-[420px] mx-auto fade-in-up">
+          <div className="relative backdrop-blur-2xl bg-black/[0.90] border border-white/15 rounded-3xl p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.95)]">
+            <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-white/[0.018] via-transparent to-transparent pointer-events-none" />
+            <div className="relative z-10">
+              <div className="text-center mb-6">
+                <h1 className="mb-2">
+                  <img src="/antifirm-wordmark.svg" alt="AntiFirm." width="224" height="60" className="mx-auto h-auto w-48 sm:w-56" />
+                </h1>
+                <p className="text-sm text-zinc-400 leading-relaxed font-sans">
+                  Sign in to access your AI &amp; Human interview workspace
+                </p>
+              </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="mb-4 px-3.5 py-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs text-center"
-            >
-              {error === "OAuthAccountNotLinked"
-                ? "This email is already linked to another sign-in method."
-                : "Authentication failed. Please try again."}
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2.5">
-            <button
-              id="btn-google-signin"
-              type="button"
-              onClick={() => {
-                if (typeof window !== "undefined") localStorage.removeItem("guestName");
-                signIn("google", { callbackUrl });
-              }}
-              className="w-full min-h-11 bg-white text-black hover:bg-zinc-100 rounded-xl px-4 py-2.5 transition-all font-medium text-xs sm:min-h-0 sm:text-sm flex items-center justify-center gap-2.5 shadow-md shadow-white/5 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-            >
-              <GoogleIcon />
-              Continue with Google
-            </button>
-
-            <div className="flex items-center gap-3 my-1">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-[11px] text-zinc-400 font-medium">
-                or continue with email
-              </span>
-              <div className="h-px flex-1 bg-white/10" />
-            </div>
-
-            <form onSubmit={handleEmailSignIn} className="flex flex-col gap-2.5">
-              {formError && (
+              {error && (
                 <div
                   role="alert"
-                  className="px-3.5 py-2 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-xs text-center"
+                  className="mb-4 px-3.5 py-2.5 rounded-xl bg-black/80 border border-white/15 text-zinc-200 text-xs text-center"
                 >
-                  {formError}
+                  {error === "OAuthAccountNotLinked"
+                    ? "This email is already linked to another sign-in method."
+                    : "Authentication failed. Please try again."}
                 </div>
               )}
 
-              <div className="flex flex-col gap-1 text-left">
-                <label
-                  htmlFor="login-email"
-                  className="text-[11px] text-zinc-300 font-medium pl-1"
-                >
-                  Email
-                </label>
-                <input
-                  id="login-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    setFormError("");
+              <div className="flex flex-col gap-3">
+                <button
+                  id="btn-google-signin"
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") localStorage.removeItem("guestName");
+                    signIn("google", { callbackUrl });
                   }}
-                  placeholder="you@example.com"
-                  className="w-full bg-[#12141c]/90 border border-white/10 focus:border-violet-500/70 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
-                  required
-                />
-              </div>
-
-              <div className="flex flex-col gap-1 text-left">
-                <label
-                  htmlFor="login-password"
-                  className="text-[11px] text-zinc-300 font-medium pl-1"
+                  className="w-full h-11 sm:h-12 bg-black/80 hover:bg-zinc-900/90 border border-white/15 hover:border-white/30 text-white rounded-xl px-4 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2.5 shadow-md shadow-black/60 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 >
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    id="login-password"
-                    name="password"
-                    type={showPass ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setFormError("");
-                    }}
-                    placeholder="••••••••"
-                    className="w-full bg-[#12141c]/90 border border-white/10 focus:border-violet-500/70 rounded-xl px-3.5 py-2.5 pr-10 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
-                    aria-label={showPass ? "Hide password" : "Show password"}
-                  >
-                    <EyeIcon open={showPass} />
-                  </button>
+                  <GoogleIcon />
+                  Continue with Google
+                </button>
+
+                <div className="flex items-center gap-3 my-0.5">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[11px] text-zinc-500 font-medium">
+                    or continue with email
+                  </span>
+                  <div className="h-px flex-1 bg-white/10" />
                 </div>
+
+                <form onSubmit={handleEmailSignIn} className="flex flex-col gap-3">
+                  {formError && (
+                    <div
+                      role="alert"
+                      className="px-3.5 py-2 rounded-xl bg-black/80 border border-white/15 text-zinc-200 text-xs text-center"
+                    >
+                      {formError}
+                    </div>
+                  )}
+
+                  <div className="flex flex-col gap-1.5 text-left">
+                    <label
+                      htmlFor="login-email"
+                      className="text-xs text-zinc-300 font-medium pl-1"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="login-email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        setFormError("");
+                      }}
+                      placeholder="you@example.com"
+                      className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 text-base sm:text-sm text-white placeholder:text-zinc-600 backdrop-blur-sm outline-none transition-all"
+                      required
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1.5 text-left">
+                    <label
+                      htmlFor="login-password"
+                      className="text-xs text-zinc-300 font-medium pl-1"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <input
+                        id="login-password"
+                        name="password"
+                        type={showPass ? "text" : "password"}
+                        autoComplete="current-password"
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          setFormError("");
+                        }}
+                        placeholder="••••••••"
+                        className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 pr-10 text-base sm:text-sm text-white placeholder:text-zinc-600 backdrop-blur-sm outline-none transition-all"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPass((v) => !v)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors cursor-pointer"
+                        aria-label={showPass ? "Hide password" : "Show password"}
+                      >
+                        <EyeIcon open={showPass} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    id="btn-email-signin"
+                    type="submit"
+                    disabled={emailLoading}
+                    className="w-full h-11 sm:h-12 bg-[#002fa6] hover:bg-[#1646bd] border border-blue-500/35 text-white rounded-xl px-6 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-blue-950/60 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {emailLoading && (
+                      <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    )}
+                    {emailLoading ? "Signing in..." : "Sign in with Email"}
+                  </button>
+                </form>
+
+                <div className="flex items-center gap-3 my-0.5">
+                  <div className="h-px flex-1 bg-white/10" />
+                  <span className="text-[11px] text-zinc-500 font-medium">or</span>
+                  <div className="h-px flex-1 bg-white/10" />
+                </div>
+
+                {showGuestPrompt ? (
+                  <form
+                    onSubmit={handleGuestSignIn}
+                    className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-black/85 border border-white/15 backdrop-blur-md shadow-xl"
+                  >
+                    <div className="flex flex-col gap-1 text-left">
+                      <label
+                        htmlFor="guest-name"
+                        className="text-xs text-zinc-300 font-medium"
+                      >
+                        What should we call you?
+                      </label>
+                      <input
+                        id="guest-name"
+                        type="text"
+                        autoFocus
+                        value={guestName}
+                        onChange={(e) => setGuestName(e.target.value)}
+                        placeholder="Enter your name or alias"
+                        className="w-full h-10 bg-black/80 border border-white/15 focus:border-white/40 rounded-xl px-3 text-base sm:text-sm text-white placeholder:text-zinc-600 outline-none transition-colors"
+                      />
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        disabled={guestLoading}
+                        className="min-h-10 flex-1 bg-black hover:bg-zinc-900 border border-white/20 text-white rounded-xl py-2 text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+                      >
+                        {guestLoading ? "Connecting..." : "Enter"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setShowGuestPrompt(false)}
+                        className="min-h-10 px-3.5 py-2 bg-zinc-950 hover:bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white rounded-xl text-xs transition-colors cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    id="btn-guest-signin"
+                    type="button"
+                    onClick={() => setShowGuestPrompt(true)}
+                    className="w-full h-11 sm:h-12 bg-black/80 hover:bg-zinc-900/90 border border-white/15 hover:border-white/30 text-white rounded-xl px-4 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2 backdrop-blur-sm hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                  >
+                    Continue as Guest
+                  </button>
+                )}
               </div>
 
-              <button
-                id="btn-email-signin"
-                type="submit"
-                disabled={emailLoading}
-                className="w-full min-h-11 bg-[#1c1e28] border border-white/15 hover:border-violet-500/50 text-white rounded-xl px-4 py-2.5 transition-all font-medium text-xs sm:min-h-0 sm:text-sm flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-sm"
-              >
-                {emailLoading && (
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                )}
-                {emailLoading ? "Signing in..." : "Sign in with Email"}
-              </button>
-            </form>
-
-            <div className="flex items-center gap-3 my-1">
-              <div className="h-px flex-1 bg-white/10" />
-              <span className="text-[11px] text-zinc-400 font-medium">or</span>
-              <div className="h-px flex-1 bg-white/10" />
+              <p className="text-zinc-500 text-xs text-center mt-5">
+                Don&apos;t have an account?{" "}
+                <Link
+                  href="/register"
+                  className="text-blue-400 hover:text-blue-300 hover:underline underline-offset-2 font-medium"
+                >
+                  Sign up
+                </Link>
+              </p>
             </div>
-
-            {showGuestPrompt ? (
-              <form
-                onSubmit={handleGuestSignIn}
-                className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-[#12141c]/95 border border-violet-500/30 shadow-xl"
-              >
-                <div className="flex flex-col gap-1 text-left">
-                  <label
-                    htmlFor="guest-name"
-                    className="text-[11px] text-zinc-200 font-medium"
-                  >
-                    What should we call you?
-                  </label>
-                  <input
-                    id="guest-name"
-                    type="text"
-                    autoFocus
-                    value={guestName}
-                    onChange={(e) => setGuestName(e.target.value)}
-                    placeholder="Enter your name or alias"
-                    className="w-full bg-[#181a24] border border-white/15 focus:border-violet-500/70 rounded-lg px-3 py-2 text-base sm:text-sm text-white placeholder-zinc-500 outline-none transition-colors"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="submit"
-                    disabled={guestLoading}
-                    className="min-h-11 flex-1 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white rounded-lg py-2 text-xs font-semibold transition-all shadow-md disabled:opacity-50 cursor-pointer sm:min-h-0"
-                  >
-                    {guestLoading ? "Connecting..." : "Enter"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowGuestPrompt(false)}
-                    className="min-h-11 px-3 py-2 bg-[#20222e] hover:bg-[#282a3a] text-zinc-300 hover:text-white rounded-lg text-xs transition-colors cursor-pointer sm:min-h-0"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <button
-                id="btn-guest-signin"
-                type="button"
-                onClick={() => setShowGuestPrompt(true)}
-                className="w-full min-h-11 bg-gradient-to-r from-violet-600 to-indigo-600 text-white hover:from-violet-500 hover:to-indigo-500 rounded-xl px-4 py-2.5 transition-all font-medium text-xs sm:min-h-0 sm:text-sm flex items-center justify-center gap-2 shadow-md shadow-violet-950/40 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-              >
-                Continue as Guest
-              </button>
-            )}
+            <div className="absolute inset-0 rounded-3xl bg-gradient-to-t from-transparent via-white/[0.015] to-white/[0.03] pointer-events-none" />
           </div>
-
-          <p className="text-zinc-400 text-xs text-center mt-4">
-            Don&apos;t have an account?{" "}
-            <Link
-              href="/register"
-              className="text-white hover:underline underline-offset-2 font-medium"
-            >
-              Sign up
-            </Link>
-          </p>
         </div>
       </div>
     </div>

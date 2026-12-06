@@ -310,7 +310,7 @@ export async function* synthesizeSpeech(
   }
 
   const body = {
-    user: { uid: "aural-relay" },
+    user: { uid: "antifirm-relay" },
     req_params: {
       text,
       speaker: options.speaker,

@@ -328,7 +328,7 @@ function AttemptRow({
               delivery={feedback.voiceDelivery}
               durationSeconds={attempt.audioDurationSeconds ?? attempt.durationSeconds}
               compact
-              className="rounded-md border border-violet-200/60 bg-violet-50/40 p-3 dark:border-violet-900/40 dark:bg-violet-950/20"
+              className="rounded-md border border-blue-200/60 bg-blue-50/40 p-3 dark:border-blue-900/40 dark:bg-blue-950/20"
             />
           ) : null}
         </div>

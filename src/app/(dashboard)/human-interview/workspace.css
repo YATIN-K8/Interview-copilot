@@ -91,7 +91,7 @@
 }
 .ws-avatar {
   width: 36px; height: 36px; border-radius: 50%;
-  background: linear-gradient(135deg, #A09AF7, #059669);
+  background: linear-gradient(135deg, #9ab4f7, #059669);
   display: flex; align-items: center; justify-content: center;
   font-size: 15px; font-weight: 700; color: white; flex-shrink: 0;
 }
@@ -105,7 +105,7 @@
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: capitalize;
 }
 .ws-mini-bar-track { flex: 1; height: 3px; background: hsl(var(--foreground) / 0.06); border-radius: 2px; overflow: hidden; }
-.ws-mini-bar-fill { height: 100%; background: #A09AF7; border-radius: 2px; transition: width 0.4s ease; }
+.ws-mini-bar-fill { height: 100%; background: #9ab4f7; border-radius: 2px; transition: width 0.4s ease; }
 .ws-mini-bar-val { font-size: 10px; color: hsl(var(--muted-foreground)); width: 20px; text-align: right; font-weight: 600; }
 .ws-stat-chip {
   flex: 1; display: flex; flex-direction: column; align-items: center;
@@ -130,7 +130,7 @@
 /* Badge compatibility */
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 600; }
 .badge-neutral { background: hsl(var(--foreground) / 0.06); color: hsl(var(--muted-foreground)); border: 1px solid hsl(var(--foreground) / 0.08); }
-.badge-technical { background: rgba(160,154,247,0.1); color: #A09AF7; border: 1px solid rgba(160,154,247,0.2); }
+.badge-technical { background: rgba(160,154,247,0.1); color: #9ab4f7; border: 1px solid rgba(160,154,247,0.2); }
 
 /* ─── Meeting Panel (center — flex 1) ────────────────────────── */
 .ws-meeting-panel {
@@ -205,13 +205,13 @@
   background: transparent; border: 1px solid transparent; color: hsl(var(--muted-foreground)); transition: all 0.15s;
 }
 .ir-section-tab:hover { color: hsl(var(--muted-foreground)); }
-.ir-section-tab.active { background: rgba(160,154,247,0.1); border-color: rgba(160,154,247,0.2); color: #A09AF7; }
+.ir-section-tab.active { background: rgba(160,154,247,0.1); border-color: rgba(160,154,247,0.2); color: #9ab4f7; }
 .ir-copilot-suggestion {
   padding: 12px; border-radius: 8px; border: 1px solid hsl(var(--foreground) / 0.07);
   background: hsl(var(--foreground) / 0.02); cursor: pointer; transition: all 0.15s; margin-bottom: 8px;
 }
 .ir-copilot-suggestion:hover { background: rgba(160,154,247,0.08); border-color: rgba(160,154,247,0.2); }
-.sg-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #A09AF7; margin-bottom: 6px; }
+.sg-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #9ab4f7; margin-bottom: 6px; }
 .sg-text { font-size: 13px; color: hsl(var(--foreground)); line-height: 1.5; font-style: italic; }
 
 /* ─── Transcript Panel ───────────────────────────────────────── */
@@ -240,7 +240,7 @@
   display: flex; align-items: center; justify-content: center; transition: all 0.2s;
 }
 .ir-ctrl-btn-icon:hover { background: hsl(var(--foreground) / 0.09); color: hsl(var(--foreground)); }
-.ir-ctrl-btn-icon.active { background: rgba(160,154,247,0.15); border-color: rgba(160,154,247,0.3); color: #A09AF7; }
+.ir-ctrl-btn-icon.active { background: rgba(160,154,247,0.15); border-color: rgba(160,154,247,0.3); color: #9ab4f7; }
 .ir-ctrl-btn-icon.muted { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.2); color: #f87171; }
 .ir-ctrl-btn-icon.end-call { background: #ef4444; border-color: #ef4444; color: white; width: 44px; height: 44px; }
 .ir-ctrl-btn-icon.end-call:hover { background: #dc2626; }
@@ -262,7 +262,7 @@
 .ir-loading-text { font-size: 15px; color: hsl(var(--muted-foreground)); }
 .spinner {
   width: 24px; height: 24px; border-radius: 50%;
-  border: 2px solid rgba(160,154,247,0.2); border-top-color: #A09AF7;
+  border: 2px solid rgba(160,154,247,0.2); border-top-color: #9ab4f7;
   animation: spin 0.7s linear infinite;
 }
 @keyframes spin { to { transform: rotate(360deg); } }

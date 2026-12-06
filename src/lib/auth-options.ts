@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { reserveUsage } from "@/lib/usage-admission";
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
@@ -144,9 +145,13 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         guestName: { label: "Guest Name", type: "text" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
+        // Vercel supplies this header independently of caller-provided forwarding headers.
+        const forwarded = process.env.VERCEL === "1" ? request.headers?.["x-vercel-forwarded-for"] : undefined;
+        const address = typeof forwarded === "string" ? forwarded.split(",")[0].trim() : "";
+        if (isIP(address) && await reserveUsage(address, "guestLoginClient")) return null;
         if (await reserveUsage("guest-signins", "guestLogin")) return null;
-        const guestEmail = `guest_${crypto.randomUUID()}@aural.local`;
+        const guestEmail = `guest_${crypto.randomUUID()}@antifirm.local`;
         const guestName =
           (credentials?.guestName as string | undefined)?.trim() || "Guest";
         return {

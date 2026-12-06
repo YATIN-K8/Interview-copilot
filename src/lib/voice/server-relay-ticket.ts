@@ -7,6 +7,8 @@ interface VoiceRelayTicket {
   purpose: RelayPurpose;
   expiresAt: number;
   context?: unknown;
+  ownerId?: string;
+  scopeId?: string;
 }
 
 function signature(payload: string, secret: string) {
@@ -18,9 +20,10 @@ export function issueVoiceRelayTicket(
   purpose: RelayPurpose,
   secret: string,
   context?: unknown,
+  admission?: { ownerId: string; scopeId: string },
 ) {
-  const expiresAt = Date.now() + (purpose === "mic_test" ? 5 : 120) * 60_000;
-  const payload = Buffer.from(JSON.stringify({ sessionId, purpose, expiresAt, context })).toString("base64url");
+  const expiresAt = Date.now() + (purpose === "mic_test" ? 5 : 10) * 60_000;
+  const payload = Buffer.from(JSON.stringify({ sessionId, purpose, expiresAt, context, ...admission })).toString("base64url");
   return `${payload}.${signature(payload, secret).toString("base64url")}`;
 }
 

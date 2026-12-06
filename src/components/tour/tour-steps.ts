@@ -1,3 +1,5 @@
+import { readStoredValue } from "@/lib/migrated-storage";
+
 export interface TourStep {
   id: string;
   /** CSS selector for the target element (uses data-tour attribute) */
@@ -114,8 +116,8 @@ export const TOUR_STEPS: TourStep[] = [
   },
 ];
 
-export const TOUR_STORAGE_KEY = "aural_onboarding_tour";
-export const TOUR_EDIT_URL_KEY = "aural_tour_last_edit_url";
+export const TOUR_STORAGE_KEY = "antifirm_onboarding_tour";
+export const TOUR_EDIT_URL_KEY = "antifirm_tour_last_edit_url";
 
 export interface TourState {
   currentStep: number;
@@ -126,7 +128,7 @@ export interface TourState {
 export function getStoredTourState(): TourState | null {
   if (typeof window === "undefined") return null;
   try {
-    const raw = localStorage.getItem(TOUR_STORAGE_KEY);
+    const raw = readStoredValue(TOUR_STORAGE_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -135,5 +137,6 @@ export function getStoredTourState(): TourState | null {
 
 export function setStoredTourState(state: TourState) {
   if (typeof window === "undefined") return;
+  readStoredValue(TOUR_STORAGE_KEY);
   localStorage.setItem(TOUR_STORAGE_KEY, JSON.stringify(state));
 }

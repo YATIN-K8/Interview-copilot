@@ -46,7 +46,7 @@ interface RelayFailoverContext {
 
 interface RelayConnectorOptions<TJsonMessage extends Record<string, unknown>> {
   targets: RelayTarget[];
-  buildInitMessage: () => unknown;
+  buildInitMessage: () => unknown | Promise<unknown>;
   createSocket?: (url: string) => RelaySocketLike;
   readyTimeoutMs?: number;
   reconnectAttempts?: number;
@@ -236,6 +236,8 @@ function normalizeBinaryData(data: unknown): ArrayBuffer | null {
   return null;
 }
 
+class RelayConnectionCanceled extends Error {}
+
 export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
   private readonly targets: RelayTarget[];
   private readonly buildInitMessage: () => unknown;
@@ -258,6 +260,8 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
   private destroyed = false;
   private failoverPromise: Promise<RelayTarget> | null = null;
   private attemptSerial = 0;
+  private connectionSerial = 0;
+  private cancelInitialization?: () => void;
 
   constructor(options: RelayConnectorOptions<TJsonMessage>) {
     this.targets = options.targets;
@@ -290,6 +294,7 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
   }
 
   async connect(): Promise<RelayTarget> {
+    this.close();
     this.destroyed = false;
     return this.connectCandidates(
       this.targets.map((_, index) => index),
@@ -317,15 +322,16 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
       }
     }
 
-    this.failoverPromise = this.reconnectThenFailover(
+    const failover = this.reconnectThenFailover(
       disconnectedIndex,
       from,
       reason,
     ).finally(() => {
-      this.failoverPromise = null;
+      if (this.failoverPromise === failover) this.failoverPromise = null;
     });
+    this.failoverPromise = failover;
 
-    return this.failoverPromise;
+    return failover;
   }
 
   /** Try reconnecting to the same target first; only failover to
@@ -335,15 +341,17 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
     from: RelayTarget | null,
     reason: string,
   ): Promise<RelayTarget> {
+    const connectionId = this.connectionSerial;
+    const canceled = () => this.destroyed || connectionId !== this.connectionSerial;
     // Attempt reconnection to the same target
     for (let attempt = 1; attempt <= this.reconnectAttempts; attempt++) {
-      if (this.destroyed) break;
+      if (canceled()) throw new RelayConnectionCanceled("Relay connection canceled");
 
       const delay = this.reconnectDelayMs * attempt;
       this.onReconnecting?.(attempt, this.reconnectAttempts, this.targets[disconnectedIndex]);
       await new Promise((r) => setTimeout(r, delay));
 
-      if (this.destroyed) break;
+      if (canceled()) throw new RelayConnectionCanceled("Relay connection canceled");
 
       try {
         const target = await this.connectCandidate(disconnectedIndex, false);
@@ -354,7 +362,7 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
     }
 
     // All reconnect attempts exhausted — fall through to alternative targets
-    if (this.destroyed) throw new Error("Connector destroyed during reconnect");
+    if (canceled()) throw new RelayConnectionCanceled("Relay connection canceled");
 
     if (this.targets.length < 2) {
       const err = new Error("Voice relay reconnect failed — no alternative targets");
@@ -384,6 +392,9 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
 
   close(): void {
     this.destroyed = true;
+    this.connectionSerial++;
+    this.failoverPromise = null;
+    this.cancelInitialization?.();
     this.ready = false;
     const activeSocket = this.socket;
     this.socket = null;
@@ -401,6 +412,7 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
     from?: RelayTarget,
     reason?: string
   ): Promise<RelayTarget> {
+    const connectionId = this.connectionSerial;
     let lastError: Error | null = null;
 
     for (const index of candidateIndices) {
@@ -411,6 +423,9 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
         }
         return target;
       } catch (error) {
+        if (this.destroyed || connectionId !== this.connectionSerial) {
+          throw new RelayConnectionCanceled("Relay connection canceled");
+        }
         lastError =
           error instanceof Error ? error : new Error(String(error));
       }
@@ -426,9 +441,55 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
     index: number,
     isFailover: boolean
   ): Promise<RelayTarget> {
-    const target = this.targets[index];
+    const deadline = Date.now() + this.readyTimeoutMs;
     const attemptId = ++this.attemptSerial;
+    let initMessage: unknown | Promise<unknown>;
+    try {
+      initMessage = this.buildInitMessage();
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    if (initMessage && typeof (initMessage as Promise<unknown>).then === "function") {
+      const pending = initMessage;
+      return new Promise<unknown>((resolve, reject) => {
+        const finish = () => {
+          clearTimeout(timer);
+          if (this.cancelInitialization === cancel) this.cancelInitialization = undefined;
+        };
+        const cancel = () => {
+          finish();
+          reject(new RelayConnectionCanceled("Relay connection canceled"));
+        };
+        const timer = setTimeout(() => {
+          finish();
+          reject(new Error("Voice relay initialization timed out"));
+        }, Math.max(0, deadline - Date.now()));
+        this.cancelInitialization = cancel;
+        Promise.resolve(pending).then(
+          (message) => { finish(); resolve(message); },
+          (error) => { finish(); reject(error); },
+        );
+      }).then((message) => {
+        if (this.destroyed || attemptId !== this.attemptSerial) {
+          throw new RelayConnectionCanceled("Relay connection canceled");
+        }
+        return this.openCandidate(index, isFailover, attemptId, message, deadline);
+      });
+    }
+    if (this.destroyed || attemptId !== this.attemptSerial) {
+      return Promise.reject(new Error("Relay connection attempt was superseded"));
+    }
+    return this.openCandidate(index, isFailover, attemptId, initMessage, deadline);
+  }
 
+  private openCandidate(
+    index: number,
+    isFailover: boolean,
+    attemptId: number,
+    initMessage: unknown,
+    deadline: number,
+  ): Promise<RelayTarget> {
+    const target = this.targets[index];
     return new Promise<RelayTarget>((resolve, reject) => {
       const socket = this.createSocket(target.url);
       if (this.binaryType) {
@@ -451,13 +512,13 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
           settled = true;
           reject(new Error(`${relayDisplayName(target.kind)} timed out before ready`));
         }
-      }, this.readyTimeoutMs);
+      }, Math.max(0, deadline - Date.now()));
 
       const clear = () => clearTimeout(timer);
 
       socket.onopen = () => {
         if (this.destroyed || attemptId !== this.attemptSerial) return;
-        socket.send(JSON.stringify(this.buildInitMessage()));
+        socket.send(JSON.stringify(initMessage));
       };
 
       socket.onmessage = (event) => {

@@ -10,7 +10,7 @@ import {
 const baseInterview = {
   title: "Frontend interview",
   roleTitle: "Senior Frontend Engineer",
-  companyName: "Aural",
+  companyName: "Antifirm",
   jobDescription: "Own React architecture, accessibility, and product quality.",
   resumeText: "Built React design systems and improved checkout performance.",
   language: "en",

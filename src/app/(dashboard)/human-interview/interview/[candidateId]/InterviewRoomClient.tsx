@@ -185,7 +185,7 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
           <div className="ws-header-candidate">{candidateName}</div>
           <button
             onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/human-interview/join/${candidateId}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            style={{ background: copied ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.1)", border: `1px solid ${copied ? "rgba(160,154,247,0.4)" : "hsl(var(--foreground) / 0.1)"}`, color: copied ? "#A09AF7" : "hsl(var(--foreground))", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer", marginLeft: 12, transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
+            style={{ background: copied ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.1)", border: `1px solid ${copied ? "rgba(160,154,247,0.4)" : "hsl(var(--foreground) / 0.1)"}`, color: copied ? "#9ab4f7" : "hsl(var(--foreground))", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer", marginLeft: 12, transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
           >
             {copied ? <><Check size={13} />Copied</> : <><Link size={13} />Share Invite</>}
           </button>

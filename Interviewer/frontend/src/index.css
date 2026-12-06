@@ -9,8 +9,8 @@
   --border:         rgba(160,154,247,0.12);
   --border-hover:   rgba(160,154,247,0.25);
 
-  --accent:         #A09AF7;
-  --accent-light:   #C4C0FA;
+  --accent:         #9ab4f7;
+  --accent-light:   #c0d0fa;
   --accent-glow:    rgba(160,154,247,0.2);
   --success:        #10b981;
   --success-bg:     rgba(16,185,129,0.12);
@@ -92,7 +92,7 @@ input, textarea, select { font-family: inherit; }
 }
 .sidebar-logo .logo-icon {
   width: 34px; height: 34px;
-  background: linear-gradient(135deg, var(--accent), #7B73F0);
+  background: linear-gradient(135deg, var(--accent), #7396f0);
   border-radius: var(--radius-sm);
   display: flex; align-items: center; justify-content: center;
   font-size: 16px;
@@ -169,7 +169,7 @@ input, textarea, select { font-family: inherit; }
   transition: var(--transition);
 }
 .btn-primary {
-  background: linear-gradient(135deg, var(--accent), #7B73F0);
+  background: linear-gradient(135deg, var(--accent), #7396f0);
   color: white;
   box-shadow: 0 4px 14px var(--accent-glow);
 }

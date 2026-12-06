@@ -33,7 +33,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     "build/next/types/**/*.ts",
-    "build/human-preview/types/**/*.ts"
+    "build/human-preview/types/**/*.ts",
+    "build/cursive-preview/types/**/*.ts",
+    "build/functional-next/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

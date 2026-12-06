@@ -27,16 +27,16 @@ export default function CandidateJoinIndexPage() {
   return (
     <div className="relative min-h-screen bg-background text-foreground flex flex-col justify-between items-center px-4 py-8 overflow-hidden">
       {/* Background radial glow */}
-      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-gradient-to-tr from-[#7c6fef]/20 to-[#A09AF7]/10 blur-[120px] rounded-full pointer-events-none" />
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[350px] bg-gradient-to-tr from-[#6f93ef]/20 to-[#9ab4f7]/10 blur-[120px] rounded-full pointer-events-none" />
 
       {/* Header */}
       <header className="w-full max-w-4xl flex items-center justify-between pb-6 border-b border-border z-10">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#A09AF7] to-[#7c6fef] flex items-center justify-center shadow-lg shadow-[#7c6fef]/20">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#9ab4f7] to-[#6f93ef] flex items-center justify-center shadow-lg shadow-[#6f93ef]/20">
             <Sparkles className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-base font-semibold tracking-tight">Interview Copilot</h1>
+            <h1 className="text-base font-semibold tracking-tight">Antifirm</h1>
             <p className="text-xs text-muted-foreground">Technical Assessment Room</p>
           </div>
         </div>
@@ -50,7 +50,7 @@ export default function CandidateJoinIndexPage() {
       <main className="w-full max-w-md my-auto z-10">
         <Card className="bg-card backdrop-blur-xl border-border shadow-2xl">
           <CardHeader className="text-center pb-4">
-            <div className="w-12 h-12 rounded-2xl bg-muted border border-border flex items-center justify-center mx-auto mb-3 text-[#A09AF7]">
+            <div className="w-12 h-12 rounded-2xl bg-muted border border-border flex items-center justify-center mx-auto mb-3 text-[#9ab4f7]">
               <Video className="w-6 h-6" />
             </div>
             <CardTitle className="text-xl font-bold">Join Your Interview</CardTitle>
@@ -84,7 +84,7 @@ export default function CandidateJoinIndexPage() {
 
               <Button
                 type="submit"
-                className="w-full bg-gradient-to-r from-[#887bf5] to-[#7c6fef] hover:from-[#7b6ee6] hover:to-[#6f61e2] text-white font-medium py-2 rounded-lg transition-all shadow-md shadow-[#7c6fef]/25 flex items-center justify-center gap-2"
+                className="w-full bg-gradient-to-r from-[#7b9ef5] to-[#6f93ef] hover:from-[#6e90e6] hover:to-[#6186e2] text-white font-medium py-2 rounded-lg transition-all shadow-md shadow-[#6f93ef]/25 flex items-center justify-center gap-2"
               >
                 <span>Continue to Session</span>
                 <ArrowRight className="w-4 h-4" />
@@ -101,7 +101,7 @@ export default function CandidateJoinIndexPage() {
 
       {/* Footer */}
       <footer className="w-full max-w-4xl text-center text-xs text-muted-foreground pt-6 border-t border-border z-10">
-        &copy; {new Date().getFullYear()} Interview Copilot. All rights reserved.
+        &copy; {new Date().getFullYear()} Antifirm. All rights reserved.
       </footer>
     </div>
   );

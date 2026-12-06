@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useInterviewCamera() {
   const owned = useRef<MediaStream | null>(null);
+  const pendingStream = useRef<MediaStream | null>(null);
+  const cancelWait = useRef<(() => void) | null>(null);
   const mounted = useRef(false);
   const pending = useRef(false);
   const [stream, setStream] = useState<MediaStream | null>(null);
@@ -21,6 +23,10 @@ export function useInterviewCamera() {
     mounted.current = true;
     return () => {
       mounted.current = false;
+      cancelWait.current?.();
+      cancelWait.current = null;
+      pendingStream.current?.getTracks().forEach((track) => track.stop());
+      pendingStream.current = null;
       owned.current?.getTracks().forEach((track) => track.stop());
       owned.current = null;
     };
@@ -44,14 +50,36 @@ export function useInterviewCamera() {
         audio: false,
         video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
       });
+      pendingStream.current = next;
       const track = next.getVideoTracks()[0];
+      // Some cameras return a live but muted track until the first frame arrives.
+      if (track?.readyState === "live" && track.muted) {
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timeout);
+            track.removeEventListener("unmute", finish);
+            track.removeEventListener("ended", finish);
+            if (cancelWait.current === finish) cancelWait.current = null;
+            resolve();
+          };
+          cancelWait.current = finish;
+          const timeout = setTimeout(finish, 5000);
+          track.addEventListener("unmute", finish);
+          track.addEventListener("ended", finish);
+        });
+      }
       if (!mounted.current || !track || track.readyState !== "live" || !track.enabled || track.muted) {
         next.getTracks().forEach((item) => item.stop());
+        if (pendingStream.current === next) pendingStream.current = null;
         if (mounted.current) setError("A working camera is required. Check your camera and try again.");
         return false;
       }
 
       owned.current = next;
+      if (pendingStream.current === next) pendingStream.current = null;
       const syncTrack = () => {
         if (!mounted.current || owned.current !== next) return;
         const available = isLive();
@@ -65,6 +93,8 @@ export function useInterviewCamera() {
       syncTrack();
       return true;
     } catch {
+      pendingStream.current?.getTracks().forEach((track) => track.stop());
+      pendingStream.current = null;
       if (mounted.current) setError("Camera access is required. Allow it in your browser and try again.");
       return false;
     } finally {

@@ -3,15 +3,15 @@ setlocal
 cd /d "%~dp0"
 if not exist ".next\BUILD_ID" if exist "build\next\BUILD_ID" set "INTERVIEW_BUILD_DIR=build/next"
 echo ===================================================
-echo     Starting Aural.ai (Fast Production Mode)
+echo     Starting Antifirm (Fast Production Mode)
 echo ===================================================
 echo.
 
 echo [1/2] Launching the Web Server (Port 3000)...
-start "Aural Web Server" cmd /k "npm start"
+start "Antifirm Web Server" cmd /k "npm start"
 
 echo [2/2] Launching the AI Interview Voice Relay (Port 8767)...
-start "Aural Voice Relay" cmd /k "npm run dev:interview-voice"
+start "Antifirm Voice Relay" cmd /k "npm run dev:interview-voice"
 
 echo.
 echo Waiting a few seconds for servers to boot...

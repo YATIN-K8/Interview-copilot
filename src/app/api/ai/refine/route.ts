@@ -1,4 +1,5 @@
 import { getAuthUser } from "@/lib/auth";
+import { generationAllowance } from "@/lib/usage-admission";
 import { getProvider, GENERATOR_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
 
@@ -29,6 +30,9 @@ export async function POST(req: Request) {
   if (!interview || !feedback) {
     return new Response(JSON.stringify({ error: "Interview and feedback are required" }), { status: 400 });
   }
+
+  const limited = await generationAllowance(user);
+  if (limited) return limited;
 
   const provider = getProvider(GENERATOR_MODEL);
   const messages = buildImprovePrompt(interview, feedback, language, jobDescription, resumeText);

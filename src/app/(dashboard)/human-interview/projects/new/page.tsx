@@ -14,8 +14,8 @@ const DEFAULT_WEIGHTS: Record<string, number> = {
 export default function CreateProjectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  // Support quick-launch from Aural.ai mode modal
-  const auralId = searchParams.get("aural_id");
+  // Support quick-launch from Antifirm mode modal
+  const antifirmId = searchParams.get("antifirm_id");
   const prefilledRole = searchParams.get("role") ?? "";
   const prefilledCandidate = searchParams.get("candidate") ?? "";
 
@@ -52,9 +52,9 @@ export default function CreateProjectPage() {
       const p = await apiClient.createProject({ name: project.name, company: project.company, headcount: project.headcount });
       const r = await apiClient.createRole(p.id, { title: role.title, jd_text: role.jd_text, weights });
 
-      // If launched from Aural.ai with a candidate name, quick-create the candidate too
-      if (prefilledCandidate && auralId) {
-        const cand = await apiClient.addCandidate({ role_id: r.id, name: prefilledCandidate, source: "aural_ai" });
+      // If launched from Antifirm with a candidate name, quick-create the candidate too
+      if (prefilledCandidate && antifirmId) {
+        const cand = await apiClient.addCandidate({ role_id: r.id, name: prefilledCandidate, source: "antifirm_ai" });
         await apiClient.startInterview((cand as { id: string }).id);
         router.push(`/human-interview/interview/${(cand as { id: string }).id}`);
         return;

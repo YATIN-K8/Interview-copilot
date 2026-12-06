@@ -38,7 +38,7 @@ function LiveKitChatBox() {
             return (
               <div key={i} style={{ display: 'flex', gap: 10, flexDirection: isLocal ? 'row-reverse' : 'row' }}>
                 <div style={{
-                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#A09AF7' : 'rgba(160, 154, 247, 0.3)',
+                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', color: isLocal ? '#fff' : '#e2e8f0',
                   flexShrink: 0, marginTop: 2
                 }}>
@@ -50,7 +50,7 @@ function LiveKitChatBox() {
                     <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{timeStr}</span>
                   </div>
                   <div style={{
-                    background: isLocal ? '#A09AF7' : 'rgba(160, 154, 247, 0.3)',
+                    background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
                     color: isLocal ? '#fff' : '#e2e8f0',
                     padding: '8px 12px', borderRadius: 12, fontSize: 13,
                     borderTopRightRadius: isLocal ? 2 : 12, borderTopLeftRadius: !isLocal ? 2 : 12,

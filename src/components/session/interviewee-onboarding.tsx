@@ -11,7 +11,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AuralLogo } from "@/components/ui/aural-logo";
+import { AntifirmLogo } from "@/components/ui/antifirm-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -726,7 +726,7 @@ function MicCheck({
       const res = await fetch("/api/voice/tts-s2s?format=pcm_f32le", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: msg, language: languageRef.current }),
+        body: JSON.stringify({ text: msg, language: languageRef.current, sessionId }),
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(8_000)]),
       });
 
@@ -1242,8 +1242,8 @@ export function IntervieweeOnboarding({
   const header = (
     <header className="sticky top-0 z-50 flex h-14 items-center border-b bg-card px-4 sm:px-6">
       <div className="flex items-center gap-1">
-        <AuralLogo size={28} className="shrink-0" />
-        <span className="font-heading text-base font-bold tracking-[2px]">COPILOT</span>
+        <AntifirmLogo size={28} className="shrink-0" />
+        <span className="font-heading text-base font-bold tracking-[2px]">ANTIFIRM</span>
       </div>
     </header>
   );

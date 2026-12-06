@@ -1,7 +1,8 @@
+import { readStoredValue, clearStoredValue } from "@/lib/migrated-storage";
 /** Per-question answer drafts saved locally so users can revise later. */
 
 function draftKey(sessionId: string, questionId: string): string {
-  return `aural_practice_draft:${sessionId}:${questionId}`;
+  return `antifirm_practice_draft:${sessionId}:${questionId}`;
 }
 
 export function loadPracticeDraft(
@@ -10,7 +11,7 @@ export function loadPracticeDraft(
 ): string | null {
   if (typeof window === "undefined") return null;
   try {
-    return window.localStorage.getItem(draftKey(sessionId, questionId));
+    return readStoredValue(draftKey(sessionId, questionId));
   } catch {
     return null;
   }
@@ -33,7 +34,7 @@ export function savePracticeDraft(
 export function clearPracticeDraft(sessionId: string, questionId: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.removeItem(draftKey(sessionId, questionId));
+    clearStoredValue(draftKey(sessionId, questionId));
   } catch {
     // localStorage unavailable
   }

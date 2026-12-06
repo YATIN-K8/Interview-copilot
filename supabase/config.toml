@@ -2,6 +2,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
+# Preserve the existing local database and storage volume namespace.
 project_id = "aural"
 
 [api]
@@ -227,19 +228,19 @@ otp_expiry = 3600
 # sender_name = "Admin"
 
 [auth.email.template.confirmation]
-subject = "Your Aural verification code"
+subject = "Your Antifirm verification code"
 content_path = "./supabase/templates/confirm-signup.html"
 
 [auth.email.template.invite]
-subject = "You've been invited to Aural"
+subject = "You've been invited to Antifirm"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.magic_link]
-subject = "Sign in to Aural"
+subject = "Sign in to Antifirm"
 content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.recovery]
-subject = "Your Aural password reset code"
+subject = "Your Antifirm password reset code"
 content_path = "./supabase/templates/reset-password.html"
 
 [auth.email.template.email_change]
@@ -247,7 +248,7 @@ subject = "Confirm email change"
 content_path = "./supabase/templates/change-email.html"
 
 [auth.email.template.reauthentication]
-subject = "Your Aural verification code"
+subject = "Your Antifirm verification code"
 content_path = "./supabase/templates/reauthentication.html"
 
 [auth.sms]

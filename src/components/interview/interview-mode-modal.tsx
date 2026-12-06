@@ -202,7 +202,7 @@ export function InterviewModeModal({
                   icon={<Users className="h-6 w-6" />}
                   title="Human Interview"
                   badge={<><Sparkles className="h-3 w-3" /> AI Insights</>}
-                  badgeClass="bg-violet-500/10 text-violet-400 border-violet-500/20"
+                  badgeClass="bg-blue-500/10 text-blue-400 border-blue-500/20"
                   description="Lead the video interview. As the candidate answers, suggested follow-up questions appear privately in your room."
                   pills={[
                     { icon: <Video className="h-3 w-3" />, label: "Live Video" },

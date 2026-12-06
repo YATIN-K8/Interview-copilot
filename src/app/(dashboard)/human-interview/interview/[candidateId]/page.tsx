@@ -1,5 +1,5 @@
 import { HumanMeetRoom } from "@/components/human-interview/HumanMeetRoom";
-import { syncMeetReport } from "@/lib/human-meet";
+import { meetFrontendOrigin, syncMeetReport } from "@/lib/human-meet";
 import { getAuthUser } from "@/lib/auth";
 import { canAccessCandidate, canAccessHumanInterview, getCandidate, getInterviewByCandidate, getRole } from "@/lib/interviewer-db";
 import { notFound, redirect } from "next/navigation";
@@ -18,5 +18,5 @@ export default async function InterviewRoomPage({ params }: { params: { candidat
   if (interview?.meet_room_slug && (await syncMeetReport(interview, user.id)).meet_report)
     redirect(`/human-interview/report/${interview.id}`);
   const role = await getRole(candidate.role_id);
-  return <HumanMeetRoom candidateId={candidate.id} roleTitle={role?.title} startRoom={!interview?.meet_room_slug} />;
+  return <HumanMeetRoom meetOrigin={meetFrontendOrigin()} candidateId={candidate.id} roleTitle={role?.title} startRoom={!interview?.meet_room_slug} />;
 }

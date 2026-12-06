@@ -823,6 +823,19 @@ export function ChatInterface({
     aiAbortRef.current = controller;
     setAiTyping(true);
     try {
+      const recentMessages: { role: "user" | "assistant"; content: string }[] = [];
+      let recentChars = 0;
+      for (const message of [...conversationHistory].reverse()) {
+        const content = message.content.slice(-6000);
+        if (recentMessages.length > 0 && recentChars + content.length > 40000) break;
+        recentMessages.push({
+          role: message.role === "ASSISTANT" ? "assistant" : "user",
+          content,
+        });
+        recentChars += content.length;
+        if (recentMessages.length >= 100) break;
+      }
+      recentMessages.reverse();
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -830,13 +843,7 @@ export function ChatInterface({
         body: JSON.stringify({
           sessionId,
           interviewId: interview.id,
-          messages: conversationHistory.map((m) => ({
-            role:
-              m.role === "ASSISTANT"
-                ? "assistant"
-                : "user",
-            content: m.content,
-          })),
+          messages: recentMessages,
           currentQuestionIndex: questionIndex,
           manualNavigation: options?.ignoreQuestionAdvance ?? false,
         }),

@@ -104,7 +104,8 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
     ],
   };
   ws.send(JSON.stringify({
-    type: "init", context, relayTicket: issueVoiceRelayTicket("test-session", "interview", "fixture-secret", context),
+    type: "init", context: { startQuestionIndex: 1 },
+    relayTicket: issueVoiceRelayTicket("test-session", "interview", "fixture-secret", { ...context, startQuestionIndex: 0 }),
   }));
   await until(() => events.some(event => event.data?.text === "Hi there! I'm Tiya, your AI interviewer. How are you doing today?"));
   assert.equal(events.some(event => event.data?.text?.includes("monitor")), false);
@@ -113,6 +114,8 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
   ws.send(JSON.stringify({ type: "text_input", content: "Doing well, thanks!" }));
   await until(() => events.some(event => event.data?.text === "Good to hear. Could you tell me a little about yourself?"));
   assert.equal(requests.length, 0);
+  ws.send(JSON.stringify({ type: "text_input", content: "I work in payments." }));
+  await until(() => events.some(event => event.data?.text === context.questions[0].text));
   const pcm = Buffer.alloc(8192);
   for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(800, i);
   ws.send(pcm);
@@ -134,5 +137,5 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
   await until(() => events.some(event => event.type === "interview_complete"));
   assert.deepEqual(events.slice(-3).map(event => event.type), ["tts_text", "tts_ended", "interview_complete"]);
   assert.equal(events.at(-3)?.data?.browserSpeech, false);
-  assert.equal(spokenTurns, 5);
+  assert.equal(spokenTurns, 6);
 });

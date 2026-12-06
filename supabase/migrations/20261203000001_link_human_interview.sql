@@ -16,13 +16,13 @@ begin
   if found then
     return room;
   end if;
-  insert into interviewer_projects(name, company) values (title, 'Aural.ai') returning id into project_id;
+  insert into interviewer_projects(name, company) values (title, 'Antifirm') returning id into project_id;
   insert into interviewer_roles(project_id, title, jd_raw, rubric) values
     (project_id, title, brief, jsonb_build_object('domain', title, 'jd_text', brief,
       'primary_segments', array['Technical / Domain Knowledge', 'Communication']))
     returning id into role_id;
   insert into interviewer_candidates(role_id, name, source)
-    values (role_id, 'Candidate', 'aural_ai') returning id into candidate_id;
+    values (role_id, 'Candidate', 'antifirm_ai') returning id into candidate_id;
   insert into interviewer_interviews(candidate_id, source_interview_id, meet_host_user_id, status, scheduled_at)
     values (candidate_id, source_id, host_id, 'in_progress', now()) returning * into room;
   return room;

@@ -479,13 +479,30 @@ export const sessionRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       requireCandidateSession(input.sessionId);
-      await ctx.supabase
+      const { data: session } = await ctx.supabase
+        .from("sessions")
+        .select("id, status, currentQuestionId, interview:interviews!inner(questions(id, order))")
+        .eq("id", input.sessionId)
+        .single();
+      if (!session || session.status !== "IN_PROGRESS") {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Interview session not found or ended." });
+      }
+      const interview = session.interview as unknown as { questions: { id: string; order: number }[] };
+      const questions = [...(interview.questions ?? [])].sort((a, b) => a.order - b.order);
+      const targetIndex = questions.findIndex((question) => question.id === input.questionId);
+      const currentIndex = questions.findIndex((question) => question.id === session.currentQuestionId);
+      if (targetIndex < 0 || (currentIndex >= 0 && targetIndex > currentIndex + 1)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid question navigation." });
+      }
+      const { error } = await ctx.supabase
         .from("sessions")
         .update({
           currentQuestionId: input.questionId,
           lastActivityAt: new Date().toISOString(),
         })
-        .eq("id", input.sessionId);
+        .eq("id", input.sessionId)
+        .eq("status", "IN_PROGRESS");
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not update the current question." });
       return { success: true };
     }),
 

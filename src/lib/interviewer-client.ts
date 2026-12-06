@@ -149,7 +149,7 @@ export const apiClient = {
     call<unknown[]>(`${BASE}/interview?interview_id=${interviewId}&list_events=true`),
 
   // ── Quick Launch ────────────────────────────────────────────────────────────
-  quickLaunch: (body: { aural_interview_id: string; interview_title: string; candidate_name: string; candidate_email?: string; role_title?: string; job_description?: string }) =>
+  quickLaunch: (body: { antifirm_interview_id: string; interview_title: string; candidate_name: string; candidate_email?: string; role_title?: string; job_description?: string }) =>
     call(`${BASE}/interview?action=quick-launch`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
 
   // ── Meeting (LiveKit) ───────────────────────────────────────────────────────

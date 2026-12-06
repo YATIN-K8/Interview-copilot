@@ -10,18 +10,18 @@ export default function TestNeuralOrbPage() {
   const waveCanvasRef = useRef<HTMLCanvasElement>(null);
 
   const states: { id: OrbState; label: string; icon: LucideIcon; color: string }[] = [
-    { id: "idle", label: "Standby", icon: Moon, color: "from-slate-400 to-indigo-400" },
+    { id: "idle", label: "Standby", icon: Moon, color: "from-slate-400 to-blue-400" },
     { id: "listening", label: "Listening", icon: Mic, color: "from-emerald-400 to-teal-400" },
     { id: "thinking", label: "Thinking", icon: Brain, color: "from-sky-400 to-blue-500" },
-    { id: "speaking", label: "Speaking", icon: Volume2, color: "from-[#A09AF7] to-[#ec4899]" },
+    { id: "speaking", label: "Speaking", icon: Volume2, color: "from-[#9ab4f7] to-[#ec4899]" },
   ];
 
   // Ambient aura colors depending on state
   const stateGradients: Record<OrbState, string> = {
-    idle: "from-indigo-600/15 via-purple-600/10 to-transparent",
+    idle: "from-blue-600/15 via-blue-600/10 to-transparent",
     listening: "from-emerald-500/20 via-teal-500/10 to-transparent",
     thinking: "from-blue-600/20 via-cyan-500/10 to-transparent",
-    speaking: "from-[#A09AF7]/25 via-fuchsia-600/15 to-transparent",
+    speaking: "from-[#9ab4f7]/25 via-blue-600/15 to-transparent",
   };
 
   // Oscillating secondary acoustic wave renderer
@@ -89,13 +89,13 @@ export default function TestNeuralOrbPage() {
   }, [state, audioLevel]);
 
   return (
-    <div className="relative min-h-screen bg-[#07090e] text-[#f1f5f9] flex flex-col justify-between items-center px-4 sm:px-6 py-6 overflow-hidden font-sans selection:bg-[#7c6fef]/30">
+    <div className="relative min-h-screen bg-[#07090e] text-[#f1f5f9] flex flex-col justify-between items-center px-4 sm:px-6 py-6 overflow-hidden font-sans selection:bg-[#6f93ef]/30">
       {/* Dynamic Ambient Mesh Atmosphere */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden transition-colors duration-700">
         <div
           className={`absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[900px] h-[600px] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] ${stateGradients[state]} blur-[130px] rounded-full transition-all duration-700`}
         />
-        <div className="absolute -bottom-[10%] -left-[10%] w-[500px] h-[500px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#7c6fef]/15 via-transparent to-transparent blur-[120px] rounded-full" />
+        <div className="absolute -bottom-[10%] -left-[10%] w-[500px] h-[500px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#6f93ef]/15 via-transparent to-transparent blur-[120px] rounded-full" />
         {/* Subtle cybernetic dot grid */}
         <div
           className="absolute inset-0 opacity-[0.14]"
@@ -109,7 +109,7 @@ export default function TestNeuralOrbPage() {
       {/* Header */}
       <header className="w-full max-w-5xl flex items-center justify-between pb-4 border-b border-white/[0.08] z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#A09AF7] via-[#7c6fef] to-[#6366f1] flex items-center justify-center shadow-lg shadow-[#7c6fef]/30 ring-1 ring-white/20">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#9ab4f7] via-[#6f93ef] to-[#638bf1] flex items-center justify-center shadow-lg shadow-[#6f93ef]/30 ring-1 ring-white/20">
             <Cpu className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -124,7 +124,7 @@ export default function TestNeuralOrbPage() {
         </div>
 
         <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-xs font-semibold text-slate-300">
-          <Activity className="w-3.5 h-3.5 text-[#A09AF7]" />
+          <Activity className="w-3.5 h-3.5 text-[#9ab4f7]" />
           <span>Interactive Testbed</span>
         </div>
       </header>
@@ -143,7 +143,7 @@ export default function TestNeuralOrbPage() {
             </div>
             <div className="flex items-center gap-4 font-mono text-[11px]">
               <span>Latency: &lt;180ms</span>
-              <span className="text-[#A09AF7]">Whisper + Groq Turbo</span>
+              <span className="text-[#9ab4f7]">Whisper + Groq Turbo</span>
             </div>
           </div>
 
@@ -157,8 +157,8 @@ export default function TestNeuralOrbPage() {
                   : state === "thinking"
                   ? "bg-sky-400"
                   : state === "speaking"
-                  ? "bg-[#A09AF7]"
-                  : "bg-indigo-500"
+                  ? "bg-[#9ab4f7]"
+                  : "bg-blue-500"
               }`}
             />
 
@@ -191,7 +191,7 @@ export default function TestNeuralOrbPage() {
                   onClick={() => setState(s.id)}
                   className={`py-3 px-3.5 rounded-2xl text-xs font-bold transition-all duration-200 flex items-center justify-center gap-2 border ${
                     isActive
-                      ? "bg-gradient-to-r from-[#A09AF7] to-[#7c6fef] text-white border-white/20 shadow-lg shadow-[#7c6fef]/30 scale-[1.02]"
+                      ? "bg-gradient-to-r from-[#9ab4f7] to-[#6f93ef] text-white border-white/20 shadow-lg shadow-[#6f93ef]/30 scale-[1.02]"
                       : "bg-white/[0.03] hover:bg-white/[0.08] text-slate-300 border-white/10"
                   }`}
                 >
@@ -206,7 +206,7 @@ export default function TestNeuralOrbPage() {
           <div className="w-full max-w-xl p-4 rounded-2xl bg-black/40 border border-white/10 flex flex-col gap-2.5">
             <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
               <label htmlFor="simulated-gain-slider" className="flex items-center gap-1.5 cursor-pointer">
-                <Sliders className="w-3.5 h-3.5 text-[#A09AF7]" />
+                <Sliders className="w-3.5 h-3.5 text-[#9ab4f7]" />
                 Simulated Audio Gain
               </label>
               <span className="font-mono text-emerald-400">{Math.round(audioLevel * 100)}%</span>
@@ -220,7 +220,7 @@ export default function TestNeuralOrbPage() {
               step="0.02"
               value={audioLevel}
               onChange={(e) => setAudioLevel(parseFloat(e.target.value))}
-              className="w-full accent-[#7c6fef] h-1.5 bg-white/10 rounded-lg cursor-pointer"
+              className="w-full accent-[#6f93ef] h-1.5 bg-white/10 rounded-lg cursor-pointer"
             />
           </div>
         </div>

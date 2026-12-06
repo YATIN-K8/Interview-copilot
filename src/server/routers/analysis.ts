@@ -84,6 +84,9 @@ export const analysisRouter = router({
         status: session.status,
         createdAt: session.createdAt,
         summary: session.summary,
+        voiceReportState: session.summary ? "ready" :
+          Number((session as Record<string, unknown>).voice_report_attempts ?? 0) >= 6 ? "needs_review" :
+          (session as Record<string, unknown>).voice_report_next_at ? "pending" : null,
         insights: session.insights,
         themes: session.themes,
         sentiment: session.sentiment,

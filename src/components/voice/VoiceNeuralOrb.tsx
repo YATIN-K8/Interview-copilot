@@ -53,7 +53,7 @@ export function VoiceNeuralOrb({
       const glowGrad = ctx.createRadialGradient(center, center, baseRadius * 0.5, center, center, size * 0.48);
       if (state === "speaking") {
         glowGrad.addColorStop(0, "rgba(99, 102, 241, 0.35)");
-        glowGrad.addColorStop(0.5, "rgba(168, 85, 247, 0.15)");
+        glowGrad.addColorStop(0.5, "rgba(62, 113, 241, 0.15)");
         glowGrad.addColorStop(1, "rgba(99, 102, 241, 0)");
       } else if (state === "listening") {
         glowGrad.addColorStop(0, "rgba(16, 185, 129, 0.3)");
@@ -105,7 +105,7 @@ export function VoiceNeuralOrb({
         ctx.closePath();
         ctx.lineWidth = 1.5;
         if (state === "speaking") {
-          ctx.strokeStyle = `rgba(168, 85, 247, ${0.45 - r * 0.1})`;
+          ctx.strokeStyle = `rgba(62, 113, 241, ${0.45 - r * 0.1})`;
         } else if (state === "listening") {
           ctx.strokeStyle = `rgba(52, 211, 153, ${0.5 - r * 0.12})`;
         } else if (state === "thinking") {
@@ -127,10 +127,10 @@ export function VoiceNeuralOrb({
       );
 
       if (state === "speaking") {
-        coreGrad.addColorStop(0, "#c084fc");
+        coreGrad.addColorStop(0, "#84a6fc");
         coreGrad.addColorStop(0.4, "#818cf8");
-        coreGrad.addColorStop(0.8, "#4f46e5");
-        coreGrad.addColorStop(1, "#312e81");
+        coreGrad.addColorStop(0.8, "#4673e5");
+        coreGrad.addColorStop(1, "#2e4681");
       } else if (state === "listening") {
         coreGrad.addColorStop(0, "#6ee7b7");
         coreGrad.addColorStop(0.4, "#10b981");
@@ -142,16 +142,16 @@ export function VoiceNeuralOrb({
         coreGrad.addColorStop(0.8, "#d97706");
         coreGrad.addColorStop(1, "#7c2d12");
       } else {
-        coreGrad.addColorStop(0, "#c4b5fd");
-        coreGrad.addColorStop(0.4, "#8b5cf6");
-        coreGrad.addColorStop(0.8, "#6d28d9");
-        coreGrad.addColorStop(1, "#4c1d95");
+        coreGrad.addColorStop(0, "#b5c9fd");
+        coreGrad.addColorStop(0.4, "#5c88f6");
+        coreGrad.addColorStop(0.8, "#285ad9");
+        coreGrad.addColorStop(1, "#1d3f95");
       }
 
       ctx.beginPath();
       ctx.arc(center, center, baseRadius * (1 + effectiveLevel * 0.2), 0, Math.PI * 2);
       ctx.fillStyle = coreGrad;
-      ctx.shadowColor = state === "listening" ? "#10b981" : state === "thinking" ? "#f59e0b" : "#8b5cf6";
+      ctx.shadowColor = state === "listening" ? "#10b981" : state === "thinking" ? "#f59e0b" : "#5c88f6";
       ctx.shadowBlur = 18 + effectiveLevel * 20;
       ctx.fill();
       ctx.shadowBlur = 0; // reset
@@ -186,7 +186,7 @@ export function VoiceNeuralOrb({
           <span
             className={`w-2 h-2 rounded-full ${
               state === "speaking"
-                ? "bg-indigo-400 animate-pulse"
+                ? "bg-blue-400 animate-pulse"
                 : state === "listening"
                 ? "bg-emerald-400 animate-ping"
                 : state === "thinking"

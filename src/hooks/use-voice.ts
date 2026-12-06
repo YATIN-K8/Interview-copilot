@@ -22,6 +22,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const log = createLogger("voice");
+const MAX_WHITEBOARD_DATA_URL_CHARS = 400_000;
 const ASR_PROCESSING_ACTIVE_SPEECH_HOLD_MS = 1_600;
 const ASR_PROCESSING_AUDIO_ACTIVITY_RMS_THRESHOLD = 0.018;
 
@@ -140,6 +141,7 @@ export function useVoice({
   const isListeningRef = useRef(false);
   const trackedMessagesRef = useRef<TrackedMessage[]>([]);
   const saveQueueRef = useRef(Promise.resolve());
+  const retryProgressRef = useRef<(() => Promise<void>) | null>(null);
   const browserSpeechRef = useRef<SpeechSynthesisUtterance | null>(null);
   const integrityPausedRef = useRef(integrityPaused);
   integrityPausedRef.current = integrityPaused;
@@ -422,7 +424,7 @@ export function useVoice({
       }
 
       const latestWhiteboard = latestWhiteboardUpdateRef.current;
-      if (latestWhiteboard) {
+      if (latestWhiteboard && latestWhiteboard.length <= MAX_WHITEBOARD_DATA_URL_CHARS) {
         client.sendJson({
           type: "whiteboard_update",
           imageDataUrl: latestWhiteboard,
@@ -441,7 +443,6 @@ export function useVoice({
       }
 
       void audioContextRef.current.resume().catch(() => {});
-      const relayTicket = await getVoiceRelayTicket(interviewId, sessionId, "interview");
       relayConnectorRef.current?.close();
 
       const targets = buildRelayTargets({
@@ -460,7 +461,14 @@ export function useVoice({
       const connector = new RelayConnector<Record<string, unknown>>({
         targets,
         binaryType: "arraybuffer",
-        buildInitMessage: () => ({
+        buildInitMessage: async () => {
+          const checkpoint = saveQueueRef.current.then(async () => {
+            await retryProgressRef.current?.();
+          });
+          saveQueueRef.current = checkpoint.catch(() => {});
+          await checkpoint;
+          const relayTicket = await getVoiceRelayTicket(interviewId, sessionId, "interview");
+          return ({
           type: "init",
           relayTicket,
           resumePrompt: lastOnAIResponseRef.current || undefined,
@@ -468,7 +476,8 @@ export function useVoice({
             ...interviewContext,
             startQuestionIndex: currentQuestionIndexRef.current,
           },
-        }),
+          });
+        },
         onJsonMessage: (msg) => {
           handleRelayMessage(msg);
         },
@@ -548,8 +557,10 @@ export function useVoice({
         });
         if (!response.ok) throw new Error("Could not save interview progress");
         trackedMessagesRef.current.splice(0, messages.length);
+        retryProgressRef.current = null;
       };
       saveQueueRef.current = saveQueueRef.current.then(persist).catch((error) => {
+        retryProgressRef.current = persist;
         log.error("Failed to save progress:", error);
       });
       await saveQueueRef.current;
@@ -1029,6 +1040,10 @@ export function useVoice({
 
   /** Send whiteboard image to the relay for agent context */
   const sendWhiteboardUpdate = useCallback((imageDataUrl: string) => {
+    if (imageDataUrl.length > MAX_WHITEBOARD_DATA_URL_CHARS) {
+      log.warn("Skipped oversized whiteboard snapshot");
+      return;
+    }
     latestWhiteboardUpdateRef.current = imageDataUrl;
     relayConnectorRef.current?.sendJson({ type: "whiteboard_update", imageDataUrl });
   }, []);

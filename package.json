@@ -2,7 +2,7 @@
   "name": "interview-copilot",
   "version": "0.3.1",
   "private": true,
-  "description": "Interview Copilot — unified AI & Human interview platform. AI Interview Mode (automated) + Human Interview Mode (live AI copilot). Built on the open-source Aural platform (https://github.com/1146345502/aural-oss).",
+  "description": "Interview Copilot — unified AI & Human interview platform. AI Interview Mode (automated) + Human Interview Mode (live AI copilot). Built on the open-source Antifirm platform (https://github.com/YATIN-K8/Interview-copilot).",
   "license": "MIT",
   "author": "Interview Copilot",
   "scripts": {

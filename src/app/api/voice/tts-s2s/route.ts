@@ -1,6 +1,11 @@
 import { isAbortError } from "@/lib/abort-error";
 import { createLogger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getAuthUser } from "@/lib/auth";
+import { hasCandidateSession } from "@/lib/candidate-session";
+import { reserveUsage } from "@/lib/usage-admission";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import {
     detectTtsSourceEncoding,
     isTtsAuthConfigured,
@@ -19,13 +24,46 @@ const TTS_RESOURCE_ID = process.env.DOUBAO_TTS_RESOURCE_ID || "seed-tts-2.0";
 const TTS_VOICE_ZH = process.env.DOUBAO_VOICE_ZH || "";
 const TTS_VOICE_EN = process.env.DOUBAO_VOICE_EN || "";
 const TTS_SPEECH_RATE = resolveTtsSpeechRate();
+const requestSchema = z.object({
+  text: z.string().trim().min(1).max(4000),
+  language: z.string().max(35).optional(),
+  sessionId: z.string().uuid().optional(),
+});
+const MAX_REQUEST_BYTES = 24 * 1024;
+
+async function readLimitedBody(req: Request): Promise<string | null> {
+  const contentLength = Number(req.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) return null;
+  if (!req.body) return "";
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > MAX_REQUEST_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
 
 type TtsClientFormat = "wav" | "mp3" | "pcm_f32le";
 
 function resolveClientFormat(req: Request): TtsClientFormat {
   const url = new URL(req.url);
   const queryFormat = url.searchParams.get("format")?.toLowerCase();
-  const format = req.headers.get("x-aural-tts-format")?.toLowerCase();
+  const format = req.headers.get("x-antifirm-tts-format")?.toLowerCase();
   const accept = req.headers.get("accept")?.toLowerCase() || "";
 
   /** Raw float32 LE — only for callers that decode PCM manually (not HTMLAudioElement). */
@@ -130,18 +168,31 @@ function toArrayBuffer(input: Uint8Array): ArrayBuffer {
  * `?format=pcm_f32le` only if the client decodes raw PCM itself.
  */
 export async function POST(req: Request) {
-  let body: { text?: unknown; language?: unknown };
+  let body: unknown;
   try {
-    body = await req.json();
+    const raw = await readLimitedBody(req);
+    if (raw === null) return NextResponse.json({ error: "TTS request is too large" }, { status: 413 });
+    body = JSON.parse(raw);
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const rawText = typeof body.text === "string" ? body.text.trim() : "";
-  const language = typeof body.language === "string" ? body.language : undefined;
+  const input = requestSchema.safeParse(body);
+  if (!input.success) return NextResponse.json({ error: "Invalid TTS request" }, { status: 400 });
+  const { text: rawText, language, sessionId } = input.data;
 
-  if (!rawText) {
-    return NextResponse.json({ error: "Missing text" }, { status: 400 });
+  const user = await getAuthUser();
+  let usageScope = user?.id;
+  if (!usageScope) {
+    if (!sessionId || !hasCandidateSession(sessionId)) {
+      return NextResponse.json({ error: "Interview access required" }, { status: 401 });
+    }
+    const { data: session } = await supabaseAdmin.from("sessions")
+      .select("status").eq("id", sessionId).maybeSingle();
+    if (!session || session.status !== "IN_PROGRESS") {
+      return NextResponse.json({ error: "This interview session has ended" }, { status: 409 });
+    }
+    usageScope = `candidate:${sessionId}`;
   }
 
   if (
@@ -155,6 +206,14 @@ export async function POST(req: Request) {
       { error: "Doubao TTS credentials not configured" },
       { status: 503 }
     );
+  }
+
+  const delay = await reserveUsage(usageScope, "tts", Math.max(1, Math.ceil(rawText.length / 500)));
+  if (delay) {
+    return NextResponse.json({ error: "TTS allowance reached for today." }, {
+      status: 429,
+      headers: { "Retry-After": String(delay) },
+    });
   }
 
   const abort = new AbortController();
@@ -223,8 +282,8 @@ export async function POST(req: Request) {
       headers: {
         "Content-Type": contentType,
         "Cache-Control": "no-store",
-        "X-Aural-TTS-Format": responseFormat,
-        "X-Aural-TTS-Provider": "seed-tts-2.0",
+        "X-Antifirm-TTS-Format": responseFormat,
+        "X-Antifirm-TTS-Provider": "seed-tts-2.0",
       },
     });
   } catch (err) {

@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { getAuthUser } from "@/lib/auth";
+import { generationAllowance } from "@/lib/usage-admission";
 import { createLogger } from "@/lib/logger";
 const log = createLogger("api/ai/parse-resume");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -69,6 +70,11 @@ export async function POST(req: Request) {
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (file.size > 12 * 1024 * 1024) {
+      return new Response(JSON.stringify({ error: "Resume file is too large" }), {
+        status: 413, headers: { "Content-Type": "application/json" },
+      });
+    }
 
     // Extract text locally using pdf-parse (preserves emails reliably)
     const buffer = Buffer.from(await file.arrayBuffer());
@@ -81,6 +87,14 @@ export async function POST(req: Request) {
         { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
+    if (resumeText.length > 40000) {
+      return new Response(JSON.stringify({ error: "Resume text is too long to parse" }), {
+        status: 413, headers: { "Content-Type": "application/json" },
+      });
+    }
+
+    const limited = await generationAllowance(user);
+    if (limited) return limited;
 
     const { client, model } = getClient();
 

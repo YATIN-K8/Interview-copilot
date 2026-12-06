@@ -1,4 +1,5 @@
 "use client";
+import { readStoredValue } from "@/lib/migrated-storage";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 
@@ -12,7 +13,7 @@ type AppLocaleContextValue = {
   t: (key: string, params?: Record<string, string | number>) => string;
 };
 
-const STORAGE_KEY = "aural.app.locale";
+const STORAGE_KEY = "antifirm.app.locale";
 
 const translations: TranslationMap = {
   en: {
@@ -83,7 +84,7 @@ const translations: TranslationMap = {
     "header.projectList": "Projects",
     "header.newProject": "New Project",
     "auth.welcomeBack": "Welcome back",
-    "auth.signInSubtitle": "Sign in to your Interview Copilot account",
+    "auth.signInSubtitle": "Sign in to your Antifirm account",
     "auth.googleSignIn": "Continue with Google",
     "auth.email": "Email",
     "auth.emailPlaceholder": "you@example.com",
@@ -434,7 +435,7 @@ const translations: TranslationMap = {
     "header.projectList": "项目",
     "header.newProject": "新建项目",
     "auth.welcomeBack": "欢迎回来",
-    "auth.signInSubtitle": "登录你的 Interview Copilot 账户",
+    "auth.signInSubtitle": "登录你的 Antifirm 账户",
     "auth.googleSignIn": "使用 Google 继续",
     "auth.email": "邮箱",
     "auth.emailPlaceholder": "you@example.com",
@@ -708,7 +709,7 @@ const AppLocaleContext = createContext<AppLocaleContextValue | null>(null);
 
 function resolveInitialLocale(): { locale: AppLocale; isExplicit: boolean } {
   if (typeof window === "undefined") return { locale: "en", isExplicit: false };
-  const stored = window.localStorage.getItem(STORAGE_KEY);
+  const stored = readStoredValue(STORAGE_KEY);
   if (stored === "zh" || stored === "en") return { locale: stored, isExplicit: true };
   const browserLocale: AppLocale = window.navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
   return { locale: browserLocale, isExplicit: false };

@@ -14,7 +14,7 @@ export function VoiceOrb({ state, audioLevel }: { state: OrbState; audioLevel: n
         <span className="absolute inset-[12%] rounded-full bg-current opacity-20 blur-2xl motion-safe:transition-transform" style={{ transform: `scale(${1 + level * .35})` }} />
         <span className="absolute inset-[7%] rounded-full border border-current opacity-15 motion-safe:transition-transform" style={{ transform: `scale(${1 + level * .12})` }} />
         <span className="absolute inset-[15%] rounded-full border border-current opacity-25 motion-safe:transition-transform" style={{ transform: `scale(${1 + level * .18})` }} />
-        <span className="relative size-[58%] rounded-full shadow-xl ring-1 ring-current motion-safe:transition-transform dark:bg-gradient-to-br dark:from-indigo-400 dark:via-violet-500 dark:to-fuchsia-500 bg-gradient-to-br from-zinc-500 via-zinc-800 to-black" style={{ transform: `scale(${1 + level * .16})` }}>
+        <span className="relative size-[58%] rounded-full shadow-xl ring-1 ring-current motion-safe:transition-transform dark:bg-gradient-to-br dark:from-blue-400 dark:via-blue-500 dark:to-blue-500 bg-gradient-to-br from-zinc-500 via-zinc-800 to-black" style={{ transform: `scale(${1 + level * .16})` }}>
           <span className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.55),transparent_48%)]" />
         </span>
       </div>

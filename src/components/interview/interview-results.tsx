@@ -199,7 +199,9 @@ function SessionDetail({
 }) {
   const { toast } = useToast();
   const { currentOrg } = useOrg();
-  const summary = trpc.analysis.getSessionSummary.useQuery({ sessionId });
+  const summary = trpc.analysis.getSessionSummary.useQuery({ sessionId }, {
+    refetchInterval: (data) => data?.voiceReportState === "pending" ? 5000 : false,
+  });
   const completeSession = trpc.session.complete.useMutation();
   const [generating, setGenerating] = useState(false);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
@@ -269,6 +271,7 @@ function SessionDetail({
       summary.data &&
       (summary.data.status === "COMPLETED" || summary.data.status === "ABANDONED") &&
       !summary.data.summary &&
+      !summary.data.voiceReportState &&
       summary.data.messages.some((message: { role: string; contentType: string }) => message.role === "USER" && message.contentType === "TEXT")
     ) {
       autoTriggered.current = true;
@@ -663,19 +666,24 @@ function SessionDetail({
             {!summary.data?.summary && (
               <Card className="border-dashed">
                 <CardContent className="flex flex-col items-center justify-center py-12">
-                  {generating ? (
+                  {generating || summary.data?.voiceReportState === "pending" ? (
                     <>
                       <Loader2 className="mb-3 h-8 w-8 animate-spin text-primary" />
                       <p className="mb-1 font-medium">Generating Report...</p>
                       <p className="text-sm text-muted-foreground">
                         Analyzing the interview result. This may take a moment.
                       </p>
+                      {!generating && (
+                        <Button className="mt-4" variant="outline" onClick={handleRequestReport}>
+                          Generate now
+                        </Button>
+                      )}
                     </>
                   ) : (
                     <>
                       <Sparkles className="mb-3 h-8 w-8 text-muted-foreground" />
                       <p className="mb-1 font-medium">
-                        No report generated yet
+                        {summary.data?.voiceReportState === "needs_review" ? "Report needs attention" : "No report generated yet"}
                       </p>
                       <p className="mb-4 text-sm text-muted-foreground">
                         Generate an AI-powered analysis of this interview

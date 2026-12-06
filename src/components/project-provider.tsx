@@ -1,4 +1,5 @@
 "use client";
+import { readStoredValue } from "@/lib/migrated-storage";
 
 import {
   createContext,
@@ -12,7 +13,7 @@ import {
 import { trpc } from "@/lib/trpc/client";
 import { useOrg } from "@/components/org-provider";
 
-const STORAGE_KEY = "aural:currentProjectId";
+const STORAGE_KEY = "antifirm:currentProjectId";
 
 export interface ProjectInfo {
   id: string;
@@ -47,7 +48,7 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem(STORAGE_KEY);
+      return readStoredValue(STORAGE_KEY);
     }
     return null;
   });

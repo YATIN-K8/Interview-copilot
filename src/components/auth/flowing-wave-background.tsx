@@ -389,7 +389,7 @@ export default function FlowingWaveBackground({ active = true }: FlowingWaveBack
             haloColor = `rgba(224, 231, 255, ${brightness * 0.45})`;
           } else if (s.colorType === 1) {
             coreColor = `rgba(232, 215, 255, ${brightness * 0.95})`;
-            haloColor = `rgba(168, 85, 247, ${brightness * 0.40})`;
+            haloColor = `rgba(62, 113, 241, ${brightness * 0.40})`;
           } else {
             coreColor = `rgba(207, 250, 254, ${brightness * 0.95})`;
             haloColor = `rgba(34, 211, 238, ${brightness * 0.40})`;
@@ -474,7 +474,7 @@ export default function FlowingWaveBackground({ active = true }: FlowingWaveBack
           if (m.colorType === "violet") {
             grad.addColorStop(0.0, `rgba(255, 255, 255, ${alpha})`);
             grad.addColorStop(0.12, `rgba(216, 180, 254, ${alpha * 0.95})`);
-            grad.addColorStop(0.40, `rgba(168, 85, 247, ${alpha * 0.50})`);
+            grad.addColorStop(0.40, `rgba(62, 113, 241, ${alpha * 0.50})`);
             grad.addColorStop(1.0, "rgba(0, 0, 0, 0)");
           } else if (m.colorType === "cyan") {
             grad.addColorStop(0.0, `rgba(255, 255, 255, ${alpha})`);

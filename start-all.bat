@@ -2,13 +2,13 @@
 setlocal
 
 echo ============================================================
-echo     Aural.ai  ^|  Unified Startup (All Services)
+echo     Antifirm  ^|  Unified Startup (All Services)
 echo ============================================================
 echo.
 echo   [0] Docker Desktop Check
 echo   [1] Supabase Local Backend       ^>^>  http://127.0.0.1:64321
-echo   [2] Aural.ai Web Server (dev)    ^>^>  http://localhost:3000
-echo   [3] Aural.ai Voice Relay         ^>^>  ws://localhost:8767
+echo   [2] Antifirm Web Server (dev)    ^>^>  http://localhost:3000
+echo   [3] Antifirm Voice Relay         ^>^>  ws://localhost:8767
 echo   [4] Antifirm Interviewer UI      ^>^>  http://localhost:5173
 echo   [5] Antifirm FastAPI Backend     ^>^>  http://localhost:8000
 echo.
@@ -47,13 +47,13 @@ if %errorlevel% neq 0 (
 )
 echo.
 
-REM ── [2] Aural.ai Next.js dev server ──────────────────────────────────────────
-echo [2/5] Starting Aural.ai Web Server in dev mode (port 3000)...
-start "Aural Web Server" cmd /k "cd /d %~dp0 && npm run dev"
+REM ── [2] Antifirm Next.js dev server ──────────────────────────────────────────
+echo [2/5] Starting Antifirm Web Server in dev mode (port 3000)...
+start "Antifirm Web Server" cmd /k "cd /d %~dp0 && npm run dev"
 
-REM ── [3] Aural.ai AI Interview Voice Relay ──────────────────────────────────────────
+REM ── [3] Antifirm AI Interview Voice Relay ──────────────────────────────────────────
 echo [3/5] Starting AI Interview Voice Relay (port 8767)...
-start "Aural Voice Relay" cmd /k "cd /d %~dp0 && npm run dev:interview-voice"
+start "Antifirm Voice Relay" cmd /k "cd /d %~dp0 && npm run dev:interview-voice"
 
 REM ── [4] Antifirm Interviewer Vite frontend ────────────────────────────────────
 echo [4/5] Starting Antifirm Interviewer UI (port 5173)...
@@ -67,7 +67,7 @@ echo.
 echo Waiting for services to boot...
 timeout /t 8 /nobreak >nul
 
-echo Opening Aural.ai in browser...
+echo Opening Antifirm in browser...
 start http://localhost:3000
 
 echo.
@@ -76,7 +76,7 @@ echo  ALL SERVICES RUNNING
 echo ============================================================
 echo.
 echo  Supabase Studio   ^>^>  http://127.0.0.1:64323
-echo  Aural.ai          ^>^>  http://localhost:3000
+echo  Antifirm          ^>^>  http://localhost:3000
 echo  Human Interview   ^>^>  http://localhost:3000/human-interview
 echo  Antifirm API      ^>^>  http://localhost:8000/docs
 echo.

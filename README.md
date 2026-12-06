@@ -4,7 +4,7 @@
 1. **AI Interview Mode** — A fully autonomous, voice-driven AI that conducts the interview, asks follow-up questions, and generates a scorecard.
 2. **Human Interview Mode** — A LiveKit-powered WebRTC video room where a recruiter leads the interview while an AI "Copilot" listens in real-time, suggests follow-up questions, validates resume claims, and generates an evidence-backed scorecard.
 
-Built on the foundations of the open-source Aural platform, this application unifies real-time WebSockets, WebRTC video, and asynchronous LLM pipelines into a single Next.js monolith.
+This application unifies real-time WebSockets, WebRTC video, and asynchronous LLM pipelines into a single Next.js monolith.
 
 ---
 
@@ -49,6 +49,14 @@ When you pull this repository for the first time, follow these steps to initiali
 3. Run `npm run dev` and `npm run dev:interview-voice` in separate terminals. The launcher selects Groq when the configured endpoint is Groq. Set `NEXT_PUBLIC_OPENAI_VOICE_RELAY_URL=ws://localhost:8767` and `NEXT_PUBLIC_VOICE_RELAY_PRIMARY=openai` for the local relay.
 4. Open **Interviews → Create Interview → AI Generator**. Paste a job description or attach a JD PDF, generate and review the plan, publish it, then send a candidate invite. New voice interviews enable integrity monitoring by default. Candidates receive two warnings and the session closes on the third detected departure.
 5. Open the interview's **Results** tab to review the transcript, evaluation and verified quotes.
+
+Manual quick launch requires a UUID in the `Idempotency-Key` header. Reuse it for retries of the same launch, and use a new UUID for a new interview.
+
+For AI report recovery, schedule an authenticated GET to `/api/voice/retry-reports` using `Authorization: Bearer <CRON_SECRET>`. Run it every minute when the hosting plan supports that cadence. Apply the Supabase migrations before enabling the scheduler.
+
+For hosted human interviews, set `MEET_FRONTEND_ORIGIN` to the public HTTPS Meet origin, `MEET_INTERNAL_API_URL` to its HTTPS API URL, and `MEET_BRIDGE_ORIGIN` to the Antifirm origin. Use subdomains of the same site for Antifirm and Meet, and set the same `MEET_SHARED_COOKIE_DOMAIN` on both backends so the embedded host can receive the Meet session. Use a dedicated parent domain for the platform. Set `VITE_INTERVIEW_PLATFORM_ORIGIN` on the Meet frontend and `INTERVIEW_DASHBOARD_CALLBACK_URL` on the Meet report worker.
+
+The hosted relay requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to enforce voice turn quotas and organization leases. The defaults are 300 model turns per interview owner per day and four active voice interviews per organization.
 
 Deployments need HTTPS for the microphone and a reachable WSS URL for the relay. Configure the browser origin in `GROQ_VOICE_ALLOWED_ORIGINS` and use the same `VOICE_RELAY_SECRET` in the app and relay.
 

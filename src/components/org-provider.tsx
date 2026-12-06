@@ -1,4 +1,5 @@
 "use client";
+import { readStoredValue } from "@/lib/migrated-storage";
 
 import {
   createContext,
@@ -12,7 +13,7 @@ import {
 import { trpc } from "@/lib/trpc/client";
 import { useAuth } from "@/components/auth-provider";
 
-const STORAGE_KEY = "aural:currentOrgId";
+const STORAGE_KEY = "antifirm:currentOrgId";
 
 export interface OrgInfo {
   id: string;
@@ -45,7 +46,7 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
-      return localStorage.getItem(STORAGE_KEY);
+      return readStoredValue(STORAGE_KEY);
     }
     return null;
   });

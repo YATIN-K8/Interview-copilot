@@ -90,7 +90,7 @@ const QUESTION_TYPE_META: Record<
     icon: ListChecks,
     label: "Multiple Choice",
     badgeClass:
-      "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300",
+      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
   },
   CODING: {
     icon: Code2,

@@ -91,7 +91,7 @@ export async function POST(req: Request) {
       const res = await fetch(targetUrl, {
         headers: {
           "User-Agent":
-            "Mozilla/5.0 (compatible; AuralBot/1.0; +https://aural.app)",
+            "Mozilla/5.0 (compatible; AntifirmBot/1.0; +https://interview-copilot-brown-one.vercel.app)",
           Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         },
         signal: AbortSignal.timeout(15_000),

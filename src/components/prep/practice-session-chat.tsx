@@ -2139,9 +2139,9 @@ export function PracticeSessionChat({
 
 function DrillBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
-    <div className="mb-2 flex items-center gap-2 rounded-xl border border-violet-300/60 bg-violet-50/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm dark:border-violet-900/50 dark:bg-violet-950/60">
+    <div className="mb-2 flex items-center gap-2 rounded-xl border border-blue-300/60 bg-blue-50/95 px-3 py-2 text-xs shadow-sm backdrop-blur-sm dark:border-blue-900/50 dark:bg-blue-950/60">
       <Mic
-        className="h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400"
+        className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400"
         aria-hidden
       />
       <p className="min-w-0 flex-1 leading-relaxed">
@@ -2895,9 +2895,9 @@ function VoiceDeliveryPanel({
   ] as const;
 
   return (
-    <div className="rounded-lg border border-violet-200/60 bg-gradient-to-br from-violet-50/80 to-background p-4 dark:border-violet-900/40 dark:from-violet-950/25">
+    <div className="rounded-lg border border-blue-200/60 bg-gradient-to-br from-blue-50/80 to-background p-4 dark:border-blue-900/40 dark:from-blue-950/25">
       <div className="flex items-center gap-2 text-sm font-semibold">
-        <Waves className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+        <Waves className="h-4 w-4 text-blue-600 dark:text-blue-400" />
         Voice delivery
       </div>
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -2927,18 +2927,18 @@ function VoiceDeliveryPanel({
         ))}
       </div>
       {delivery.timeline && delivery.timeline.length > 0 ? (
-        <div className="mt-4 border-t border-violet-200/50 pt-3 dark:border-violet-900/30">
+        <div className="mt-4 border-t border-blue-200/50 pt-3 dark:border-blue-900/30">
           <VoiceDeliveryTimeline delivery={delivery} compact />
         </div>
       ) : null}
       {delivery.tips.length > 0 ? (
-        <ul className="mt-4 space-y-2 border-t border-violet-200/50 pt-3 dark:border-violet-900/30">
+        <ul className="mt-4 space-y-2 border-t border-blue-200/50 pt-3 dark:border-blue-900/30">
           {delivery.tips.map((tip) => (
             <li
               key={tip}
               className="flex gap-2 text-sm leading-relaxed text-muted-foreground"
             >
-              <Mic className="mt-0.5 h-3.5 w-3.5 shrink-0 text-violet-600 dark:text-violet-400" />
+              <Mic className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" />
               <span>{tip}</span>
             </li>
           ))}

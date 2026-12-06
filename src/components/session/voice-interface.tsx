@@ -247,20 +247,30 @@ function upsertFinalVoiceTranscript(messages: Message[], text: string): Message[
   return [...messages, nextMessage];
 }
 
-function svgToPngDataUrl(svgDataUrl: string, maxWidth = 1024): Promise<string | null> {
+function svgToJpegDataUrl(
+  svgDataUrl: string,
+  maxWidth = 1024,
+  maxHeight = 1024,
+): Promise<string | null> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
-      const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+      let scale = Math.min(1, maxWidth / img.width, maxHeight / img.height);
       const canvas = document.createElement("canvas");
-      canvas.width = Math.round(img.width * scale);
-      canvas.height = Math.round(img.height * scale);
       const ctx2d = canvas.getContext("2d");
       if (!ctx2d) { resolve(null); return; }
-      ctx2d.fillStyle = "#fff";
-      ctx2d.fillRect(0, 0, canvas.width, canvas.height);
-      ctx2d.drawImage(img, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/png"));
+      let image: string | null = null;
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx2d.fillStyle = "#fff";
+        ctx2d.fillRect(0, 0, canvas.width, canvas.height);
+        ctx2d.drawImage(img, 0, 0, canvas.width, canvas.height);
+        image = canvas.toDataURL("image/jpeg", 0.72);
+        if (image.length <= 400_000) { resolve(image); return; }
+        scale *= 0.75;
+      }
+      resolve(image && image.length <= 400_000 ? image : null);
     };
     img.onerror = () => resolve(null);
     img.src = svgDataUrl;
@@ -707,8 +717,8 @@ export function VoiceInterface({
       if (wb) {
         wb.getImageDataUrl().then((svgUrl) => {
           if (!svgUrl) return;
-          svgToPngDataUrl(svgUrl).then((pngUrl) => {
-            if (pngUrl) voice.sendWhiteboardUpdate(pngUrl);
+          svgToJpegDataUrl(svgUrl).then((jpegUrl) => {
+            if (jpegUrl) voice.sendWhiteboardUpdate(jpegUrl);
           }).catch(() => { });
         }).catch(() => { });
       }

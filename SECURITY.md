@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-The following versions of Aural are currently supported with security updates:
+The following versions of Antifirm are currently supported with security updates:
 
 | Version | Supported          |
 | ------- | ------------------ |
@@ -15,7 +15,7 @@ Please do not open public issues for security vulnerabilities. Public disclosure
 
 ### How to Report
 
-Report security vulnerabilities by emailing **security@aural-ai.com**.
+Submit a [private vulnerability report](https://github.com/YATIN-K8/Interview-copilot/security/advisories/new) to the maintainers.
 
 ### What to Include in Your Report
 

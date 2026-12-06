@@ -138,7 +138,7 @@ export default function RoleDetailPage() {
           onClick={() => setShowAdd(s => !s)}
           style={{
             padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer",
-            background: "linear-gradient(135deg, #A09AF7, #7c6fef)", color: "white",
+            background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", color: "white",
             fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8, transition: "opacity 0.2s",
           }}
           onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
@@ -177,7 +177,7 @@ export default function RoleDetailPage() {
               id="save-candidate-btn" type="submit"
               style={{
                 padding: "10px 20px", borderRadius: 8, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg, #A09AF7, #7c6fef)", color: "white", fontSize: 13, fontWeight: 600,
+                background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", color: "white", fontSize: 13, fontWeight: 600,
               }}
             >
               Save Candidate
@@ -204,7 +204,7 @@ export default function RoleDetailPage() {
           onDragLeave={() => setDragOver(false)}
           onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f); }}
           style={{
-            border: `2px dashed ${dragOver ? "#A09AF7" : "hsl(var(--foreground) / 0.12)"}`,
+            border: `2px dashed ${dragOver ? "#9ab4f7" : "hsl(var(--foreground) / 0.12)"}`,
             borderRadius: 10, padding: "32px 20px", textAlign: "center", cursor: "pointer",
             background: dragOver ? "rgba(160,154,247,0.06)" : "transparent",
             transition: "all 0.2s",
@@ -227,7 +227,7 @@ export default function RoleDetailPage() {
 
         {loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
-            <Loader2 size={28} style={{ color: "#A09AF7", animation: "spin 0.7s linear infinite" }} />
+            <Loader2 size={28} style={{ color: "#9ab4f7", animation: "spin 0.7s linear infinite" }} />
           </div>
         ) : candidates.length === 0 ? (
           <div style={{ textAlign: "center", padding: 48, color: "hsl(var(--muted-foreground))" }}>
@@ -267,7 +267,7 @@ export default function RoleDetailPage() {
               {sortedCandidates.map(c => (
                 scoring === c.id ? (
                   <tr key={c.id} style={{ borderBottom: "1px solid hsl(var(--foreground) / 0.05)" }}>
-                    <td colSpan={6} style={{ textAlign: "center", padding: 20, color: "#A09AF7" }}>
+                    <td colSpan={6} style={{ textAlign: "center", padding: 20, color: "#9ab4f7" }}>
                       <Loader2 size={18} style={{ display: "inline", animation: "spin 0.7s linear infinite", marginRight: 8 }} />
                       Scoring {c.name}...
                     </td>
@@ -282,7 +282,7 @@ export default function RoleDetailPage() {
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div style={{
                           width: 32, height: 32, borderRadius: "50%",
-                          background: "linear-gradient(135deg, #A09AF7, #7c6fef)",
+                          background: "linear-gradient(135deg, #9ab4f7, #6f93ef)",
                           display: "flex", alignItems: "center", justifyContent: "center",
                           fontSize: 13, fontWeight: 700, color: "white", flexShrink: 0,
                         }}>
@@ -326,7 +326,7 @@ export default function RoleDetailPage() {
                                 {k.replace(/_/g, " ")}
                               </span>
                               <div style={{ flex: 1, height: 2, background: "hsl(var(--foreground) / 0.06)", borderRadius: 1 }}>
-                                <div style={{ width: `${v}%`, height: "100%", background: "#A09AF7", borderRadius: 1 }} />
+                                <div style={{ width: `${v}%`, height: "100%", background: "#9ab4f7", borderRadius: 1 }} />
                               </div>
                               <span style={{ fontSize: 9, color: "hsl(var(--muted-foreground))", width: 18, textAlign: "right" }}>{v.toFixed(0)}</span>
                             </div>
@@ -352,7 +352,7 @@ export default function RoleDetailPage() {
                             onClick={() => handleScore(c.id)}
                             style={{
                               padding: "6px 12px", borderRadius: 7, border: "none", cursor: "pointer",
-                              background: "rgba(160,154,247,0.1)", color: "#A09AF7", fontSize: 12, fontWeight: 600,
+                              background: "rgba(160,154,247,0.1)", color: "#9ab4f7", fontSize: 12, fontWeight: 600,
                               display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s",
                             }}
                             onMouseEnter={e => (e.currentTarget.style.background = "rgba(160,154,247,0.2)")}

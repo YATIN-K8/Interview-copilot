@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { analyzeJD } from "@/lib/interviewer-ai";
 import { listRoles, createRole, getProject } from "@/lib/interviewer-db";
+import { generationAllowance } from "@/lib/usage-admission";
 
 // GET  /api/interviewer/jd/projects/[projectId]/roles
 // POST /api/interviewer/jd/projects/[projectId]/roles
@@ -35,6 +36,9 @@ export async function POST(
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     const body = await req.json();
     const { title, jd_text, weights } = body;
+
+    const limited = await generationAllowance(user);
+    if (limited) return limited;
 
     const { rubric } = await analyzeJD(jd_text, title);
 

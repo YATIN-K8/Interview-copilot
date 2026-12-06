@@ -26,7 +26,7 @@ type PriorAttemptRow = {
 };
 
 export type LoadedPrepFeedbackContext = {
-  user: { id: string };
+  user: { id: string; email?: string | null };
   session: PrepSessionRow;
   interview: InterviewForPrep;
   orgId: string | null;
@@ -115,7 +115,7 @@ export async function loadPrepFeedbackContext(
   }
 
   return {
-    user: { id: user.id },
+    user: { id: user.id, email: user.email },
     session,
     interview,
     orgId,

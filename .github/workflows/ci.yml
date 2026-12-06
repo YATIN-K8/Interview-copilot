@@ -28,3 +28,18 @@ jobs:
 
       - name: Test
         run: npm run test:web --if-present
+
+      - name: Production Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-unused-anon-key
+          SUPABASE_URL: http://127.0.0.1:54321
+          SUPABASE_SERVICE_ROLE_KEY: ci-unused-service-key
+          NEXTAUTH_SECRET: ci-build-only-secret
+
+      - name: Install browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser functional tests
+        run: npm run test:functional

@@ -13,6 +13,7 @@ import { extractJson } from "@/lib/ai/extract-json";
 import { buildPrepFollowUpPrompt } from "@/lib/ai/prompts/prep";
 import { getProvider, REPORT_MODEL } from "@/lib/ai/registry";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { generationAllowance } from "@/lib/usage-admission";
 
 type RawFollowUp = {
   shouldContinue?: boolean;
@@ -126,6 +127,9 @@ export async function POST(req: Request) {
         headers: { "Content-Type": "application/json" },
       });
     }
+
+    const limited = await generationAllowance(user);
+    if (limited) return limited;
 
     const remainingAfterThis = Math.max(0, maxTurns - completedTurns - 1);
     const initialFeedback = (attempt.feedback ?? {}) as { summary?: string };

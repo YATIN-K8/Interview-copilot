@@ -25,7 +25,7 @@ const TranscriptOverlay = React.forwardRef<HTMLDivElement, TranscriptOverlayProp
                 <span className="q-label">Question {entry.questionNum}</span>
               )}
               {!entry.questionNum && entry.speaker === 'candidate' && (
-                <span style={{ fontSize: 12, fontWeight: 600, color: '#a855f7' }}>
+                <span style={{ fontSize: 12, fontWeight: 600, color: '#5583f7' }}>
                   {candidateName}
                 </span>
               )}

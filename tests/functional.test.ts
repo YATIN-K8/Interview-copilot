@@ -6,6 +6,7 @@ import { dirname, resolve } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { encode } from "next-auth/jwt";
 import { chromium, type Browser, type Page, type Route } from "playwright";
 
 const APP_CWD = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,6 +16,10 @@ type RelayConnection = {
   path: string;
 };
 
+const fixtureSessionId = "4ecfd4a0-3ee2-469e-a837-d362507cb0f9";
+const fixtureAuthSecret = "functional-test-only-auth-secret";
+let candidateCookie = "";
+let recruiterCookie = "";
 let browser: Browser;
 let serverProcess: ChildProcess;
 let baseUrl = "";
@@ -70,6 +75,25 @@ data: [DONE]
           questionEvaluations: [{ question: fixtureQuestion.text, score: 8 }],
         }) } }] });
       }
+    } else if (url.pathname === "/rest/v1/interviews") {
+      json({ ...fixtureInterview, id: "356c7537-611d-45ef-a5aa-ba09faf4fad3", isActive: true, requireInvite: false });
+    } else if (url.pathname === "/rest/v1/rpc/reserve_interview_usage") {
+      json(0);
+    } else if (url.pathname === "/rest/v1/candidates") {
+      assert.equal(url.searchParams.get("inviteToken"), "eq.functional-interview-invite");
+      json({
+        inviteExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+        interview: { ...fixtureInterview, isActive: true, requireInvite: true },
+      });
+    } else if (url.pathname === "/rest/v1/rpc/create_invite_session") {
+      json({ id: fixtureSessionId });
+    } else if (url.pathname === "/rest/v1/projects") {
+      json({ organizationId: fixtureUser });
+    } else if (url.pathname === "/rest/v1/rpc/save_voice_progress") {
+      const progress = JSON.parse(raw);
+      fixtureMessages.push(...progress.p_messages);
+      fixtureSession.currentQuestionId = progress.p_question_id;
+      json(null);
     } else if (url.pathname === "/rest/v1/sessions") {
       if (req.method === "PATCH") {
         Object.assign(fixtureSession, JSON.parse(raw));
@@ -144,7 +168,11 @@ function startAppServer(port: number, fixtureUrl: string): ChildProcess {
     cwd: APP_CWD,
     env: {
       ...process.env,
+      NEXTAUTH_SECRET: fixtureAuthSecret,
+      NEXTAUTH_URL: `http://127.0.0.1:${port}`,
+      VOICE_RELAY_SECRET: "functional-test-only-relay-secret",
       NODE_ENV: "development",
+      INTERVIEW_BUILD_DIR: "build/functional-next",
       ENABLE_FUNCTIONAL_TEST_PAGES: "1",
       NEXT_PUBLIC_SUPABASE_URL: fixtureUrl,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "fixture-anon",
@@ -173,6 +201,11 @@ function startAppServer(port: number, fixtureUrl: string): ChildProcess {
 
 async function stopProcess(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null) return;
+  if (process.platform === "win32" && child.pid) {
+    const cleanup = spawn("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+    await once(cleanup, "exit");
+    return;
+  }
   child.kill("SIGTERM");
   await Promise.race([
     once(child, "exit"),
@@ -233,11 +266,29 @@ before(async () => {
   serverProcess = startAppServer(port, fixtureUrl);
   await waitForHttp(`${baseUrl}/login`);
   // Compile the voice harness before Playwright starts its navigation timeout.
-  await waitForHttp(`${baseUrl}/functional-tests/voice`, 120_000);
+  recruiterCookie = await encode({ secret: fixtureAuthSecret, token: { sub: fixtureUser, email: "fixture@example.test" } });
+  const harness = await fetch(`${baseUrl}/functional-tests/voice`, {
+    headers: { Cookie: "next-auth.session-token=" + recruiterCookie }, redirect: "error",
+  });
+  assert.equal(harness.status, 200);
   // Warm the ticket handler before timing relay connection and turn-taking.
+  const created = await fetch(`${baseUrl}/api/trpc/session.createFromInvite`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ json: { inviteToken: "functional-interview-invite" } }),
+  });
+  assert.equal(created.status, 200, await created.text());
+  candidateCookie = created.headers.getSetCookie().find(value => value.startsWith("candidate-"))!.split(";")[0];
+  const ticketInput = JSON.stringify({
+    interviewId: "356c7537-611d-45ef-a5aa-ba09faf4fad3",
+    sessionId: fixtureSessionId,
+  });
+  const anonymousTicket = await fetch(`${baseUrl}/api/voice/token`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: ticketInput,
+  });
+  assert.equal(anonymousTicket.status, 403);
   const ticket = await fetch(`${baseUrl}/api/voice/token`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: candidateCookie },
     body: JSON.stringify({
       interviewId: "356c7537-611d-45ef-a5aa-ba09faf4fad3",
       sessionId: "4ecfd4a0-3ee2-469e-a837-d362507cb0f9",
@@ -258,18 +309,59 @@ after(async () => {
   fixtureServer?.close();
 });
 
-test("entry routes lead to the existing generator and old candidate links lead to AI launch", async () => {
+test("signed-out entry routes lead to the authentication pages and old candidate links lead to AI launch", async () => {
   for (const path of ["/login", "/register", "/"]) {
     const response = await fetch(baseUrl + path);
-    assert.equal(new URL(response.url).pathname, "/interviews/new");
+    assert.equal(new URL(response.url).pathname, path === "/" ? "/login" : path);
   }
   const response = await fetch(baseUrl + "/interviews/example/prep", {redirect:"manual"});
   assert.equal(new URL(response.headers.get("location")!).pathname, "/interviews/example/edit");
   assert.equal(new URL(response.headers.get("location")!).searchParams.get("launch"), "ai");
 });
 
+async function interviewBrowserContext() {
+  const context = await browser.newContext({ locale: "en-US", permissions: ["microphone", "camera"] });
+  // Generate media inside each page so one test cannot retain another test's camera.
+  await context.addInitScript({ content: `
+    if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async ({ audio, video }) => {
+      const stream = new MediaStream();
+      if (video) {
+        const canvas = document.createElement("canvas");
+        const brush = canvas.getContext("2d");
+        const videoTrack = canvas.captureStream(15).getVideoTracks()[0];
+        const timer = setInterval(() => {
+          if (videoTrack.readyState === "ended") return clearInterval(timer);
+          brush.fillStyle = Date.now() % 2 ? "#222" : "#333";
+          brush.fillRect(0, 0, canvas.width, canvas.height);
+        }, 65);
+        stream.addTrack(videoTrack);
+      }
+      if (audio) {
+        const ctx = new AudioContext();
+        const destination = ctx.createMediaStreamDestination();
+        const tone = ctx.createOscillator();
+        tone.connect(destination);
+        tone.start();
+        await ctx.resume();
+        stream.addTrack(destination.stream.getAudioTracks()[0]);
+      }
+      return stream;
+    };
+  ` });
+  context.on("page", page => {
+    page.on("pageerror", error => console.error("Browser error:", error.message));
+  });
+  return context;
+}
+
+async function voiceBrowserContext() {
+  const context = await interviewBrowserContext();
+  await context.addCookies([{ name: "candidate-" + fixtureSessionId, value: candidateCookie.split("=")[1], url: baseUrl }, { name: "next-auth.session-token", value: recruiterCookie, url: baseUrl }]);
+  return context;
+}
+
 test("English interviews try the voice relay first and fail over to OpenAI", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
+  const context = await voiceBrowserContext();
   const page = await context.newPage();
   await page.goto(
     `${baseUrl}/functional-tests/voice?language=en&scenario=english-failover`,
@@ -280,6 +372,7 @@ test("English interviews try the voice relay first and fail over to OpenAI", asy
     5_000,
     "Expected functional voice harness mocks to be ready",
   );
+  await page.bringToFront();
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
   await waitForCondition(async () => (await readRelayConnections(page)).length === 2);
@@ -294,7 +387,7 @@ test("English interviews try the voice relay first and fail over to OpenAI", asy
 });
 
 test("Chinese interviews also try the voice relay first and fail over to OpenAI", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
+  const context = await voiceBrowserContext();
   const page = await context.newPage();
   await page.goto(
     `${baseUrl}/functional-tests/voice?language=zh-CN&scenario=chinese-failover`,
@@ -305,6 +398,7 @@ test("Chinese interviews also try the voice relay first and fail over to OpenAI"
     5_000,
     "Expected functional voice harness mocks to be ready",
   );
+  await page.bringToFront();
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
   await waitForCondition(async () => (await readRelayConnections(page)).length === 2);
@@ -319,7 +413,7 @@ test("Chinese interviews also try the voice relay first and fail over to OpenAI"
 });
 
 test("voice interview shows Thinking after user speech finalizes", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
+  const context = await voiceBrowserContext();
   const page = await context.newPage();
 
   await page.goto(
@@ -331,6 +425,7 @@ test("voice interview shows Thinking after user speech finalizes", async () => {
     5_000,
     "Expected functional voice harness mocks to be ready",
   );
+  await page.bringToFront();
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
   await waitForText(page, "Thinking...", 8_000);
@@ -345,7 +440,7 @@ test("voice interview shows Thinking after user speech finalizes", async () => {
 });
 
 test("voice interview keeps Thinking visible until the agent response returns", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
+  const context = await voiceBrowserContext();
   const page = await context.newPage();
 
   await page.goto(
@@ -357,6 +452,7 @@ test("voice interview keeps Thinking visible until the agent response returns", 
     5_000,
     "Expected functional voice harness mocks to be ready",
   );
+  await page.bringToFront();
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
   await waitForText(page, "Thinking...", 8_000);
@@ -389,7 +485,7 @@ test("voice interview keeps Thinking visible until the agent response returns", 
 });
 
 test("voice completion shows the farewell, waits for final save, and only then notifies the parent", async () => {
-  const context = await browser.newContext({ locale: "en-US" });
+  const context = await voiceBrowserContext();
   const page = await context.newPage();
   let resolveSave: (() => void) | null = null;
   const saveBodies: unknown[] = [];
@@ -418,9 +514,10 @@ test("voice completion shows the farewell, waits for final save, and only then n
     5_000,
     "Expected functional voice harness mocks to be ready",
   );
+  await page.bringToFront();
   await page.getByRole("button", { name: "Start Voice Interview" }).click();
 
-  await delay(1_500);
+  await waitForText(page, "Understood, we're all set. Thanks for your time today and take care.", 12_000);
   const earlyBodyText = (await page.locator("body").textContent()) ?? "";
   assert.equal(
     earlyBodyText.includes(
@@ -457,7 +554,7 @@ test("voice completion shows the farewell, waits for final save, and only then n
 });
 
 test("invite onboarding opens a voice room and closes it after the third recorded departure", async () => {
-  const context = await browser.newContext({ locale: "en-US", permissions: ["microphone"] });
+  const context = await interviewBrowserContext();
   const page = await context.newPage();
   let departures = 0;
   const sessionId = "a219bd71-2501-4b9b-8c6d-0a5fa95a9aa2";
@@ -519,6 +616,7 @@ test("invite onboarding opens a voice room and closes it after the third recorde
     assert.equal(await page.getByText("Screen Sharing", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Test Microphone" }).click();
     await page.getByRole("button", { name: "Enter interview" }).click();
+    await page.bringToFront();
     await page.getByRole("button", { name: "Start Voice Interview" }).click();
     await waitForText(page, interview.questions[0].text);
     assert.equal(await page.getByText("Next", { exact: true }).count(), 0);
@@ -545,17 +643,17 @@ test("JD generation and recruiter reporting use the actual API routes and saved 
   const authorization = "Bearer fixture-recruiter";
   const generated = await fetch(`${baseUrl}/api/ai/generate`, {
     method: "POST",
-    headers: { authorization, "Content-Type": "application/json" },
+    headers: { Cookie: "next-auth.session-token=" + recruiterCookie, authorization, "Content-Type": "application/json" },
     body: JSON.stringify({ jobDescription: jd, language: "en", durationMinutes: 15 }),
   });
   assert.equal(generated.status, 200);
   assert.ok((await generated.text()).includes(fixtureQuestion.text));
   assert.ok(modelInputs[0].includes(jd));
 
-  const sessionId = "97cb4ec8-8ab8-4a17-85ed-9b33a18c97a6";
+  const sessionId = fixtureSessionId;
   const saved = await fetch(`${baseUrl}/api/voice/save`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", Cookie: candidateCookie },
     body: JSON.stringify({
       sessionId, complete: true,
       messages: [
@@ -570,7 +668,7 @@ test("JD generation and recruiter reporting use the actual API routes and saved 
 
   const report = await fetch(`${baseUrl}/api/ai/summarize`, {
     method: "POST",
-    headers: { authorization, "Content-Type": "application/json" },
+    headers: { Cookie: "next-auth.session-token=" + recruiterCookie, authorization, "Content-Type": "application/json" },
     body: JSON.stringify({ sessionId }),
   });
   assert.equal(report.status, 200);

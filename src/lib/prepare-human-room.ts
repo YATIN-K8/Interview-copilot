@@ -8,7 +8,7 @@ export function prepareHumanRoom(interviewId: string): Promise<HumanRoom> {
   const request = fetch("/api/interviewer/interview?action=quick-launch", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ aural_interview_id: interviewId }),
+    body: JSON.stringify({ antifirm_interview_id: interviewId }),
   }).then(async response => {
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Could not open the interview room.");

@@ -1,12 +1,85 @@
 import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
+import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { updateInterview, type IInterview } from "@/lib/interviewer-db";
 
-// This adapter uses Meet's loopback-only development host session.
-const api = process.env.MEET_INTERNAL_API_URL || "http://localhost:8071/api/v1.0/";
-const origin = process.env.MEET_BRIDGE_ORIGIN || "http://localhost:3000";
+function meetConfig() {
+  const development = process.env.NODE_ENV !== "production";
+  const apiValue = process.env.MEET_INTERNAL_API_URL ||
+    (development ? "http://localhost:8071/api/v1.0/" : "");
+  const originValue = process.env.MEET_BRIDGE_ORIGIN ||
+    (development ? "http://localhost:3000" : "");
+  if (!apiValue || !originValue) {
+    throw new Error("Configure MEET_INTERNAL_API_URL and MEET_BRIDGE_ORIGIN for the hosted Meet service.");
+  }
+
+  let apiUrl: URL;
+  let bridgeUrl: URL;
+  try {
+    apiUrl = new URL(apiValue);
+    bridgeUrl = new URL(originValue);
+  } catch {
+    throw new Error("Meet service URLs are invalid.");
+  }
+  if (!development && ["localhost", "127.0.0.1", "[::1]"].includes(apiUrl.hostname)) {
+    throw new Error("MEET_INTERNAL_API_URL must point to the hosted Meet service in production.");
+  }
+  if (!development && apiUrl.protocol !== "https:") {
+    throw new Error("MEET_INTERNAL_API_URL must use HTTPS in production.");
+  }
+  if (!development && ["localhost", "127.0.0.1", "[::1]"].includes(bridgeUrl.hostname)) {
+    throw new Error("MEET_BRIDGE_ORIGIN must be the hosted Antifirm origin in production.");
+  }
+  if (!development && bridgeUrl.protocol !== "https:") {
+    throw new Error("MEET_BRIDGE_ORIGIN must use HTTPS in production.");
+  }
+  return {
+    api: apiUrl.href.endsWith("/") ? apiUrl.href : `${apiUrl.href}/`,
+    origin: bridgeUrl.origin,
+  };
+}
+
+export function meetFrontendOrigin() {
+  const configured = process.env.MEET_FRONTEND_ORIGIN;
+  if (!configured && process.env.NODE_ENV !== "production") return "http://localhost:3001";
+  let url: URL;
+  try {
+    url = new URL(configured ?? "");
+  } catch {
+    throw new Error("Configure a valid MEET_FRONTEND_ORIGIN.");
+  }
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password ||
+      (process.env.NODE_ENV === "production" && (url.protocol !== "https:" ||
+        ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)))) {
+    throw new Error("Configure an HTTPS MEET_FRONTEND_ORIGIN for the hosted Meet frontend.");
+  }
+  if (process.env.NODE_ENV === "production") {
+    const dashboard = new URL(process.env.MEET_BRIDGE_ORIGIN ?? "");
+    const domain = process.env.MEET_SHARED_COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\./, "");
+    const inDomain = (hostname: string) => hostname === domain || hostname.endsWith("." + domain);
+    if (!domain || !domain.includes(".") || !inDomain(url.hostname) || !inDomain(dashboard.hostname)) {
+      throw new Error("Host Antifirm and Meet on the same site and configure MEET_SHARED_COOKIE_DOMAIN.");
+    }
+  }
+  return url.origin;
+}
+
+const localCallbackPorts = [3000, 3391, 3394, 3407];
+
+function dashboardPort(requestHost: string) {
+  if (process.env.NODE_ENV === "production") {
+    // Hosted Meet uses its configured callback URL, not a local dashboard port.
+    return undefined;
+  }
+  const localMatch = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::(\d{1,5}))?$/i.exec(requestHost);
+  const port = localMatch?.[1] ? Number(localMatch[1]) : 3000;
+  if (!localCallbackPorts.includes(port)) {
+    throw new Error("Use port 3000, 3391, 3394, or 3407 for local Meet report delivery.");
+  }
+  return port;
+}
 
 export async function currentHost() {
   const user = await getAuthUser();
@@ -20,6 +93,7 @@ export function reportTicket(id: string, host: string) {
 }
 
 async function meetSession(host: string, interviewId: string) {
+  const { api, origin } = meetConfig();
   const secret = process.env.MEET_HOST_BRIDGE_SECRET;
   if (!secret) throw new Error("Meet host signing is unavailable.");
   const config = await fetch(api + "config/", { headers: { Origin: origin }, cache: "no-store" });
@@ -43,6 +117,7 @@ async function meetSession(host: string, interviewId: string) {
 export async function syncMeetReport(interview: IInterview, userId: string) {
   if (interview.meet_report || !interview.meet_room_slug) return interview;
   if (interview.meet_host_user_id !== userId) throw new Error("Interview owner mismatch.");
+  const { api, origin } = meetConfig();
   const { pairs } = await meetSession(userId, interview.id);
   const saved = await fetch(api + "interviews/saved/" + encodeURIComponent(interview.id) + "/", {
     headers: { Cookie: pairs.join("; "), Origin: origin }, cache: "no-store",
@@ -63,6 +138,10 @@ export async function syncMeetReport(interview: IInterview, userId: string) {
 }
 
 export async function prepareMeet(interview: IInterview, brief: string, userId: string, baselineQuestions?: string[]) {
+  const requestHost = (await headers()).get("host") || "";
+  const { api, origin } = meetConfig();
+  if (process.env.NODE_ENV === "production") meetFrontendOrigin();
+  const localDashboardPort = dashboardPort(requestHost);
   if (interview.meet_host_user_id && interview.meet_host_user_id !== userId) {
     throw new Error("This interview belongs to another workspace user.");
   }
@@ -75,7 +154,7 @@ export async function prepareMeet(interview: IInterview, brief: string, userId: 
       body: JSON.stringify({
         creation_key: interview.id,
         report_ticket: reportTicket(interview.id, userId),
-        dashboard_port: Number(new URL(process.env.NEXTAUTH_URL || origin).port) || 3000,
+        dashboard_port: localDashboardPort,
         brief: brief.trim().slice(0, 6000) || "Human interview",
         baseline_questions: baselineQuestions,
       }),

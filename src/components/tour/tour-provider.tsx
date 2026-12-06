@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
+import { readStoredValue } from "@/lib/migrated-storage";
 import {
   TOUR_STEPS,
   TOUR_EDIT_URL_KEY,
@@ -103,6 +104,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (active && pathname.includes("/edit/")) {
       try {
+        readStoredValue(TOUR_EDIT_URL_KEY);
         localStorage.setItem(TOUR_EDIT_URL_KEY, pathname);
       } catch {}
     }

@@ -136,13 +136,13 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
           const isLocal = c.from?.isLocal;
           return (
             <div key={i} style={{ display: "flex", gap: 10, flexDirection: isLocal ? "row-reverse" : "row" }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: isLocal ? "#A09AF7" : "rgba(160,154,247,0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: isLocal ? "#fff" : "hsl(var(--foreground))", flexShrink: 0, marginTop: 2 }}><User size={14} /></div>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: isLocal ? "#9ab4f7" : "rgba(160,154,247,0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: isLocal ? "#fff" : "hsl(var(--foreground))", flexShrink: 0, marginTop: 2 }}><User size={14} /></div>
               <div style={{ display: "flex", flexDirection: "column", alignItems: isLocal ? "flex-end" : "flex-start", maxWidth: "75%" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: "hsl(var(--foreground))" }}>{isLocal ? "You" : (c.from?.name || "Unknown")}</span>
                   <span style={{ fontSize: 10, color: "hsl(var(--muted-foreground))" }}>{new Date(c.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
-                <div style={{ background: isLocal ? "#A09AF7" : "rgba(160,154,247,0.3)", color: isLocal ? "#fff" : "hsl(var(--foreground))", padding: "8px 12px", borderRadius: 12, fontSize: 13, lineHeight: 1.4, wordBreak: "break-word" }}>{c.message}</div>
+                <div style={{ background: isLocal ? "#9ab4f7" : "rgba(160,154,247,0.3)", color: isLocal ? "#fff" : "hsl(var(--foreground))", padding: "8px 12px", borderRadius: 12, fontSize: 13, lineHeight: 1.4, wordBreak: "break-word" }}>{c.message}</div>
               </div>
             </div>
           );
@@ -151,7 +151,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
       <div style={{ padding: "12px 16px", borderTop: "1px solid hsl(var(--border))" }}>
         <div style={{ display: "flex", background: "hsl(var(--muted))", borderRadius: 24, padding: "4px 4px 4px 16px", alignItems: "center", border: "1px solid hsl(var(--border))" }}>
           <input type="text" placeholder="Send a message..." value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSend()} style={{ flex: 1, background: "none", border: "none", color: "hsl(var(--foreground))", fontSize: 13, outline: "none" }} />
-          <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ background: msg.trim() ? "#A09AF7" : "transparent", border: "none", color: msg.trim() ? "white" : "hsl(var(--muted-foreground))", cursor: msg.trim() ? "pointer" : "default", width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+          <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ background: msg.trim() ? "#9ab4f7" : "transparent", border: "none", color: msg.trim() ? "white" : "hsl(var(--muted-foreground))", cursor: msg.trim() ? "pointer" : "default", width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
             <Send size={14} />
           </button>
         </div>
@@ -187,7 +187,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave: () => 
       <button onClick={toggleMic} style={btnStyle(micOn)}>{micOn ? <Mic size={18} /> : <MicOff size={18} />}</button>
       <button onClick={toggleCam} style={btnStyle(camOn)}>{camOn ? <Video size={18} /> : <VideoOff size={18} />}</button>
       <button onClick={toggleScreen} style={{ ...btnStyle(true), background: screenOn ? "rgba(16,185,129,0.2)" : "hsl(var(--foreground) / 0.08)", color: screenOn ? "#10b981" : "hsl(var(--foreground))" }}><MonitorUp size={18} /></button>
-      <button onClick={() => setChatOpen(!chatOpen)} style={{ ...btnStyle(true), background: chatOpen ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.08)", color: chatOpen ? "#A09AF7" : "hsl(var(--foreground))" }}><MessageSquare size={18} /></button>
+      <button onClick={() => setChatOpen(!chatOpen)} style={{ ...btnStyle(true), background: chatOpen ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.08)", color: chatOpen ? "#9ab4f7" : "hsl(var(--foreground))" }}><MessageSquare size={18} /></button>
       <button onClick={onLeave} style={{ width: 52, height: 52, borderRadius: "50%", border: "none", cursor: "pointer", background: "#ef4444", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}><PhoneOff size={20} /></button>
     </div>
   );
@@ -218,11 +218,11 @@ export default function CandidateJoinPage() {
     <div style={{ width: "100vw", height: "100vh", background: "hsl(var(--background))", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 24px", borderBottom: "1px solid hsl(var(--foreground) / 0.06)", background: "hsl(var(--foreground) / 0.02)", flexShrink: 0 }}>
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #A09AF7, #7c6fef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Sparkles size={16} color="white" />
         </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--foreground))" }}>Interview Copilot</div>
+          <div style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--foreground))" }}>Antifirm</div>
           <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))" }}>Secure video session</div>
         </div>
         {status === "joined" && (
@@ -252,17 +252,17 @@ export default function CandidateJoinPage() {
       ) : (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ width: 420, padding: 40, background: "hsl(var(--foreground) / 0.03)", border: "1px solid hsl(var(--foreground) / 0.06)", borderRadius: 16, textAlign: "center" }}>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", margin: "0 auto 20px", background: "linear-gradient(135deg, #A09AF7, #7c6fef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 64, height: 64, borderRadius: "50%", margin: "0 auto 20px", background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Video size={28} color="white" />
             </div>
             <h1 style={{ fontSize: 22, fontWeight: 700, color: "hsl(var(--foreground))", marginBottom: 8 }}>Join Interview</h1>
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginBottom: 28, lineHeight: 1.5 }}>Enter your name to join the video interview session.<br />Make sure your camera and microphone are enabled.</p>
-            {status === "loading" && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#A09AF7" }}><Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} /><span style={{ fontSize: 13 }}>Connecting...</span></div>}
+            {status === "loading" && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#9ab4f7" }}><Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} /><span style={{ fontSize: 13 }}>Connecting...</span></div>}
             {status === "error" && <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 16 }}>Failed to connect. Please refresh and try again.</div>}
             {(status === "ready" || status === "error") && (
               <>
                 <input type="text" placeholder="Your full name" value={candidateName} onChange={(e) => setCandidateName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus style={{ width: "100%", padding: "12px 16px", fontSize: 14, background: "hsl(var(--foreground) / 0.04)", border: "1px solid hsl(var(--foreground) / 0.1)", borderRadius: 10, color: "hsl(var(--foreground))", outline: "none", marginBottom: 16, boxSizing: "border-box" }} />
-                <button onClick={handleJoin} disabled={!candidateName.trim()} style={{ width: "100%", padding: "12px 0", fontSize: 14, fontWeight: 700, background: candidateName.trim() ? "linear-gradient(135deg, #A09AF7, #7c6fef)" : "hsl(var(--foreground) / 0.05)", color: candidateName.trim() ? "white" : "hsl(var(--muted-foreground))", border: "none", borderRadius: 10, cursor: candidateName.trim() ? "pointer" : "not-allowed", transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <button onClick={handleJoin} disabled={!candidateName.trim()} style={{ width: "100%", padding: "12px 0", fontSize: 14, fontWeight: 700, background: candidateName.trim() ? "linear-gradient(135deg, #9ab4f7, #6f93ef)" : "hsl(var(--foreground) / 0.05)", color: candidateName.trim() ? "white" : "hsl(var(--muted-foreground))", border: "none", borderRadius: 10, cursor: candidateName.trim() ? "pointer" : "not-allowed", transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                   <Mic size={16} /> Join Meeting
                 </button>
                 <div style={{ marginTop: 20, display: "flex", justifyContent: "center", gap: 16, fontSize: 11, color: "hsl(var(--muted-foreground))" }}>

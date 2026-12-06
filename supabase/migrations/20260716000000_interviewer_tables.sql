@@ -6,7 +6,7 @@
 -- Projects
 create table if not exists interviewer_projects (
   id          uuid primary key default gen_random_uuid(),
-  org_id      uuid,                          -- tied to Aural.ai user id (nullable for quick-launch)
+  org_id      uuid,                          -- tied to Antifirm user id (nullable for quick-launch)
   name        text        not null,
   company     text        not null default '',
   headcount   int         not null default 1,

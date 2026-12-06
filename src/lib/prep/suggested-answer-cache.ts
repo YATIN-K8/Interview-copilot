@@ -1,10 +1,12 @@
+import { clearStoredValue, readStoredValue } from "@/lib/migrated-storage";
+
 export type SuggestedAnswerCacheEntry = {
   hint: string;
   questionType: string | null;
 };
 
 const cache = new Map<string, SuggestedAnswerCacheEntry>();
-const STORAGE_PREFIX = "aural_suggested_answer:";
+const STORAGE_PREFIX = "antifirm_suggested_answer:";
 
 export function suggestedAnswerCacheKey(
   userId: string,
@@ -62,7 +64,7 @@ export function getSuggestedAnswerCache(
 
   const storageKey = suggestedAnswerStorageKey(userId, interviewId, questionId);
   try {
-    const stored = storage.getItem(storageKey);
+    const stored = readStoredValue(storageKey);
     if (!stored) return undefined;
 
     const entry = normalizeCacheEntry(JSON.parse(stored));
@@ -96,6 +98,7 @@ export function setSuggestedAnswerCache(
   if (!storage) return;
 
   try {
+    readStoredValue(suggestedAnswerStorageKey(userId, interviewId, questionId));
     storage.setItem(
       suggestedAnswerStorageKey(userId, interviewId, questionId),
       JSON.stringify(normalized),
@@ -116,7 +119,7 @@ export function deleteSuggestedAnswerCache(
   if (!storage) return;
 
   try {
-    storage.removeItem(suggestedAnswerStorageKey(userId, interviewId, questionId));
+    clearStoredValue(suggestedAnswerStorageKey(userId, interviewId, questionId));
   } catch {
     // localStorage unavailable
   }

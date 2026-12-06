@@ -1,3 +1,4 @@
+import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { synthesizeInterviewSpeech } from "./interview-speech";
 import { config } from "dotenv";
@@ -149,6 +150,8 @@ const activeConnections = new Map<string, WebSocket>();
 
 function handleSession(socket: WebSocket) {
   let connectionKey: string | undefined;
+  let initializing = false;
+  let chargeTurn: ChargeVoiceTurn | undefined;
   function claimConnection(sessionId: string, purpose: string) {
     connectionKey = `${sessionId}:${purpose}`;
     activeConnections.get(connectionKey)?.close();
@@ -162,6 +165,7 @@ function handleSession(socket: WebSocket) {
   let done = false;
   let index = 0;
   let awaitingGreetingReply = false;
+  let awaitingIntroduction = false;
   let probes = 0;
   let code = "";
   const history: Turn[] = [];
@@ -200,10 +204,16 @@ function handleSession(socket: WebSocket) {
     history.push({ role: "user", content: text });
     if (awaitingGreetingReply) {
       awaitingGreetingReply = false;
+      awaitingIntroduction = true;
       const positive = /^(?:i(?: am|'m) (?:doing |feeling )?|doing |feeling )?(?:good|well|great|fine|pretty good|very well)[.! ,]*$/i.test(text.trim().replace(/,? (?:thanks|thank you)[.!]?$/i, ""));
       await speak(positive
         ? "Good to hear. Could you tell me a little about yourself?"
         : "Thanks for sharing. Could you tell me a little about yourself?");
+      return;
+    }
+    if (awaitingIntroduction) {
+      awaitingIntroduction = false;
+      await speak(questionText(context.questions[index]));
       return;
     }
     const limits: Record<string, number> = { LIGHT: 1, MODERATE: 2, DEEP: 4 };
@@ -217,6 +227,7 @@ function handleSession(socket: WebSocket) {
       const promptHistory = code
         ? [...history.slice(0, -1), { role: "user" as const, content: JSON.stringify({ answer: text, code }) }]
         : history;
+      await chargeTurn?.();
       turn = await decide(context, index, promptHistory, canProbe, abort.signal);
     } catch (error) {
       if (abort.signal.aborted) return;
@@ -301,7 +312,7 @@ function handleSession(socket: WebSocket) {
     }
     let message;
     try { message = JSON.parse(raw.toString()); } catch { return; }
-    if (!message || typeof message !== "object") return;
+    if (!message || typeof message !== "object" || initializing) return;
     if (message.type === "mic_test" && !context && !micTest) {
       const ticket = verifyVoiceRelayTicket(message.relayTicket, "mic_test", relaySecret!);
       if (!ticket) {
@@ -324,22 +335,19 @@ function handleSession(socket: WebSocket) {
         socket.close();
         return;
       }
+      initializing = true;
+      const charge = await admitVoiceRelay(socket, ticket);
+      if (!charge) return;
+      chargeTurn = charge;
+      initializing = false;
       claimConnection(ticket.sessionId, ticket.purpose);
       context = { ...parsed.data, questions: [...parsed.data.questions].sort((a, b) => a.order - b.order) };
-      if (/^en(?:-|$)/i.test(context.language)) {
-        context.questions[0] = {
-          order: context.questions[0].order,
-          text: "To start, could you tell me a little about yourself?",
-        };
-      }
-      const requestedIndex = message.context?.startQuestionIndex;
-      index = typeof requestedIndex === "number" && Number.isInteger(requestedIndex)
-        ? Math.min(Math.max(0, requestedIndex), context.questions.length - 1)
-        : 0;
+      index = Math.min(context.startQuestionIndex ?? 0, context.questions.length - 1);
       const resumed = Boolean(message.resumePrompt && typeof message.resumePrompt === "string");
       const checkIn = `Hi there! I'm ${INTERVIEWER_NAME}, your AI interviewer. How are you doing today?`;
       awaitingGreetingReply = /^en(?:-|$)/i.test(context.language) && index === 0 &&
         (!resumed || message.resumePrompt === checkIn);
+      awaitingIntroduction = resumed && index === 0 && /^(?:Good to hear|Thanks for sharing)\. Could you tell me a little about yourself\?$/i.test(message.resumePrompt);
       const greeting = context.language.startsWith("zh")
         ? `你好，我是${INTERVIEWER_NAME}。欢迎参加面试。`
         : `Hi there! Welcome to your interview. It's nice to meet you.`;
@@ -387,8 +395,12 @@ const server = new WebSocketServer({
       process.env.GROQ_VOICE_ALLOWED_ORIGINS?.split(",").map(value => value.trim())
         ?? [
           process.env.NEXT_PUBLIC_APP_URL,
-          process.env.NODE_ENV === "production" ? undefined : "http://127.0.0.1:3000",
-          process.env.NODE_ENV === "production" ? undefined : "http://localhost:3000",
+          ...(process.env.NODE_ENV === "production" ? [] : [
+            "http://127.0.0.1:3000", "http://localhost:3000",
+            "http://127.0.0.1:3391", "http://localhost:3391",
+            "http://127.0.0.1:3394", "http://localhost:3394",
+            "http://127.0.0.1:3407", "http://localhost:3407",
+          ]),
         ]
     ).filter((value): value is string => Boolean(value));
     return Boolean(origin && allowed.includes(origin));

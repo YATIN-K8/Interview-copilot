@@ -6,7 +6,7 @@ import { TourCelebration } from "@/components/tour/tour-celebration";
 import { TourOverlay } from "@/components/tour/tour-overlay";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { TourWelcome } from "@/components/tour/tour-welcome";
-import { AuralLogo } from "@/components/ui/aural-logo";
+import { AntifirmLogo } from "@/components/ui/antifirm-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -169,10 +169,10 @@ export function Sidebar({
       {/* Logo */}
       <div className="flex h-14 items-center border-b px-4">
         <Link href="/dashboard" aria-label={t("sidebar.dashboard")} className="flex items-center gap-1">
-          <AuralLogo size={28} className="shrink-0" />
+          <AntifirmLogo size={28} className="shrink-0" />
           {!collapsed && (
             <span className="font-heading text-base font-bold tracking-[2px]">
-              COPILOT
+              ANTIFIRM
             </span>
           )}
         </Link>

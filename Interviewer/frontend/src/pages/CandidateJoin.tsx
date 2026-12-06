@@ -272,7 +272,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
             return (
               <div key={i} style={{ display: 'flex', gap: 10, flexDirection: isLocal ? 'row-reverse' : 'row' }}>
                 <div style={{
-                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#A09AF7' : 'rgba(160, 154, 247, 0.3)',
+                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', color: isLocal ? '#fff' : '#e2e8f0',
                   flexShrink: 0, marginTop: 2
                 }}>
@@ -284,7 +284,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
                     <span style={{ fontSize: 10, color: '#64748b' }}>{timeStr}</span>
                   </div>
                   <div style={{
-                    background: isLocal ? '#A09AF7' : 'rgba(160, 154, 247, 0.3)',
+                    background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
                     color: isLocal ? '#fff' : '#e2e8f0',
                     padding: '8px 12px', borderRadius: 12, fontSize: 13,
                     borderTopRightRadius: isLocal ? 2 : 12, borderTopLeftRadius: !isLocal ? 2 : 12,
@@ -310,7 +310,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
             style={{ flex: 1, background: 'none', border: 'none', color: '#e2e8f0', fontSize: 13, outline: 'none' }} 
           />
           <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ 
-            background: msg.trim() ? '#A09AF7' : 'transparent', border: 'none', 
+            background: msg.trim() ? '#9ab4f7' : 'transparent', border: 'none', 
             color: msg.trim() ? 'white' : '#475569', cursor: msg.trim() ? 'pointer' : 'default', 
             display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: '50%',
             transition: 'all 0.2s'
@@ -408,7 +408,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave: () => 
       <button onClick={() => setChatOpen(!chatOpen)} style={{
         width: 44, height: 44, borderRadius: '50%', border: 'none', cursor: 'pointer',
         background: chatOpen ? 'rgba(160,154,247,0.2)' : 'rgba(255,255,255,0.08)',
-        color: chatOpen ? '#A09AF7' : '#e2e8f0',
+        color: chatOpen ? '#9ab4f7' : '#e2e8f0',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         transition: 'all 0.2s',
       }}>
@@ -474,7 +474,7 @@ export default function CandidateJoin() {
       }}>
         <div style={{
           width: 32, height: 32, borderRadius: 8,
-          background: 'linear-gradient(135deg, #A09AF7, #7c6fef)',
+          background: 'linear-gradient(135deg, #9ab4f7, #6f93ef)',
           display: 'flex', alignItems: 'center', justifyContent: 'center'
         }}>
           <Sparkles size={16} color="white" />
@@ -531,7 +531,7 @@ export default function CandidateJoin() {
           }}>
             <div style={{
               width: 64, height: 64, borderRadius: '50%', margin: '0 auto 20px',
-              background: 'linear-gradient(135deg, #A09AF7, #7c6fef)',
+              background: 'linear-gradient(135deg, #9ab4f7, #6f93ef)',
               display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
               <Video size={28} color="white" />
@@ -546,7 +546,7 @@ export default function CandidateJoin() {
             </p>
 
             {status === 'loading' ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#A09AF7' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#9ab4f7' }}>
                 <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
                 <span style={{ fontSize: 13 }}>Connecting...</span>
               </div>
@@ -577,7 +577,7 @@ export default function CandidateJoin() {
                   disabled={!candidateName.trim()}
                   style={{
                     width: '100%', padding: '12px 0', fontSize: 14, fontWeight: 700,
-                    background: candidateName.trim() ? 'linear-gradient(135deg, #A09AF7, #7c6fef)' : 'rgba(255,255,255,0.05)',
+                    background: candidateName.trim() ? 'linear-gradient(135deg, #9ab4f7, #6f93ef)' : 'rgba(255,255,255,0.05)',
                     color: candidateName.trim() ? 'white' : '#475569',
                     border: 'none', borderRadius: 10,
                     cursor: candidateName.trim() ? 'pointer' : 'not-allowed',

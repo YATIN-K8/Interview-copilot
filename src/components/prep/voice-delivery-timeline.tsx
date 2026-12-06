@@ -28,7 +28,7 @@ function segmentState(
 const STATE_STYLES: Record<ReturnType<typeof segmentState>, string> = {
   ok: "bg-emerald-500/80 dark:bg-emerald-400/70",
   dip: "bg-amber-500/85 dark:bg-amber-400/75",
-  filler: "bg-violet-500/85 dark:bg-violet-400/75",
+  filler: "bg-blue-500/85 dark:bg-blue-400/75",
   pause: "bg-muted-foreground/25",
 };
 
@@ -148,7 +148,7 @@ export function VoiceDeliveryTimeline({
     <div className={cn("space-y-2", className)}>
       {!compact ? (
         <div className="flex items-center gap-2 text-sm font-semibold">
-          <Waves className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+          <Waves className="h-4 w-4 text-blue-600 dark:text-blue-400" />
           Delivery timeline
         </div>
       ) : null}

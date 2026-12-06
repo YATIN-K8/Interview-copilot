@@ -1,3 +1,4 @@
+import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 /**
  * Backup voice relay using Azure OpenAI Realtime API (gpt-realtime-1.5).
  *
@@ -11,6 +12,7 @@ import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { randomUUID } from "crypto";
 import { config } from "dotenv";
 import { WebSocket, WebSocketServer } from "ws";
+import { verifyVoiceRelayTicket } from "../src/lib/voice/server-relay-ticket";
 import { createLogger } from "../src/lib/logger";
 import {
     DEFAULT_TTS_BARGE_IN_MIN_AUDIO_BYTES,
@@ -36,6 +38,8 @@ config({ path: ".env" });
 const RELAY_PORT =
   Number(process.env.OPENAI_VOICE_RELAY_PORT || process.env.VOICE_RELAY_PORT) ||
   8767;
+const RELAY_SECRET = process.env.VOICE_RELAY_SECRET;
+if (!RELAY_SECRET) throw new Error("Set VOICE_RELAY_SECRET before starting the OpenAI voice relay.");
 const AZURE_ENDPOINT = process.env.AZURE_OPENAI_ENDPOINT || "";
 const AZURE_API_KEY = process.env.AZURE_OPENAI_API_KEY || "";
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
@@ -409,7 +413,7 @@ const OPENAI_TOOLS = [{
 
 // ── Relay server ────────────────────────────────────────────────────
 
-const wss = new WebSocketServer({ port: RELAY_PORT });
+const wss = new WebSocketServer({ port: RELAY_PORT, maxPayload: 512 * 1024 });
 log.info(`OpenAI voice relay listening on ws://localhost:${RELAY_PORT}`);
 log.info(`Deployment: ${AZURE_DEPLOYMENT}, Voice: ${AZURE_VOICE}`);
 log.info(
@@ -428,17 +432,29 @@ wss.on("connection", (browserWs) => {
     browserWs.close();
   }, 10000);
 
-  const handler = (data: Buffer) => {
+  const handler = async (data: Buffer) => {
     try {
       const msg = JSON.parse(data.toString());
       if (msg.type === "mic_test") {
+        const ticket = verifyVoiceRelayTicket(msg.relayTicket, "mic_test", RELAY_SECRET);
+        if (!ticket) {
+          browserWs.close(1008, "Interview authorization required");
+          return;
+        }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
         handleMicTest(browserWs);
-      } else if (msg.type === "init" && msg.context) {
+      } else if (msg.type === "init") {
+        const ticket = verifyVoiceRelayTicket(msg.relayTicket, "interview", RELAY_SECRET);
+        const context = ticket?.context;
+        if (!context || typeof context !== "object" || !Array.isArray((context as InterviewContext).questions)) {
+          browserWs.close(1008, "Interview authorization required");
+          return;
+        }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
-        handleInterview(browserWs, msg.context as InterviewContext);
+        const chargeTurn = await admitVoiceRelay(browserWs, ticket!);
+        if (chargeTurn) handleInterview(browserWs, context as InterviewContext, chargeTurn);
       }
     } catch { /* not JSON */ }
   };
@@ -697,7 +713,7 @@ async function handleMicTest(browserWs: WebSocket) {
 
 // ── Interview handler ───────────────────────────────────────────────
 
-async function handleInterview(browserWs: WebSocket, ctx: InterviewContext) {
+async function handleInterview(browserWs: WebSocket, ctx: InterviewContext, chargeTurn: ChargeVoiceTurn) {
   const sortedQuestions = ctx.questions.sort((a, b) => a.order - b.order);
   const isZh = isChineseInterview(ctx);
   let currentQuestionIndex = ctx.startQuestionIndex ?? 0;
@@ -909,8 +925,13 @@ async function handleInterview(browserWs: WebSocket, ctx: InterviewContext) {
       ? { type: "response.create", response }
       : { type: "response.create" };
     responseInFlight = true;
-    oaiWs.send(JSON.stringify(payload));
-    log.info(`Requested assistant response (${reason})`);
+    const connection = oaiWs;
+    void chargeTurn().then(() => {
+      if (connection === oaiWs && connection.readyState === WebSocket.OPEN) {
+        connection.send(JSON.stringify(payload));
+        log.info(`Requested assistant response (${reason})`);
+      }
+    }).catch(() => { responseInFlight = false; });
   }
 
   function takeQueuedAssistantResponse() {

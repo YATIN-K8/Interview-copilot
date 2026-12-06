@@ -90,6 +90,12 @@ export type ProgressSession = {
 };
 
 export type VoiceSaveOps = {
+  saveProgress?: (
+    sessionId: string,
+    questionId: string | null,
+    messages: NonNullable<VoiceSavePayload["messages"]>,
+    at: string,
+  ) => Promise<void>;
   insertMessages: (
     sessionId: string,
     messages: NonNullable<VoiceSavePayload["messages"]>,
@@ -145,6 +151,14 @@ export async function handleVoiceSave(
     }
     const status = session?.status ?? progress?.status;
     if (status && status !== "IN_PROGRESS") return { status: 200, body: { ok: true } };
+
+    if (!complete && ops.saveProgress) {
+      const questionId = typeof currentQuestionIndex === "number"
+        ? progress?.interview.questions[currentQuestionIndex]?.id ?? null
+        : null;
+      await ops.saveProgress(sessionId, questionId, messages ?? [], ops.now().toISOString());
+      return { status: 200, body: { ok: true } };
+    }
 
     if (messages && Array.isArray(messages) && messages.length > 0) {
       await ops.insertMessages(sessionId, messages);

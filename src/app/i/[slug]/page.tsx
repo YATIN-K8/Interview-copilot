@@ -1,4 +1,6 @@
 "use client";
+import { readStoredValue, clearStoredValue } from "@/lib/migrated-storage";
+
 
 import { PreparingScreen } from "@/components/session/preparing-screen";
 import { Button } from "@/components/ui/button";
@@ -11,7 +13,7 @@ import { CheckCircle2, Link2Off, Loader2, Lock, MessageSquare, Mic, Plus, Rotate
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
-const STORAGE_PREFIX = "aural_session_";
+const STORAGE_PREFIX = "antifirm_session_";
 
 export default function PublicInterviewPage() {
   const params = useParams();
@@ -37,7 +39,7 @@ export default function PublicInterviewPage() {
 
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_PREFIX + slug);
+      const stored = readStoredValue(STORAGE_PREFIX + slug);
       if (stored) setStoredSessionId(stored);
     } catch {
       // localStorage may be unavailable
@@ -52,7 +54,7 @@ export default function PublicInterviewPage() {
   useEffect(() => {
     if (!storedSessionId) return;
     if (existingSession.isError || (existingSession.data && existingSession.data.status !== "IN_PROGRESS")) {
-      try { localStorage.removeItem(STORAGE_PREFIX + slug); } catch { /* noop */ }
+      try { clearStoredValue(STORAGE_PREFIX + slug); } catch { /* noop */ }
       setStoredSessionId(null);
     }
   }, [existingSession.data, existingSession.isError, storedSessionId, slug]);
@@ -90,7 +92,7 @@ export default function PublicInterviewPage() {
   }, [existingSession.data, storedSessionId, goToSession]);
 
   const handleStartNew = useCallback(() => {
-    try { localStorage.removeItem(STORAGE_PREFIX + slug); } catch { /* noop */ }
+    try { clearStoredValue(STORAGE_PREFIX + slug); } catch { /* noop */ }
     setStoredSessionId(null);
   }, [slug]);
 
@@ -122,7 +124,7 @@ export default function PublicInterviewPage() {
   }
 
   if (completed) {
-    try { localStorage.removeItem(STORAGE_PREFIX + slug); } catch { /* noop */ }
+    try { clearStoredValue(STORAGE_PREFIX + slug); } catch { /* noop */ }
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
         <Card className="w-full max-w-md">

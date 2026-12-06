@@ -21,12 +21,13 @@ const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Interview Copilot - AI & Human Interview Platform",
-    template: "%s | Interview Copilot",
+    default: "Antifirm - AI & Human Interview Platform",
+    template: "%s | Antifirm",
   },
   description:
-    "Interview Copilot is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
+    "Antifirm is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
   keywords: [
+    "antifirm",
     "interview copilot",
     "AI interview platform",
     "human interview AI copilot",
@@ -46,25 +47,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "Interview Copilot",
-    title: "Interview Copilot - AI & Human Interview Platform",
+    siteName: "Antifirm",
+    title: "Antifirm - AI & Human Interview Platform",
     description:
-      "Interview Copilot is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
+      "Antifirm is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
     url: siteUrl,
     images: [
       {
         url: `${siteUrl}/images/marketing/hero-screenshots.webp`,
         width: 1920,
         height: 960,
-        alt: "Interview Copilot Platform",
+        alt: "Antifirm Platform",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Interview Copilot - AI & Human Interview Platform",
+    title: "Antifirm - AI & Human Interview Platform",
     description:
-      "Interview Copilot is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
+      "Antifirm is the unified interview platform with two modes: fully automated AI interviews and human-led interviews with a live AI copilot. Structured, evidence-based, and scalable.",
     images: [`${siteUrl}/images/marketing/hero-screenshots.webp`],
   },
 };

@@ -33,6 +33,7 @@ import {
 } from "@/lib/prep/upload-answer-audio";
 import { voiceMetricsToFeedback } from "@/lib/prep/voice-delivery";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { generationAllowance } from "@/lib/usage-admission";
 
 type RawVoiceDelivery = {
   confidence?: number;
@@ -300,6 +301,10 @@ export async function POST(req: Request) {
     const nonSubstantiveAnswer = isNonSubstantiveAnswer(trimmedAnswer);
     const metaPromptAnswer = isMetaPromptOrUiPlaceholderAnswer(trimmedAnswer);
     const skipLlm = nonSubstantiveAnswer || metaPromptAnswer;
+    if (!skipLlm) {
+      const limited = await generationAllowance(user);
+      if (limited) return limited;
+    }
 
     const hasVoiceAnswer = Boolean(
       (practiceMode && answerAudio) || voiceMetrics,

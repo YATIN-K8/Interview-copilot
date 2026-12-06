@@ -1,3 +1,5 @@
+import { readStoredValue } from "@/lib/migrated-storage";
+
 export interface IntervieweeTourStep {
   id: string;
   selector: string;
@@ -103,11 +105,12 @@ export const CHAT_TOUR_STEPS: IntervieweeTourStep[] = [
   },
 ];
 
-export const TOUR_STORAGE_KEY = "aural_interviewee_tour_done";
+export const TOUR_STORAGE_KEY = "antifirm_interviewee_tour_done";
 
 export function markTourCompleted(): void {
   if (typeof window === "undefined") return;
   try {
+    readStoredValue(TOUR_STORAGE_KEY);
     localStorage.setItem(TOUR_STORAGE_KEY, "true");
   } catch {
     // localStorage unavailable

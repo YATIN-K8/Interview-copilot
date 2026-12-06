@@ -6,11 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { Check, RotateCcw, Play, X, EyeOff } from "lucide-react";
 import { useTourSafe } from "./tour-provider";
 import { TOUR_STEPS, TOUR_EDIT_URL_KEY, type TourStep } from "./tour-steps";
+import { readStoredValue } from "@/lib/migrated-storage";
 
 function getStepNavUrl(step: TourStep): string | null {
   if (step.page.startsWith("/edit/")) {
     try {
-      return localStorage.getItem(TOUR_EDIT_URL_KEY);
+      return readStoredValue(TOUR_EDIT_URL_KEY);
     } catch {
       return null;
     }
