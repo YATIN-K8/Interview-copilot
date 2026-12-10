@@ -55,15 +55,39 @@ export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): P
     void release();
     return null;
   }
+  let ms: number;
+  try {
+    ms = await (await supabase("rpc/interview_clock", {
+      method: "POST", body: JSON.stringify({ p_session: sessionId }),
+    })).json();
+    if (!Number.isSafeInteger(ms) || ms < 0) throw new Error();
+  } catch {
+    void release();
+    socket.close(1013, "Interview clock unavailable");
+    return null;
+  }
+  const expire = () => {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "interview_complete" }));
+    socket.close(1000, "Interview ended");
+  };
+  if (!ms || socket.readyState !== WebSocket.OPEN) {
+    void release();
+    expire();
+    return null;
+  }
+  const end = performance.now() + ms;
+  const timeout = setTimeout(expire, ms);
   const renewal = setInterval(() => {
     void acquire(true).then(ok => {
       if (!ok) socket.close(1013, "Interview connection replaced");
     }).catch(() => socket.close(1013, "Interview admission unavailable"));
   }, 20_000);
   renewal.unref();
-  socket.once("close", () => { clearInterval(renewal); void release(); });
+  socket.once("close", () => { clearTimeout(timeout); clearInterval(renewal); void release(); });
 
   return async () => {
+    if (performance.now() >= end) { expire(); throw new Error("Interview ended"); }
     try {
       const response = await supabase("rpc/reserve_interview_usage", {
         method: "POST", body: JSON.stringify({
