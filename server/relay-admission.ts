@@ -89,7 +89,7 @@ export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): P
   return async () => {
     if (performance.now() >= end) { expire(); throw new Error("Interview ended"); }
     // Personal model requests are charged by the app after checking the active binding.
-    if(ticket.personal)return;
+    if (ticket.personal?.speech) return;
     try {
       const response = await supabase("rpc/reserve_interview_usage", {
         method: "POST", body: JSON.stringify({
