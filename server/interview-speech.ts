@@ -41,7 +41,7 @@ export async function synthesizeInterviewSpeech(text: string, baseUrl: string, a
   const chunks: Buffer[] = [];
   for (const input of speechParts(text)) {
     const response = await fetch(baseUrl + "/audio/speech", {
-      method: "POST",
+      method: "POST", redirect: "error", cache: "no-store",
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "canopylabs/orpheus-v1-english", voice: process.env.GROQ_TTS_VOICE || "hannah", input, response_format: "wav" }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),

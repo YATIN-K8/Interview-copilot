@@ -1,3 +1,4 @@
+import {signCall,scopeSecret} from "../src/lib/voice/ai-signature";
 import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
 import { synthesizeInterviewSpeech } from "./interview-speech";
@@ -96,7 +97,25 @@ async function request(path: string, body: FormData | object, signal: AbortSigna
   return response.json();
 }
 
-async function transcribe(pcm: Buffer, language: string, signal: AbortSignal) {
+type Personal = {id:string;speech:boolean};
+async function broker(id:string, payload:object, signal:AbortSignal){
+  const body=JSON.stringify({kind:"voice",id,...payload});
+  const origin=process.env.ANTIFIRM_AI_ORIGIN || "https://intcopilot.vercel.app";
+  if(new URL(origin).protocol!=="https:" && process.env.NODE_ENV==="production")throw Error("Invalid broker origin");
+  const res=await fetch(new URL("/api/voice/personal",origin),{
+    method:"POST",redirect:"error",body,signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),
+    headers:{"Content-Type":"application/json","x-ai-signature":signCall(scopeSecret(relaySecret!,"voice:"+id),body)}
+  });
+  if(!res.ok)throw Error("Personal AI unavailable");
+  return res.json();
+}
+
+async function transcribe(pcm: Buffer, language: string, signal: AbortSignal,personal?:Personal) {
+  if(personal?.speech){
+    const audio=Buffer.from(await wav(pcm).arrayBuffer()).toString("base64");
+    const result=await broker(personal.id,{action:"stt",audio,language:language.split("-")[0]},signal);
+    return result.text?.trim()??"";
+  }
   const form = new FormData();
   form.set("file", wav(pcm), "answer.wav");
   form.set("model", process.env.GROQ_STT_MODEL || "whisper-large-v3-turbo");
@@ -120,6 +139,7 @@ async function decide(
   history: Turn[],
   canProbe: boolean,
   signal: AbortSignal,
+  personal?:Personal,
 ) {
   const question = context.questions[index];
   const next = context.questions[index + 1];
@@ -136,9 +156,10 @@ async function decide(
       language: context.language, currentQuestion: question, nextQuestion: next,
     }),
   ].join("\n");
-  const result = await request("/chat/completions", {
+  const messages=[{ role: "system", content: instructions }, ...history.slice(-20)];
+  const result = personal ? await broker(personal.id,{action:"chat",messages},signal) : await request("/chat/completions", {
     model,
-    messages: [{ role: "system", content: instructions }, ...history.slice(-20)],
+    messages,
     response_format: { type: "json_object" },
     max_completion_tokens: 900,
     temperature: 0.3,
@@ -151,6 +172,7 @@ const activeConnections = new Map<string, WebSocket>();
 function handleSession(socket: WebSocket) {
   let connectionKey: string | undefined;
   let initializing = false;
+  let personal:Personal|undefined;
   let chargeTurn: ChargeVoiceTurn | undefined;
   function claimConnection(sessionId: string, purpose: string) {
     connectionKey = `${sessionId}:${purpose}`;
@@ -184,7 +206,7 @@ function handleSession(socket: WebSocket) {
     const useServerVoice = /^en(?:-|$)/i.test(context?.language ?? "");
     if (useServerVoice) {
       try {
-        pcm = await synthesizeInterviewSpeech(text, baseUrl, apiKey!, abort.signal);
+        pcm = personal?.speech ? Buffer.from((await broker(personal.id,{action:"tts",text},abort.signal)).pcm,"base64") : await synthesizeInterviewSpeech(text, baseUrl, apiKey!, abort.signal);
       } catch (error) {
         if (abort.signal.aborted) return;
         log.warn("Server speech unavailable:", error instanceof Error ? error.message : "unknown error");
@@ -228,7 +250,7 @@ function handleSession(socket: WebSocket) {
         ? [...history.slice(0, -1), { role: "user" as const, content: JSON.stringify({ answer: text, code }) }]
         : history;
       await chargeTurn?.();
-      turn = await decide(context, index, promptHistory, canProbe, abort.signal);
+      turn = await decide(context, index, promptHistory, canProbe, abort.signal,personal);
     } catch (error) {
       if (abort.signal.aborted) return;
       log.warn("Adaptive turn failed:", error instanceof Error ? error.message : "unknown error");
@@ -273,7 +295,7 @@ function handleSession(socket: WebSocket) {
     if (busy || done || !enoughSpeech) return;
     busy = true;
     try {
-      const text = await transcribe(pcm, context?.language ?? micTestLanguage, abort.signal);
+      const text = await transcribe(pcm, context?.language ?? micTestLanguage, abort.signal,personal);
       if (!text || /^(thank you for watching|subscribe)[.!]?$/i.test(text)) return;
       if (micTest) {
         send({ type: "asr", data: { results: [{ text }] } });
@@ -339,6 +361,7 @@ function handleSession(socket: WebSocket) {
       const charge = await admitVoiceRelay(socket, ticket);
       if (!charge) return;
       chargeTurn = charge;
+      if(ticket.personal) personal={id:ticket.sessionId,speech:ticket.personal.speech};
       initializing = false;
       claimConnection(ticket.sessionId, ticket.purpose);
       context = { ...parsed.data, questions: [...parsed.data.questions].sort((a, b) => a.order - b.order) };
