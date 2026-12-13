@@ -37,6 +37,8 @@ export function speechParts(text: string) {
   return parts;
 }
 
+export class SpeechLimited extends Error {}
+
 export async function synthesizeInterviewSpeech(text: string, baseUrl: string, apiKey: string, signal: AbortSignal) {
   const chunks: Buffer[] = [];
   for (const input of speechParts(text)) {
@@ -46,6 +48,7 @@ export async function synthesizeInterviewSpeech(text: string, baseUrl: string, a
       body: JSON.stringify({ model: "canopylabs/orpheus-v1-english", voice: process.env.GROQ_TTS_VOICE || "hannah", input, response_format: "wav" }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     });
+    if (response.status === 429) throw new SpeechLimited("Speech quota reached");
     if (!response.ok) throw new Error("Speech service returned HTTP " + response.status);
     chunks.push(audioPayload(Buffer.from(await response.arrayBuffer())));
   }

@@ -1,7 +1,7 @@
 import {signCall,scopeSecret} from "../src/lib/voice/ai-signature";
 import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
-import { synthesizeInterviewSpeech } from "./interview-speech";
+import { synthesizeInterviewSpeech, SpeechLimited } from "./interview-speech";
 import { config } from "dotenv";
 import { createServer } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
@@ -88,7 +88,7 @@ async function request(path: string, body: FormData | object, signal: AbortSigna
   const headers: Record<string, string> = { Authorization: `Bearer ${apiKey}` };
   if (!(body instanceof FormData)) headers["Content-Type"] = "application/json";
   const response = await fetch(`${baseUrl}${path}`, {
-    method: "POST",
+    method: "POST", redirect:"error",
     headers,
     body: body instanceof FormData ? body : JSON.stringify(body),
     signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
@@ -106,6 +106,7 @@ async function broker(id:string, payload:object, signal:AbortSignal){
     method:"POST",redirect:"error",body,signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),
     headers:{"Content-Type":"application/json","x-ai-signature":signCall(scopeSecret(relaySecret!,"voice:"+id),body)}
   });
+  if(res.status===429 && "action" in payload && payload.action==="tts")throw new SpeechLimited("Speech quota reached");
   if(!res.ok)throw Error("Personal AI unavailable");
   return res.json();
 }
@@ -210,7 +211,7 @@ function handleSession(socket: WebSocket) {
       } catch (error) {
         if (abort.signal.aborted) return;
         log.warn("Server speech unavailable:", error instanceof Error ? error.message : "unknown error");
-        send({ type: "error", message: "The interview voice is temporarily unavailable. The question is shown in the captions." });
+        send({ type: "error", message: error instanceof SpeechLimited ? "Voice limit reached. Read the question in the captions and keep answering aloud." : "The interview voice is temporarily unavailable. The question is shown in the captions." });
       }
     }
     if (abort.signal.aborted) return;
@@ -251,9 +252,9 @@ function handleSession(socket: WebSocket) {
         : history;
       await chargeTurn?.();
       turn = await decide(context, index, promptHistory, canProbe, abort.signal,personal);
-    } catch (error) {
+    } catch {
       if (abort.signal.aborted) return;
-      log.warn("Adaptive turn failed:", error instanceof Error ? error.message : "unknown error");
+      log.warn("Adaptive turn failed");
       send({ type: "error", message: "The interviewer could not generate a follow-up. Continuing with the interview plan." });
       turn = { action: "advance", speech: next ? questionText(next) : closing };
     }
