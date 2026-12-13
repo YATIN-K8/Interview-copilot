@@ -593,7 +593,7 @@ function shouldIgnoreVolcContinuationFragment(
 
     const looksLikeMidPhraseTail =
       /^(?:and|or|but|if|for|to)\s+/i.test(t) ||
-      /^(?:the|a|an)\s+\w+\s*\.?\s*$/i.test(t);
+      /^(?:the|a|an)\s+\w+(?:\s*\.)?\s*$/i.test(t);
 
     if (!looksLikeMidPhraseTail) return false;
   }
@@ -761,7 +761,7 @@ wss.on("connection", (browserWs) => {
         }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
-        handleMicTestConnection(browserWs);
+        await handleMicTestConnection(browserWs).catch(() => browserWs.close(1011, "Voice service unavailable"));
       } else if (msg.type === "init") {
         const ticket = verifyVoiceRelayTicket(msg.relayTicket, "interview", relaySecret);
         const context = ticket?.context;
@@ -772,7 +772,7 @@ wss.on("connection", (browserWs) => {
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
         const chargeTurn = await admitVoiceRelay(browserWs, ticket!);
-        if (chargeTurn) handleBrowserConnection(browserWs, context as InterviewContext, chargeTurn);
+        if (chargeTurn) await handleBrowserConnection(browserWs, context as InterviewContext, chargeTurn).catch(() => browserWs.close(1011, "Voice service unavailable"));
       }
     } catch {
       // Not JSON, ignore

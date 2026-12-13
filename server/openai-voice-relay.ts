@@ -443,7 +443,7 @@ wss.on("connection", (browserWs) => {
         }
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
-        handleMicTest(browserWs);
+        await handleMicTest(browserWs).catch(() => browserWs.close(1011, "Voice service unavailable"));
       } else if (msg.type === "init") {
         const ticket = verifyVoiceRelayTicket(msg.relayTicket, "interview", RELAY_SECRET);
         const context = ticket?.context;
@@ -454,7 +454,7 @@ wss.on("connection", (browserWs) => {
         clearTimeout(timeout);
         browserWs.removeListener("message", handler);
         const chargeTurn = await admitVoiceRelay(browserWs, ticket!);
-        if (chargeTurn) handleInterview(browserWs, context as InterviewContext, chargeTurn);
+        if (chargeTurn) await handleInterview(browserWs, context as InterviewContext, chargeTurn).catch(() => browserWs.close(1011, "Voice service unavailable"));
       }
     } catch { /* not JSON */ }
   };
@@ -1441,7 +1441,7 @@ async function handleInterview(browserWs: WebSocket, ctx: InterviewContext, char
   }
 
   // Start Volcengine Big-Model ASR
-  connectVolcAsr();
+  void connectVolcAsr().catch(() => browserWs.close(1011, "Transcription unavailable"));
 
   // Keepalive: 100ms silence at 24kHz (24000 * 0.1 * 2 bytes = 4800 bytes)
   let lastAudioSentToOai = Date.now();

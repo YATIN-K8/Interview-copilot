@@ -1,3 +1,4 @@
+import { groqConfig } from "./groq-config";
 import {signCall,scopeSecret} from "../src/lib/voice/ai-signature";
 import { admitVoiceRelay, type ChargeVoiceTurn } from "./relay-admission";
 import { INTERVIEWER_NAME } from "../src/lib/ai/interviewer-name";
@@ -20,8 +21,7 @@ const port = Number(
     process.env.OPENAI_VOICE_RELAY_PORT ??
     8767,
 );
-const apiKey = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;
-const baseUrl = (process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
+const { apiKey, baseUrl } = groqConfig();
 const relaySecret = process.env.VOICE_RELAY_SECRET;
 const model = process.env.GROQ_LLM_MODEL || "openai/gpt-oss-120b";
 const sampleRate = 16_000;
@@ -98,7 +98,7 @@ async function request(path: string, body: FormData | object, signal: AbortSigna
   return response.json();
 }
 
-type Personal = {id:string;speech:boolean};
+type Personal = {id:string;speech:boolean;mic?:boolean};
 class BrokerFailure extends Error {
   constructor(readonly status: number) { super("Personal AI unavailable"); }
 }
@@ -118,7 +118,7 @@ async function broker(id:string, payload:object, signal:AbortSignal){
 async function transcribe(pcm: Buffer, language: string, signal: AbortSignal,personal?:Personal) {
   if(personal?.speech){
     const audio=Buffer.from(await wav(pcm).arrayBuffer()).toString("base64");
-    const result=await broker(personal.id,{action:"stt",audio,language:language.split("-")[0]},signal);
+    const result=await broker(personal.id,{action:personal.mic ? "mic_stt" : "stt",audio,language:language.split("-")[0]},signal);
     return result.text?.trim()??"";
   }
   const form = new FormData();
@@ -363,6 +363,7 @@ function handleSession(socket: WebSocket) {
         return;
       }
       claimConnection(ticket.sessionId, ticket.purpose);
+      if (ticket.personal?.speech) personal = { id: ticket.sessionId, speech: true, mic: true };
       micTest = true;
       micTestLanguage = typeof message.language === "string" ? message.language : "";
       send({ type: "ready", sessionId: "mic-test" });
