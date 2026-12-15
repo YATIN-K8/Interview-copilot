@@ -1,3 +1,4 @@
+import { finishInterview } from "@/lib/finish-interview";
 import { hasCandidateSession } from "@/lib/candidate-session";
 import {
   computeMessageBasedDuration,
@@ -19,20 +20,22 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
     }
 
-    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
-    const { data: session } = await supabaseAdmin
+    if (!await hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+    const { data: session, error: readError } = await supabaseAdmin
       .from("sessions")
       .select("id, status, startedAt, lastActivityAt, interviewId, activitySegments")
       .eq("id", sessionId)
-      .single();
+      .maybeSingle();
+    if (readError) throw readError;
 
     if (!session) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
     if (session.status !== "IN_PROGRESS") {
-      return NextResponse.json({ ok: true, alreadyCompleted: true });
+      return NextResponse.json({ ok: true, alreadyCompleted: session.status === "COMPLETED", abandoned: session.status === "ABANDONED" });
     }
+
 
     const now = new Date();
     const cappedNowMs = effectiveNowForSession(session.lastActivityAt as string | null, now.getTime());
@@ -46,11 +49,12 @@ export async function POST(req: Request) {
     if (closed.length > 0) {
       duration = computeSegmentDuration(closed, cappedNowMs);
     } else {
-      const { data: msgRows } = await supabaseAdmin
+      const { data: msgRows, error: messagesError } = await supabaseAdmin
         .from("messages")
         .select("timestamp")
         .eq("sessionId", sessionId)
         .order("timestamp", { ascending: true });
+      if (messagesError) throw messagesError;
       const msgTimesMs = (msgRows ?? []).map((r) => new Date(r.timestamp as string).getTime());
       duration = computeMessageBasedDuration(
         new Date(session.startedAt as string).getTime(),
@@ -59,20 +63,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const { error } = await supabaseAdmin
-      .from("sessions")
-      .update({
-        status: "COMPLETED" as const,
-        completedAt: now.toISOString(),
-        activitySegments: closed,
-        totalDurationSeconds: duration,
-      })
-      .eq("id", sessionId).eq("status", "IN_PROGRESS");
-    if (error) throw error;
+    const { abandoned } = await finishInterview(supabaseAdmin, sessionId, now.toISOString(), duration, { closeAt: cappedNowIso });
 
-    log.info(`Session ${sessionId} completed via safety-net (${duration}s)`);
+    log.info(`Session ${sessionId} closed via safety-net (${duration}s)`);
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, abandoned });
   } catch {
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }

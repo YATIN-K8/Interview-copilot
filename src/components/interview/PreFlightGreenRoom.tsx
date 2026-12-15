@@ -1,5 +1,6 @@
 "use client";
 
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Camera,
@@ -10,7 +11,6 @@ import {
   CheckCircle2,
   AlertCircle,
   RefreshCw,
-  Sparkles,
   ArrowRight,
   ShieldCheck,
   User,
@@ -102,7 +102,7 @@ export function PreFlightGreenRoom({
       }
     }
 
-    initDevices();
+    void initDevices();
 
     return () => {
       active = false;
@@ -260,12 +260,12 @@ export function PreFlightGreenRoom({
   };
 
   return (
-    <div className="relative min-h-screen bg-background text-foreground flex flex-col justify-between items-center px-4 sm:px-6 py-6 overflow-hidden font-sans selection:bg-[#6f93ef]/30">
+    <div className="relative min-h-screen bg-background text-foreground flex flex-col justify-between items-center px-4 sm:px-6 py-6 overflow-hidden font-sans selection:bg-royal-edge/30">
       {/* Dynamic Background Atmosphere - Rich Gradient Mesh */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-[25%] left-1/2 -translate-x-1/2 w-[1100px] h-[650px] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#6f93ef]/25 via-[#3b82f6]/10 to-transparent blur-[120px] rounded-full" />
+        <div className="absolute -top-[25%] left-1/2 -translate-x-1/2 w-[1100px] h-[650px] bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-royal-edge/25 via-royal-edge/10 to-transparent blur-[120px] rounded-full" />
         <div className="absolute bottom-[-10%] left-[-10%] w-[500px] h-[500px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#10b981]/15 via-transparent to-transparent blur-[100px] rounded-full" />
-        <div className="absolute top-[30%] right-[-10%] w-[600px] h-[600px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-[#638bf1]/15 via-transparent to-transparent blur-[120px] rounded-full" />
+        <div className="absolute top-[30%] right-[-10%] w-[600px] h-[600px] bg-[radial-gradient(circle,_var(--tw-gradient-stops))] from-royal-edge/15 via-transparent to-transparent blur-[120px] rounded-full" />
         {/* Subtle cybernetic dot grid */}
         <div
           className="absolute inset-0 opacity-[0.15]"
@@ -279,12 +279,9 @@ export function PreFlightGreenRoom({
       {/* Top Header */}
       <header className="w-full max-w-6xl flex items-center justify-between pb-4 border-b border-white/[0.08] z-10">
         <div className="flex items-center gap-3.5">
-          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#9ab4f7] via-[#6f93ef] to-[#638bf1] flex items-center justify-center shadow-lg shadow-[#6f93ef]/30 ring-1 ring-white/20">
-            <Sparkles className="w-5 h-5 text-white" />
-          </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold tracking-tight text-white">Antifirm</h1>
+              <h1><AntifirmWordmark className="text-white" /></h1>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-muted text-muted-foreground border border-border">
                 HD Studio
               </span>
@@ -323,13 +320,13 @@ export function PreFlightGreenRoom({
               /* Rich Studio Portrait Standby State (Never a black box!) */
               <div className="relative w-full h-full flex flex-col items-center justify-center p-6 text-center select-none overflow-hidden">
                 {/* Ambient backlighting */}
-                <div className="absolute inset-0 bg-gradient-to-t from-[#6f93ef]/10 via-transparent to-transparent pointer-events-none" />
-                <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-[#6f93ef]/30 to-[#38bdf8]/20 blur-2xl absolute" />
+                <div className="absolute inset-0 bg-gradient-to-t from-royal-edge/10 via-transparent to-transparent pointer-events-none" />
+                <div className="w-32 h-32 rounded-full bg-gradient-to-tr from-royal-edge/30 to-royal-edge/20 blur-2xl absolute" />
 
                 {/* Animated Initials Avatar */}
                 <div className="relative z-10 flex flex-col items-center gap-4">
                   <div className="relative">
-                    <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-[#1e2640] to-[#141a2e] border-2 border-border shadow-2xl flex items-center justify-center text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-white via-slate-200 to-blue-300 ring-4 ring-[#6f93ef]/20">
+                    <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-[#1e2640] to-[#141a2e] border-2 border-border shadow-2xl flex items-center justify-center text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-white via-slate-200 to-white ring-4 ring-royal-edge/20">
                       {getInitials(candidateName)}
                     </div>
                     <div className="absolute -bottom-1 -right-1 p-1.5 rounded-xl bg-slate-900 border border-border text-muted-foreground">
@@ -354,7 +351,7 @@ export function PreFlightGreenRoom({
                       onClick={() => switchDevice(selectedCamera, selectedMic)}
                       className="mt-1 px-4 py-2 rounded-xl bg-muted hover:bg-muted border border-border text-xs font-semibold text-foreground transition-all flex items-center gap-2 shadow-md hover:scale-[1.02]"
                     >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#9ab4f7]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-link" />
                       <span>Retry Camera Connection</span>
                     </button>
                   )}
@@ -375,7 +372,7 @@ export function PreFlightGreenRoom({
                 onClick={() => {
                   const next = !cameraOn;
                   setCameraOn(next);
-                  switchDevice(selectedCamera, selectedMic);
+                  void switchDevice(selectedCamera, selectedMic);
                 }}
                 className={`p-3 rounded-full transition-all duration-200 ${
                   cameraOn
@@ -392,7 +389,7 @@ export function PreFlightGreenRoom({
                 onClick={() => {
                   const next = !micOn;
                   setMicOn(next);
-                  switchDevice(selectedCamera, selectedMic);
+                  void switchDevice(selectedCamera, selectedMic);
                 }}
                 className={`p-3 rounded-full transition-all duration-200 ${
                   micOn
@@ -411,7 +408,7 @@ export function PreFlightGreenRoom({
                 onClick={() => setIsMirrored(!isMirrored)}
                 className={`p-3 rounded-full transition-all duration-200 ${
                   isMirrored
-                    ? "bg-[#6f93ef]/25 text-[#9ab4f7] border border-[#6f93ef]/40"
+                    ? "bg-selected text-link border border-royal-edge/40"
                     : "bg-muted text-muted-foreground hover:bg-muted"
                 }`}
                 title="Toggle Mirror Feed"
@@ -483,7 +480,7 @@ export function PreFlightGreenRoom({
                   placeholder="e.g. Alex Mercer"
                   value={candidateName}
                   onChange={(e) => setCandidateName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-muted border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-[#6f93ef] focus:ring-2 focus:ring-[#6f93ef]/20 transition-all font-medium"
+                  className="w-full px-4 py-3 rounded-xl bg-muted border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-indicator focus:ring-2 focus:ring-royal-edge/20 transition-all font-medium"
                 />
                 <User className="absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
               </div>
@@ -493,7 +490,7 @@ export function PreFlightGreenRoom({
             <div className="space-y-3 pt-1">
               <div>
                 <label htmlFor="camera-device-select" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Camera className="w-3.5 h-3.5 text-[#9ab4f7]" />
+                  <Camera className="w-3.5 h-3.5 text-link" />
                   <span>Camera Device</span>
                 </label>
                 <select
@@ -502,9 +499,9 @@ export function PreFlightGreenRoom({
                   value={selectedCamera}
                   onChange={(e) => {
                     setSelectedCamera(e.target.value);
-                    switchDevice(e.target.value, selectedMic);
+                    void switchDevice(e.target.value, selectedMic);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted border border-border text-xs text-muted-foreground focus:outline-none focus:border-[#6f93ef] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted border border-border text-xs text-muted-foreground focus:outline-none focus:border-indicator transition-colors"
                 >
                   {cameras.length === 0 ? (
                     <option value="">Default System Camera</option>
@@ -520,7 +517,7 @@ export function PreFlightGreenRoom({
 
               <div>
                 <label htmlFor="mic-device-select" className="block text-[11px] font-bold text-muted-foreground uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5 text-[#9ab4f7]" />
+                  <Mic className="w-3.5 h-3.5 text-link" />
                   <span>Microphone Device</span>
                 </label>
                 <select
@@ -529,9 +526,9 @@ export function PreFlightGreenRoom({
                   value={selectedMic}
                   onChange={(e) => {
                     setSelectedMic(e.target.value);
-                    switchDevice(selectedCamera, e.target.value);
+                    void switchDevice(selectedCamera, e.target.value);
                   }}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted border border-border text-xs text-muted-foreground focus:outline-none focus:border-[#6f93ef] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-muted border border-border text-xs text-muted-foreground focus:outline-none focus:border-indicator transition-colors"
                 >
                   {mics.length === 0 ? (
                     <option value="">Default System Microphone</option>
@@ -549,7 +546,7 @@ export function PreFlightGreenRoom({
             {/* Harmonic Speaker Sound Check Tile */}
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-muted border border-border hover:border-border transition-all">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-xl bg-[#6f93ef]/20 text-[#9ab4f7] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-royal-edge/20 text-link flex items-center justify-center">
                   <Headphones className="w-4 h-4" />
                 </div>
                 <div>
@@ -571,12 +568,12 @@ export function PreFlightGreenRoom({
                   </>
                 ) : speakerTesting ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#9ab4f7]" />
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-link" />
                     <span>Playing...</span>
                   </>
                 ) : (
                   <>
-                    <Volume2 className="w-3.5 h-3.5 text-[#9ab4f7]" />
+                    <Volume2 className="w-3.5 h-3.5 text-link" />
                     <span>Test Audio</span>
                   </>
                 )}
@@ -587,7 +584,7 @@ export function PreFlightGreenRoom({
             <button
               type="submit"
               disabled={joining || !candidateName.trim()}
-              className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-[#9ab4f7] via-[#6f93ef] to-[#638bf1] hover:opacity-95 text-white font-bold text-sm shadow-[0_10px_30px_rgba(124,111,239,0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 hover:scale-[1.01] active:scale-[0.99]"
+              className="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-royal via-royal-hover to-royal-edge hover:opacity-95 text-white font-bold text-sm shadow-[0_10px_30px_hsl(var(--royal)/0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed mt-2 hover:scale-[1.01] active:scale-[0.99]"
             >
               {joining ? (
                 <>
@@ -619,7 +616,7 @@ export function PreFlightGreenRoom({
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Low Latency
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#9ab4f7]" /> AI Copilot Ready
+            <span className="w-1.5 h-1.5 rounded-full bg-indicator" /> AI Copilot Ready
           </span>
         </div>
       </footer>

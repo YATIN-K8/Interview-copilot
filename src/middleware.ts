@@ -17,6 +17,7 @@ const PUBLIC_PREFIXES = [
   "/i/",
   "/interview",
   "/human-interview/join",
+  "/meet/",
   "/docs",
   "/privacy",
   "/terms",

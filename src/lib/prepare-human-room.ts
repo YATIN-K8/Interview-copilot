@@ -1,9 +1,15 @@
 type HumanRoom = { candidate_id: string; interviewer_url: string };
 const pending = new Map<string, Promise<HumanRoom>>();
 
+export class HumanRoomLaunchError extends Error {
+  constructor(message: string, public readonly code?: string) {
+    super(message);
+  }
+}
+
 export function prepareHumanRoom(interviewId: string): Promise<HumanRoom> {
   const existing = pending.get(interviewId);
-  if (existing) return existing;
+  if (existing !== undefined) return existing;
 
   const request = fetch("/api/interviewer/interview?action=quick-launch", {
     method: "POST",
@@ -11,7 +17,7 @@ export function prepareHumanRoom(interviewId: string): Promise<HumanRoom> {
     body: JSON.stringify({ antifirm_interview_id: interviewId }),
   }).then(async response => {
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Could not open the interview room.");
+    if (!response.ok) throw new HumanRoomLaunchError(data.error || "Could not open the interview room.", data.code);
     return data as HumanRoom;
   }).finally(() => pending.delete(interviewId));
 

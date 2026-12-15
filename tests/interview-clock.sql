@@ -3,6 +3,7 @@ do $$
 declare
   a uuid;
   b uuid;
+  chat_id uuid;
   i uuid;
   t timestamptz;
 begin
@@ -19,5 +20,14 @@ begin
   perform expire_interviews();
   if not exists(select from sessions where id=a and status='ABANDONED' and voice_report_next_at is null) then raise exception 'empty report'; end if;
   if not exists(select from sessions where id=b and status='COMPLETED' and voice_report_next_at is not null) then raise exception 'report queue'; end if;
+  insert into sessions ("interviewId","modeUsed",status) values(i,'CHAT','IN_PROGRESS') returning id into chat_id;
+  update sessions set interview_deadline=now()+interval '5 minutes' where id=chat_id;
+  update sessions set interview_clock_started_at=now()-interval '6 minutes',
+    interview_deadline=now()-interval '1 minute' where id=chat_id;
+  insert into messages ("sessionId",role,"contentType",content) values(chat_id,'USER','TEXT','Synthetic chat answer');
+  perform expire_interviews();
+  if not exists(select from sessions where id=chat_id and status='COMPLETED' and "totalDurationSeconds"=300 and voice_report_next_at is not null) then
+    raise exception 'timed chat duration or report queue';
+  end if;
 end $$;
 rollback;

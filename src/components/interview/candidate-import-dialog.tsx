@@ -136,7 +136,8 @@ function parseExcel(data: ArrayBuffer): ParsedCandidate[] {
     const candidate: ParsedCandidate = { name };
 
     const email = normalized["email"] || normalized["e-mail"] || "";
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (email && /^[^\s@]+@[^\s@]+$/.test(email) &&
+          email.slice(email.indexOf("@") + 2, -1).includes(".")) {
       candidate.email = email.toLowerCase();
     }
 
@@ -149,8 +150,8 @@ function parseExcel(data: ArrayBuffer): ParsedCandidate[] {
 
     const gradYear = normalized["graduation year"] || normalized["graduationyear"] || "";
     if (gradYear) {
-      const yr = parseInt(gradYear, 10);
-      if (!isNaN(yr)) candidate.graduationYear = yr;
+      const yr = Number.parseInt(gradYear, 10);
+      if (!Number.isNaN(yr)) candidate.graduationYear = yr;
     }
 
     const workExp = normalized["work experience"] || normalized["workexperience"] || "";

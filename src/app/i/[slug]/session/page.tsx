@@ -80,14 +80,16 @@ export default function SlugSessionPage() {
     return <PreparingScreen />;
   }
 
-  if (session.data.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT") {
+  if (session.data.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT" || completionReason === "NO_ANSWERS") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
         <Card className="w-full max-w-md">
           <CardContent className="space-y-2 py-12 text-center">
             <h1 className="text-2xl font-bold">Interview ended</h1>
             <p className="text-muted-foreground">
-              The session is closed. Contact your recruiter if you need a new invitation.
+              {completionReason === "NO_ANSWERS"
+                ? "No answers were recorded. This interview is incomplete. Contact your recruiter for a new invitation."
+                : "The session is closed. Contact your recruiter if you need a new invitation."}
             </p>
           </CardContent>
         </Card>
@@ -106,7 +108,7 @@ export default function SlugSessionPage() {
             <h1 className="mt-4 text-2xl font-bold">Thank you!</h1>
             {isTimeLimit && (
               <p className="mt-2 text-sm text-amber-600">
-                The session time limit has been reached and the interview was ended automatically.
+                Time is up. Your report will cover the answers you gave during this session.
               </p>
             )}
             <p className="mt-2 text-muted-foreground">
@@ -127,7 +129,7 @@ export default function SlugSessionPage() {
         interviewTitle={interview.data.title}
         interviewDescription={interview.data.description}
         questionCount={interview.data.questions.length}
-        timeLimitMinutes={interview.data.timeLimitMinutes}
+        timeLimitMinutes={interview.data.timeLimitMinutes ?? 5}
         language={interview.data.language}
         antiCheatingEnabled={!!interview.data.antiCheatingEnabled}
         voiceEnabled={!!interview.data.voiceEnabled}
@@ -199,7 +201,7 @@ export default function SlugSessionPage() {
               aiName={INTERVIEWER_NAME}
               questionCount={interview.data.questions.length}
               interviewContext={mockContext}
-              durationMinutes={interview.data.timeLimitMinutes ?? undefined}
+              durationMinutes={interview.data.timeLimitMinutes ?? 5}
               chatEnabled={!!interview.data.chatEnabled}
               onComplete={() => { }}
               preview
@@ -218,7 +220,7 @@ export default function SlugSessionPage() {
                   type: q.type,
                 })),
               }}
-              durationMinutes={interview.data.timeLimitMinutes ?? undefined}
+              durationMinutes={interview.data.timeLimitMinutes ?? 5}
               onComplete={() => { }}
               preview
             />
@@ -258,7 +260,7 @@ export default function SlugSessionPage() {
           aiName={INTERVIEWER_NAME}
           questionCount={interview.data.questions.length}
           interviewContext={interviewContext}
-          durationMinutes={interview.data.timeLimitMinutes ?? undefined}
+          durationMinutes={interview.data.timeLimitMinutes ?? 5}
           initialMessages={isResuming ? resumeTextMessages : undefined}
           initialDrawings={isResuming && resumeDrawings?.length ? resumeDrawings : undefined}
           chatEnabled={!!interview.data.chatEnabled}
@@ -282,7 +284,7 @@ export default function SlugSessionPage() {
             starterCode: q.starterCode as { language: string; code: string } | null,
           })),
         }}
-        durationMinutes={interview.data.timeLimitMinutes ?? undefined}
+        durationMinutes={interview.data.timeLimitMinutes ?? 5}
         initialMessages={resumeMessages
           ?.filter((m: any) => m.contentType !== "WHITEBOARD")
           .map((m: any) => ({

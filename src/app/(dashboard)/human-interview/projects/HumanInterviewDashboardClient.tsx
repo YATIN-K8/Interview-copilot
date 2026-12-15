@@ -14,7 +14,7 @@ export default function HumanInterviewDashboardClient({ summaries }: Props) {
   return (
     <div className="min-h-screen bg-background p-6 md:p-8">
       {/* Header */}
-      <div className="flex items-start justify-between mb-8">
+      <div className="flex flex-col gap-4 sm:flex-row items-start justify-between mb-8 [&>a]:shrink-0 [&>a]:whitespace-nowrap">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Zap className="h-5 w-5 text-primary" />
@@ -82,7 +82,7 @@ export default function HumanInterviewDashboardClient({ summaries }: Props) {
                   </div>
 
                   {/* Funnel */}
-                  <div className="grid grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     {[
                       { label: "Sourced", val: role.funnel.sourced, icon: <Users className="h-3.5 w-3.5" /> },
                       { label: "Resume Parsed", val: role.funnel.resume_parsed, icon: <TrendingUp className="h-3.5 w-3.5" /> },

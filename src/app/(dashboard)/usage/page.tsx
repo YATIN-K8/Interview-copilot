@@ -508,9 +508,7 @@ export default function UsagePage() {
     tzOffset: new Date().getTimezoneOffset(),
   };
 
-  const { data, isLoading } = trpc.usage.summary.useQuery(filterParams, {
-    enabled: true,
-  });
+  const { data, isLoading } = trpc.usage.summary.useQuery(filterParams);
 
   const { data: projects } = trpc.project.list.useQuery(
     { organizationId: currentOrg?.id ?? "" },
@@ -518,9 +516,9 @@ export default function UsagePage() {
   );
 
   const { data: sessionTxns, isLoading: sessionTxnsLoading } =
-    trpc.usage.sessionTransactions.useQuery(filterParams, { enabled: true });
+    trpc.usage.sessionTransactions.useQuery(filterParams);
   const { data: templateTxns, isLoading: templateTxnsLoading } =
-    trpc.usage.templateTransactions.useQuery(filterParams, { enabled: true });
+    trpc.usage.templateTransactions.useQuery(filterParams);
 
   const sessionColumns = [
     {
@@ -645,13 +643,17 @@ export default function UsagePage() {
         </p>
       </div>
 
+      <Link href="/settings/ai" className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline">
+        Connect a personal AI provider <ExternalLink className="size-4" />
+      </Link>
+
       {/* Filters & Plan Info */}
       <div className="flex flex-wrap items-center gap-3">
         <Select
           value={period}
           onValueChange={(v) => setPeriod(v as PeriodValue)}
         >
-          <SelectTrigger className="w-52">
+          <SelectTrigger aria-label="Reporting period" className="w-52">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -664,7 +666,7 @@ export default function UsagePage() {
         </Select>
 
         <Select value={projectId} onValueChange={setProjectId}>
-          <SelectTrigger className="w-48">
+          <SelectTrigger aria-label="Project" className="w-48">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

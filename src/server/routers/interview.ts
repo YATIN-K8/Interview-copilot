@@ -1,3 +1,6 @@
+import { interviewDuration } from "@/lib/interview-duration";
+import type { Tables } from "@/lib/supabase/types";
+import { generatedQuestion } from "./question";
 import { nanoid } from "@/lib/id";
 import { INTERVIEW_TEMPLATES } from "@/lib/interview-templates";
 import { getSessionOverallScore } from "@/lib/session-score";
@@ -9,6 +12,7 @@ import {
   getEffectiveProjectRole,
   getOrgMembership,
   hasProjectAccess,
+  projectRoleForUser,
   protectedProcedure,
   publicProcedure,
   router,
@@ -77,25 +81,8 @@ async function getInterviewWithAccess(
     organizationId: string;
   };
 
-  const membership = await getOrgMembership(
-    supabase,
-    project.organizationId,
-    userId,
-  );
-
-  if (!membership) return null;
-
-  const projectAccess = await hasProjectAccess(supabase, project.id, userId);
-  if (!projectAccess) return null;
-
-  const effectiveRole = await getEffectiveProjectRole(
-    supabase,
-    project.id,
-    userId,
-    membership.role,
-  );
-
-  return { interview, orgId: project.organizationId, role: effectiveRole };
+  const role = await projectRoleForUser(supabase, project.id, userId);
+  return role ? { interview, orgId: project.organizationId, role } : null;
 }
 
 async function resolveDefaultProject(
@@ -121,6 +108,31 @@ async function resolveDefaultProject(
 
   return defaultProject?.id ?? null;
 }
+
+const createInterviewInput = z.object({
+  projectId: z.string().optional(),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  objective: z.string().optional(),
+  assessmentCriteria: z
+    .array(z.object({ name: z.string(), description: z.string() }))
+    .optional(),
+  chatEnabled: z.boolean().default(true),
+  voiceEnabled: z.boolean().default(false),
+  videoEnabled: z.boolean().default(false),
+  aiName: z.string().default("Interview Copilot"),
+  aiTone: z
+    .enum(["CASUAL", "PROFESSIONAL", "FORMAL", "FRIENDLY"])
+    .default("PROFESSIONAL"),
+  followUpDepth: z
+    .enum(["LIGHT", "MODERATE", "DEEP"])
+    .default("MODERATE"),
+  language: z.string().default("en"),
+  timeLimitMinutes: z.number().int().min(1).optional(),
+  llmProvider: z.string().optional(),
+  llmModel: z.string().optional(),
+  antiCheatingEnabled: z.boolean().default(false),
+});
 
 export const interviewRouter = router({
   list: protectedProcedure
@@ -225,14 +237,15 @@ export const interviewRouter = router({
         }
       }
 
-      const { data: raw } = await query;
+      const { data: raw, error: listError } = await query;
+      if (listError) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       const rows = raw ?? [];
 
       const humanIds = rows.filter(row => row.interviewType === "HUMAN INTERVIEW").map(row => row.id);
       const rooms = humanIds.length ? await ctx.supabase.from("interviewer_interviews")
         .select("source_interview_id,candidate_id").eq("meet_host_user_id", ctx.user.id)
         .in("source_interview_id", humanIds) : { data: [], error: null };
-      if (rooms.error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      if (rooms.error) console.warn("Room lookup unavailable. Showing interview editors.");
       const candidates = new Map(rooms.data?.map(room => [room.source_interview_id, room.candidate_id]));
       const interviews = rows.slice(0, limit).map((i) => ({
         ...i,
@@ -307,35 +320,34 @@ export const interviewRouter = router({
         });
       }
 
+      interview.timeLimitMinutes = await interviewDuration(interview.userId, interview.timeLimitMinutes);
       return interview;
+    }),
+
+  saveGenerated: protectedProcedure
+    .input(createInterviewInput.extend({ requestId: z.string().uuid(), questions: z.array(generatedQuestion).min(1).max(100) }))
+    .mutation(async ({ ctx, input }) => {
+      const { questions, projectId, requestId, ...template } = input;
+      // A lost response can be retried after the default workspace changes.
+      // The save RPC still enforces the caller's current access to this project.
+      let target = projectId;
+      if (!target) {
+        const prior = await ctx.supabase.from("interviews").select("projectId")
+          .eq("userId", ctx.user.id).eq("generatedRequestId", requestId).maybeSingle();
+        if (prior.error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        target = prior.data?.projectId ?? await resolveDefaultProject(ctx.supabase, ctx.user.id) ?? undefined;
+      }
+      if (!target) throw new TRPCError({ code: "FORBIDDEN" });
+      const { data, error } = await ctx.supabase.rpc("save_generated_interview_once", {
+        actor: ctx.user.id, target, request_id: requestId, template, items: questions,
+      });
+      if (error) throw new TRPCError({ code: error.code === "42501" ? "FORBIDDEN" : "INTERNAL_SERVER_ERROR" });
+      return data as Tables<"interviews"> & { questions: Tables<"questions">[]; sessions: { id: string }[]; _count: { sessions: number } };
     }),
 
   create: protectedProcedure
     .input(
-      z.object({
-        projectId: z.string().optional(),
-        title: z.string().min(1),
-        description: z.string().optional(),
-        objective: z.string().optional(),
-        assessmentCriteria: z
-          .array(z.object({ name: z.string(), description: z.string() }))
-          .optional(),
-        chatEnabled: z.boolean().default(true),
-        voiceEnabled: z.boolean().default(false),
-        videoEnabled: z.boolean().default(false),
-        aiName: z.string().default("Interview Copilot"),
-        aiTone: z
-          .enum(["CASUAL", "PROFESSIONAL", "FORMAL", "FRIENDLY"])
-          .default("PROFESSIONAL"),
-        followUpDepth: z
-          .enum(["LIGHT", "MODERATE", "DEEP"])
-          .default("MODERATE"),
-        language: z.string().default("en"),
-        timeLimitMinutes: z.number().int().min(1).optional(),
-        llmProvider: z.string().optional(),
-        llmModel: z.string().optional(),
-        antiCheatingEnabled: z.boolean().default(false),
-      }),
+      createInterviewInput,
     )
     .mutation(async ({ ctx, input }) => {
       let projectId = input.projectId;
@@ -961,16 +973,6 @@ export const interviewRouter = router({
   dashboardStats: protectedProcedure
     .input(z.object({ projectId: z.string().optional() }).optional())
     .query(async ({ ctx, input }) => {
-      const { data: memberships } = await ctx.supabase
-        .from("organization_members")
-        .select("workspaceId")
-        .eq("userId", ctx.user.id);
-
-      const orgIds = (memberships ?? []).map(
-        (m: { workspaceId: string }) => m.workspaceId,
-      );
-      if (orgIds.length === 0) return emptyDashboard();
-
       let projectIds: string[];
       if (input?.projectId) {
         const ok = await hasProjectAccess(
@@ -980,6 +982,16 @@ export const interviewRouter = router({
         );
         projectIds = ok ? [input.projectId] : [];
       } else {
+        const { data: memberships } = await ctx.supabase
+          .from("organization_members")
+          .select("workspaceId")
+          .eq("userId", ctx.user.id);
+
+        const orgIds = (memberships ?? []).map(
+          (m: { workspaceId: string }) => m.workspaceId,
+        );
+        if (orgIds.length === 0) return emptyDashboard();
+
         const { data: projects } = await ctx.supabase
           .from("projects")
           .select("id")
@@ -1000,37 +1012,23 @@ export const interviewRouter = router({
       const interviewIds = (interviews ?? []).map((i: { id: string }) => i.id);
       if (interviewIds.length === 0) return emptyDashboard();
 
-      const { count: totalQuestions } = await ctx.supabase
-        .from("questions")
-        .select("id", { count: "exact", head: true })
-        .in("interviewId", interviewIds);
-
-      const { data: sessions } = await ctx.supabase
-        .from("sessions")
-        .select(
-          "id, interviewId, status, modeUsed, totalDurationSeconds, themes, createdAt, participantName, participantEmail, insights",
-        )
-        .in("interviewId", interviewIds);
-      const allSessions = sessions ?? [];
-
-      const { data: questionRows } = await ctx.supabase
-        .from("questions")
-        .select("id, type, createdAt")
-        .in("interviewId", interviewIds);
-
-      // Message counts per session (batch)
+      const [questionsResult, sessionsResult] = await Promise.all([
+        ctx.supabase.from("questions").select("id, type, createdAt", { count: "exact" })
+          .in("interviewId", interviewIds),
+        ctx.supabase.from("sessions")
+          .select("id, interviewId, status, modeUsed, totalDurationSeconds, themes, createdAt, participantName, participantEmail, insights, messages(count)")
+          .in("interviewId", interviewIds),
+      ]);
+      if (questionsResult.error || sessionsResult.error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      const totalQuestions = questionsResult.count;
+      const questionRows = questionsResult.data;
+      const allSessions = sessionsResult.data;
       let totalMessages = 0;
       const sessionMsgMap: Record<string, number> = {};
-      if (allSessions.length > 0) {
-        const sIds = allSessions.map((s) => s.id);
-        const { data: msgs } = await ctx.supabase
-          .from("messages")
-          .select("sessionId")
-          .in("sessionId", sIds);
-        for (const m of msgs ?? []) {
-          sessionMsgMap[m.sessionId] = (sessionMsgMap[m.sessionId] ?? 0) + 1;
-          totalMessages++;
-        }
+      for (const session of allSessions) {
+        const count = session.messages[0]?.count ?? 0;
+        sessionMsgMap[session.id] = count;
+        totalMessages += count;
       }
 
       // Summary numbers

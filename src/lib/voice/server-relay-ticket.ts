@@ -9,6 +9,7 @@ interface VoiceRelayTicket {
   context?: unknown;
   ownerId?: string;
   scopeId?: string;
+  personal?: { speech: boolean };
 }
 
 function signature(payload: string, secret: string) {
@@ -20,7 +21,7 @@ export function issueVoiceRelayTicket(
   purpose: RelayPurpose,
   secret: string,
   context?: unknown,
-  admission?: { ownerId: string; scopeId: string },
+  admission?: { ownerId: string; scopeId: string; personal?: {speech:boolean} },
 ) {
   const expiresAt = Date.now() + (purpose === "mic_test" ? 5 : 10) * 60_000;
   const payload = Buffer.from(JSON.stringify({ sessionId, purpose, expiresAt, context, ...admission })).toString("base64url");

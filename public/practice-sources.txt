@@ -1,0 +1,1513 @@
+Practice question credits
+
+Selected English prompts have been reworded for spoken interviews. Hints, scoring criteria, and example answers were written for Antifirm. Company references describe design exercises and do not imply that a company asked a question.
+
+h5bp/Front-end-Developer-Interview-Questions
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/tree/df6ff7e66a42a3e645f3511e643f42e6288b634b
+
+The MIT License (MIT)
+
+Copyright (c) 2012 - 2023 Contributors to https://github.com/h5bp/Front-end-Developer-Interview-Questions
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+sudheerj/reactjs-interview-questions
+https://github.com/sudheerj/reactjs-interview-questions/tree/55b7d491cd74c7b37f9352f3b2420d66e7187951
+
+MIT License
+
+Copyright (c) 2017-Present Sudheer Jonna
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+donnemartin/system-design-primer
+https://github.com/donnemartin/system-design-primer/tree/ae9bbd7b02d90b9866215de185217d33f39ab733
+
+I am providing code and resources in this repository to you under an open source
+license.  Because this is my personal repository, the license you receive to my
+code and resources is from me and not my employer (Facebook).
+
+Copyright 2017 Donne Martin
+
+Creative Commons Attribution 4.0 International License (CC BY 4.0)
+
+http://creativecommons.org/licenses/by/4.0/
+
+Prompt references by topic
+HTML standards — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L7
+DOM metadata — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L10
+browser storage — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L12
+script loading — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L13
+responsive images — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L16
+graphics — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L18
+events — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L7
+prototypes — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L10
+closures — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L13
+arrays — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L15
+event loop — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L41
+scope — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L43
+functions — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L48
+promises — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L56
+DOM events — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L58
+event propagation — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L59
+cascade — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L7
+stacking contexts — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L10
+box model — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L27
+typography — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L39
+layout — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L42
+progressive enhancement — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L18
+accessibility — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L28
+CORS — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L30
+rendering — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L36
+real-time communication — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/network-questions.md#L9
+CDN — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/network-questions.md#L19
+browser rendering — https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/performance-questions.md#L9
+forms — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1230
+fragments — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1612
+portals — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1671
+reconciliation — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1985
+error boundaries — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L4599
+suspense — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5060
+context — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5162
+effects — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5928
+state — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L6628
+memoization — https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L6774
+URL shortening — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L295
+feeds — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L296
+crawler — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L297
+financial aggregation — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L298
+graphs — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L299
+stream processing — https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L301
+
+Additional practice sources
+Questions adapted and shortened for practice. Original wording, selections and ordering have changed. Example responses and rubrics are Antifirm guidance, not official solutions. Alternative correct answers are welcome.
+
+https://github.com/aishwaryanr/awesome-generative-ai-guide/tree/3a067b647eba7022606c49056dfa5d167181e61f
+MIT License
+
+Copyright (c) 2024 Aishwarya Naresh Reganti
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+https://github.com/alexeygrigorev/data-science-interviews/tree/919f44547ef5ffc2bd59674fd301940529f4c1a8
+Data Science Interviews by Alexey Grigorev and contributors. Adapted from the theory question list, which credits https://medium.com/data-science-insider/160-data-science-interview-questions-14dbd8bf0a08
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+
+https://github.com/donnemartin/interactive-coding-challenges/tree/358f2cc60426d5c4c3d7d580910eec9a7b393fa9
+I am providing code and resources in this repository to you under an open source
+license.  Because this is my personal repository, the license you receive to my
+code and resources is from me and not my employer (Facebook).
+
+Copyright 2015 Donne Martin
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+https://github.com/trimstray/test-your-sysadmin-skills/tree/d566322e4f6a656fb835bf34712a67db269d5f2d
+MIT License
+
+Copyright (c) 2017 trimstray
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+https://github.com/yangshun/tech-interview-handbook/tree/e1d28e8886c0b6ff3e50da991ce0e895134ddc59
+MIT License
+
+Copyright (c) 2017-Present Yangshun Tay
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Adapted prompt index
+How do generative and discriminative models differ?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L9
+How do the two networks in a GAN learn from one another?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L20
+How does a variational autoencoder learn a latent representation and generate new samples?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L32
+How does conditioning change a generative model's output?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L52
+What is mode collapse in a GAN and how would you detect and reduce it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L69
+How would you detect and reduce overfitting in a generative model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L85
+How does gradient clipping stabilize training?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L105
+How would you train a generative model with very little domain data?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L119
+How could you apply curriculum learning to a generative model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L134
+How does learning rate scheduling affect training?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L152
+How do L1 and L2 reconstruction losses respond to large errors?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L178
+Why add a gradient penalty to a Wasserstein GAN critic?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L194
+How does transfer learning work in language processing?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L221
+How do BERT-style and GPT-style models differ in attention and training objective?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L242
+Which limitations of recurrent networks do Transformers address?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L285
+How does relative position information help an attention model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L296
+What happens when relevant information falls outside a model's context window?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L312
+Why can extending a context window fail to improve long-document answers?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L326
+How does scaled dot-product self-attention work?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L338
+Which pretraining objectives can be used for language models?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L354
+Why use multiple attention heads?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L368
+How is reinforcement learning from human feedback used to train a language model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L383
+What is catastrophic forgetting during language model fine-tuning?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L405
+Why do Transformers need a way to represent token order?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L427
+What does cross-attention do in an encoder-decoder Transformer?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L463
+What makes training multimodal generative models difficult?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L628
+What is vision-language pretraining and why is it useful?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L664
+How do CLIP and DALL-E combine vision and language differently?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L672
+How would you evaluate and mitigate hallucinations in a language model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L966
+How does a sparse mixture-of-experts language model work?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/60_gen_ai_questions.md#L1000
+What is supervised learning?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L45
+What is regression and which models can solve it?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L55
+When is linear regression a reasonable starting point?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L67
+Which assumptions matter for ordinary least squares and for statistical inference?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L95
+Why does the normal distribution appear so often in statistics?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L109
+How would you check whether a variable is approximately normal?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L124
+How can you solve a linear least-squares problem?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L141
+How does gradient descent minimize a loss?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L153
+How does stochastic gradient descent differ from full-batch gradient descent?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L165
+How would you select a regression evaluation metric?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L173
+What is the difference between MSE and RMSE?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L183
+What is the bias-variance trade-off?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L189
+What does overfitting look like in practice?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L206
+Why separate training, validation and test data?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L221
+How does K-fold cross-validation work?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L233
+How would you choose the number of cross-validation folds?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L240
+What distinguishes a classification problem from regression?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L250
+How does binary logistic regression produce a probability?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L256
+When can high classification accuracy be misleading?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L295
+How would you interpret a binary confusion matrix?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L301
+How are precision, recall and F1 related?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L320
+What does a receiver operating characteristic curve show?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L340
+How do you interpret ROC AUC as a ranking probability?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L352
+When would you prefer a precision-recall curve to a ROC curve?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L378
+Why use one-hot encoding for a nominal feature?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L396
+What is the curse of dimensionality?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L402
+How can regularization improve generalization?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L426
+How do L1 and L2 penalties affect model coefficients differently?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L474
+Can a linear model use both L1 and L2 regularization?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L483
+What is feature selection and how would you evaluate it?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L522
+How is a decision tree trained?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L570
+When is a single decision tree preferable to a more complex model?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L592
+How does a random forest combine predictions?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L610
+Why introduce randomness when building a forest of decision trees?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L616
+Why can training a random forest be parallelized?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L654
+How does random search compare with grid search for hyperparameters?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L777
+How does a fully connected feedforward network compute an output?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L792
+Why do hidden layers need nonlinear activation functions?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L798
+How does ReLU compare with sigmoid or tanh in hidden layers?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L810
+What happens if every weight of a multilayer network starts at zero?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L829
+How does dropout differ during training and inference?
+https://github.com/alexeygrigorev/data-science-interviews/blob/919f44547ef5ffc2bd59674fd301940529f4c1a8/theory.md#L843
+Implement a check for whether one string is a cyclic rotation of another, including empty strings.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L205
+Implement run-length compression for a string of letters, returning the original if compression does not shorten it.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L206
+Implement a hash table with insertion, lookup, update and deletion using separate chaining.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L210
+Remove duplicate values from an unsorted singly linked list while preserving the first occurrence.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L231
+Return the kth node from the end of a singly linked list in one pass, with k starting at one.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L232
+Partition a linked list around a pivot while preserving relative order within each partition.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L234
+Add two nonnegative integers stored as reversed decimal digits in linked lists. Return a new list in the same order.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L235
+Return the first node of a linked list cycle, or null if there is no cycle, using constant extra space.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L236
+Check whether a singly linked list is a palindrome using constant auxiliary space and restore the list afterward.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L237
+Implement a stack that supports push, pop and minimum lookup in constant time, including repeated minima.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L255
+Implement a FIFO queue with two stacks and explain its amortized running time.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L257
+Sort a stack so its smallest element is on top using only one auxiliary stack.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L258
+Create a separate linked list for every depth of a binary tree.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L280
+Determine in linear time whether every node in a binary tree has child heights differing by at most one.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L281
+Find the in-order successor of a node in a binary search tree with parent pointers.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L283
+Find the second largest key in a binary search tree of distinct values without traversing the entire tree.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L284
+Find the lowest common ancestor of two distinct nodes known to be in a binary tree without parent pointers.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L285
+Invert a binary tree in place and return its root.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L286
+Implement a binary min-heap with insertion and removal of the smallest item.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L288
+Implement a trie supporting insertion, exact word lookup and prefix lookup.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L289
+Implement depth-first traversal of a directed graph from a given starting vertex, allowing cycles.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L290
+Return a valid project build order given dependencies, or report a cycle.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L294
+Find a minimum-cost route in a directed graph with nonnegative edge weights and return the path.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L295
+Find a shortest path between two vertices in an unweighted graph.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L296
+Implement stable insertion sort on an array and analyze best and worst cases.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L312
+Implement quicksort and explain how pivot choice affects performance.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L313
+Implement stable merge sort and explain its auxiliary memory use for arrays.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L314
+Find a target in a rotated sorted array of distinct integers in logarithmic time.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L317
+Search a rectangular matrix sorted in ascending order across rows and down columns in linear time in its dimensions.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L318
+Select items to maximize value within an integer weight budget when each item can be taken once.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L341
+Maximize value under an integer weight budget when each positive-weight item can be used repeatedly.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L342
+Compute the length of the longest common subsequence of two strings.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L343
+Find the length of the longest strictly increasing subsequence in O(n log n) time.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L344
+Find the fewest coins needed for a target amount using unlimited positive denominations, returning minus one if impossible.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L347
+Count distinct combinations of unlimited coins that sum to a target given unique positive denominations. Ignore order.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L348
+Generate all subsets of an array of distinct integers, including the empty set.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L351
+Generate all permutations of distinct elements without reusing an element in a single permutation.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L352
+Given a sorted array of distinct integers, find an index i where the element equals i, or report none.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L353
+Return all prime numbers no greater than a given positive integer using a sieve.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L375
+Find the largest product of three elements in an array of at least three integers in one pass.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L423
+Move all zeros to the end of an array in place without changing the relative order of nonzero elements.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L425
+Compute the perimeter of a single island of land cells in a rectangular binary grid using four-way adjacency.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L428
+Merge overlapping closed intervals, including intervals that share an endpoint.
+https://github.com/donnemartin/interactive-coding-challenges/blob/358f2cc60426d5c4c3d7d580910eec9a7b393fa9/README.md#L431
+How do you find usage information for an unfamiliar Linux command without leaving the terminal?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L191
+How would you interpret a long directory listing produced by ls -al?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L215
+How would you find which users are currently logged in to a Linux host?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L253
+Why might you run a process in the background, and how would you manage it from a shell?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L283
+How do you identify a running process and its owner on Linux?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L338
+Which Linux metrics would you inspect to distinguish CPU pressure from memory pressure?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L366
+How do you interpret the three Linux load averages on a multi-core host?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L378
+How do SIGHUP, SIGINT, SIGTERM and SIGKILL differ?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L529
+How would you list the contents of a large compressed tar archive without extracting the files?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L576
+How do shell operators control whether a second command runs after the first?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L594
+What roles do SOA, PTR, A, MX and CNAME records play in DNS?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1181
+Walk through a typical Linux boot from firmware to user services.
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1348
+How does Linux create a process, replace its program and eventually reclaim its resources?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1447
+How would you identify the process responsible for a sustained resource spike?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1471
+How would you investigate high swap usage before changing a Linux host's configuration?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1548
+How does a symbolic link differ from a hard link?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1651
+How would you design a backup process and decide how often to test restores?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1948
+What does an inode represent and how can you identify one for a file?
+https://github.com/trimstray/test-your-sysadmin-skills/blob/d566322e4f6a656fb835bf34712a67db269d5f2d/README.md#L1966
+How would you design a key-value store for frequently repeated search queries?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L300
+How would you evolve a single-server AWS application to support millions of users?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L302
+How would you model a call center that routes requests and escalates unresolved calls?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L365
+How would you model a deck of playing cards with shuffling and dealing?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L366
+How would you design a parking lot that handles multiple vehicle sizes and entrances?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L367
+How would you design a circular array that supports rotation without moving all the elements?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L369
+How would you synchronize files across several devices, including offline changes?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1654
+How would you design a shared document editor for simultaneous edits?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1657
+How would you design a distributed in-memory key-value service with expiry and recovery?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1658
+How would you build a large-scale product recommendation service?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1660
+How would you design a messaging service that delivers chats to offline devices?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1662
+How would you design a photo-sharing service that supports high upload and read traffic?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1663
+How would you design a large-scale social graph search service?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1667
+How would you design a global content delivery network?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1668
+How would you identify trending topics in a high-volume stream of posts?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1669
+How would you generate random identifiers at scale and handle collisions?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1670
+How would you serve data across multiple data centers during a regional outage?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1672
+How would you design an online multiplayer card game with reconnect support?
+https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L1673
+How do props pass information into a React component?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L898
+How does component state differ from props in React?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L997
+What is a synthetic event in React?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1078
+How would you render conditional content inside JSX?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1110
+How does React's virtual DOM differ from the browser's shadow DOM?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1192
+What problem does React Fiber solve in rendering?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1208
+How would you read the value of an uncontrolled input in React?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1275
+When should you lift state up in a React component tree?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1381
+What is a higher-order component in React?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1387
+How does the children prop support composition in React?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1452
+How does React decide whether to preserve a component's state during reconciliation?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1532
+How can React.lazy load a component exposed as a named export?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1540
+How would you statically type props and callbacks for a React component?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1866
+What role does React DOM's server API play in server rendering?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1912
+How would you manage data fetching in a React effect when its input changes?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5425
+When would you store a value in useRef rather than useState?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5868
+Why pass a function to useState when computing an expensive initial value?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L6884
+How can useReducer and context work together for shared state?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L7138
+How does useCallback differ from useMemo?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L7867
+How would you use React's useId to connect accessible form elements?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L8028
+How does useTransition differ from useDeferredValue?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L8119
+What does useSyncExternalStore require from an external data store?
+https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L8169
+How do null, undefined and an undeclared identifier differ in JavaScript?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L11
+How do call and apply pass arguments to a function?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L21
+What does Function.prototype.bind return?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L22
+Why prefer browser feature detection to guessing support from the user agent?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L23
+How can implicit type coercion surprise JavaScript developers?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L25
+How does the capture phase of DOM event dispatch work?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L27
+How can an HTML attribute and its corresponding DOM property differ?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L28
+How does loose equality differ from strict equality in JavaScript?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L30
+What changes when JavaScript runs in strict mode?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L33
+How do mutable and immutable updates differ for a JavaScript object?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L36
+When is an arrow function's handling of this useful?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L46
+How does destructuring differ between arrays and objects?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L49
+How does currying help reuse part of a function call?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L51
+How does spread syntax differ from rest syntax?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L52
+How would you share JavaScript functions across separate files?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L53
+When does a do-while loop behave differently from a while loop?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L55
+How does a CSS reset differ from normalization?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L8
+What is a block formatting context and when would you create one?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L11
+How do you visually hide text while keeping it available to screen readers?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L16
+What is a CSS pseudo-element and where would you use one?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L26
+How does inline-block differ from a normal inline box?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L30
+How do nth-child and nth-of-type select elements among mixed siblings?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L31
+How do static, relative, absolute and fixed positioning affect layout?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L32
+How is a mobile-first approach related to responsive design?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L35
+When would you move an element using a transform instead of positioning offsets?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L37
+What is a pseudo-class and how would you use one?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L40
+What does progressive rendering mean for a web page?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L15
+What distinguishes a void element in HTML from an element with no current children?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L19
+Which technical SEO practices would you prioritize for a new website?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L11
+What causes a flash of unstyled content and how can you prevent it?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L27
+How would you choose between CSS and JavaScript for a web animation?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L29
+What does a code linter contribute to a development workflow?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/testing-questions.md#L10
+What practices make automated frontend tests reliable over time?
+https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/testing-questions.md#L11
+What would you like to change about your work in your next role, and why?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L31
+What are you looking for in your next role?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L32
+What project are you working on now and what part do you own?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L35
+What is the hardest part of your current project?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L36
+Which aspects of your work excite you most?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L39
+What tends to frustrate you at work and how do you respond?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L40
+If you joined this team, what product feature would you investigate first and why?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L41
+Which past project is most relevant to this role, and what would you bring from it?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L42
+What does a particularly productive day at work look like for you?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L45
+Tell me about an initiative you had to advocate for before others supported it.
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L46
+What constructive feedback has changed how you work?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L47
+Describe a goal that took several months of persistence to achieve.
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L48
+What time-management technique have you learned and applied at work?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L51
+What recurring criticism of your work have you noticed?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L53
+Which strengths matter most in the role you are applying for?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L55
+How would your colleagues describe the way you work?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L56
+What would you hope to accomplish in your first six months on the team?
+https://github.com/yangshun/tech-interview-handbook/blob/e1d28e8886c0b6ff3e50da991ce0e895134ddc59/apps/website/contents/behavioral-interview-questions.md#L57
+
+Role practice credits
+
+https://github.com/aishwaryanr/awesome-generative-ai-guide/tree/3a067b647eba7022606c49056dfa5d167181e61f
+MIT License
+
+Copyright (c) 2024 Aishwarya Naresh Reganti
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+https://github.com/alirezadir/AIMLInterviews/tree/9ee330857b953e6e95376a901f8b12cd89bd2234
+MIT License
+
+Copyright (c) 2021 Alireza Dirafzoon
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+https://github.com/trekhleb/javascript-algorithms/tree/85293e3e2b88f4d2ce330d956b139cf628aa1e82
+The MIT License (MIT)
+
+Copyright (c) 2018 Oleksii Trekhleb
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Role prompts and answer references are adapted from the AI interview guides above. Programming tasks use the learning objectives and algorithms in the linked materials. Antifirm assigns practice levels, hints and assessment guidance.
+What is a token, and why does tokenization matter in practice?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L14
+What do temperature and top-p control, and how do you set them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L32
+Why do LLMs hallucinate, and can you eliminate it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L41
+What is an embedding, and how is it used?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L50
+What is the difference between a base model, an instruction-tuned model, and a reasoning model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L68
+What is the difference between an LLM's parametric knowledge and non-parametric knowledge?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L77
+What is the KV cache, and why is it the reason generation gets faster after the first token?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L95
+Why are LLMs bad at arithmetic and character-level tasks, and what do you do about it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L104
+How do you get a confidence or uncertainty signal out of an LLM?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L113
+What is a training cutoff, and how does it shape product decisions?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L122
+Are two identical calls to an LLM guaranteed to return the same output? Why does this matter?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L131
+How does a multimodal (vision-language) model process an image, and what should you watch for?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L140
+What is distillation, and why might you use a distilled model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L149
+What is context engineering, and why can it matter more than prompt wording?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L162
+Walk through the main prompting techniques and when to use each.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L171
+How do you get reliable structured output (for example JSON) from an LLM?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L180
+What is "lost in the middle" and how do you design around it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L189
+How do you debug a prompt that works most of the time but fails intermittently?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L198
+What is few-shot prompting's cost, and when should you avoid it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L207
+How do you manage conversation history in a long chat without blowing the context budget?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L216
+What is context compaction, and when do you reach for it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L234
+What is the difference between system, developer, and user roles, and why does it matter for injection safety?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L243
+Why structure a prompt with delimiters or tags, and how does it help reliability?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L252
+How do you treat prompts as versioned, testable artifacts rather than strings in code?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L261
+What is prompt sensitivity, and how do you make a prompt robust to it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L270
+When should you decompose a task into multiple prompts instead of one big prompt?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L279
+What is meta-prompting or using a model to improve your prompts?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L288
+When would you use RAG instead of fine-tuning to give a model new knowledge?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L301
+Walk me through a basic RAG pipeline end to end.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L310
+How do you choose a chunking strategy?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L319
+What is the difference between dense, sparse, and hybrid retrieval?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L328
+What does a reranker do, and when is it worth it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L337
+How do you evaluate a RAG system?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L355
+What is the RAG triad?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L364
+What is agentic RAG, and when do you need it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L373
+What is GraphRAG and what problem does it solve?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L382
+How does RAG change at enterprise scale?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L391
+How do you handle document freshness and updates in a RAG index?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L400
+A user asks something your corpus does not cover. What should the system do, and how do you make it do that?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L409
+What is contextual retrieval, and what problem does it fix?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L418
+What is query rewriting or HyDE, and when does it help retrieval?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L436
+How does metadata filtering improve retrieval, and how do you use it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L445
+How do you choose a vector index (for example HNSW vs IVF vs flat) and does it matter?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L454
+With million-token context windows, is RAG obsolete? When do you still need it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L463
+How do you do RAG over tables, PDFs, and images rather than clean text?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L472
+What is query routing across multiple indices or data sources?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L481
+How do you tune the retrieval score threshold that decides answerable vs unanswerable?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L499
+How do you attach and verify citations so users can trust a RAG answer?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L508
+What makes something an agent rather than a single LLM call, and when do you actually need one?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L521
+How does function calling / tool use work under the hood?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L539
+What is the Model Context Protocol (MCP) and why does it matter?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L548
+How do you keep an agent from looping forever or running up cost?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L557
+What is agent memory, and what types are there?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L566
+When is a multi-agent system worth it over a single agent, and what are the risks?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L575
+How do you evaluate an agent, and why is average accuracy not enough?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L593
+How would you design tools for an agent so it uses them reliably?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L602
+What is the difference between planning-first and reactive (ReAct-style) agents?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L611
+What is reflection or self-critique in an agent, and when does it actually help?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L620
+What is the orchestrator-worker (sub-agent) pattern, and how do sub-agents communicate?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L638
+Why do agents fail on long tasks even when each step is likely to succeed?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L656
+How do you decide how much autonomy to give an agent (the agency-control tradeoff)?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L665
+How does an agentic coding harness (like a coding agent) work, and what makes it reliable?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L674
+How do you handle handoff from an agent to a human?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L683
+How do you evaluate an LLM feature that has no single correct answer (for example a summary or a draft reply)?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L696
+What is LLM-as-judge, and what are its failure modes?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L705
+What is reward hacking or eval gaming, and how do you guard against it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L714
+What is the difference between offline and online evaluation, and why do you need both?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L723
+Why measure reliability such as pass^k for agents rather than just accuracy?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L732
+How do you build an eval set from scratch for a new feature?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L741
+What benchmarks or metrics would you actually cite, and how much do you trust them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L750
+What is error analysis, and why do practitioners call it the highest-leverage eval activity?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L759
+What is eval-driven development, and how do you wire evals into CI?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L768
+Pointwise vs pairwise judging: when do you use each?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L786
+How do you evaluate a multi-turn conversational agent, not just single responses?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L795
+What is drift, and how does online evaluation catch it that latency monitoring cannot?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L804
+How do you run an A/B test for an LLM feature, and what do you measure?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L813
+Why do public benchmarks saturate or mislead, and what is contamination?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L822
+How do reasoning models differ from standard LLMs, and how does that change how you prompt them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L835
+What are the practical downsides of reasoning models in production?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L853
+What is a thinking budget, and how do you tune it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L862
+What is overthinking or inverse scaling in test-time compute?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L871
+What is interleaved thinking across tool calls?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L880
+Can you trust a reasoning model's visible chain of thought as an explanation?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L889
+What is self-consistency, and how does it relate to reasoning models?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L898
+How would you keep an LLM feature's cost and latency under control?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L911
+Explain the latency-throughput-cost triangle and the main dials you have.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L920
+How do you decide which model to use for a given step (model routing)?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L938
+How does quantization affect an AI Engineer's decisions, even if you do not train models?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L947
+What does observability look like for an LLM application in production?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L956
+What is the difference between time-to-first-token and inter-token latency, and why care?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L965
+What is semantic caching, and how is it different from prompt caching?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L974
+What is speculative decoding, and why might it matter to you?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L983
+What is continuous (in-flight) batching, and how does it change throughput?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L992
+How do you attribute and monitor LLM cost per feature or per user?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1010
+When do you self-host an open-weight model instead of using a hosted API?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1019
+How do you set up a safe fallback when a model call fails, times out, or is rate-limited?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1028
+How do you roll out an LLM feature safely?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1077
+A provider updates its model and your feature quietly regresses. How do you catch and handle it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1086
+What is excessive agency, and how do you prevent an agent from doing too much?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1131
+Design a customer support agent for an enterprise. Walk me through it.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1153
+Design the evaluation and monitoring system for an LLM feature already in production and getting hallucination complaints.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1171
+Design an insurance-claims agent that ingests a claim and outputs approve, deny, or needs-review.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1180
+How do you cut the p95 latency of a feature that makes one reasoning-model call per request?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1189
+Design a code assistant that answers questions over a large private codebase with a 2-second latency budget.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1198
+Design a multi-tenant LLM application. What is different from a single-tenant one?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1207
+Design a document-processing pipeline that extracts structured data from messy PDFs at scale.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1216
+You need to migrate a production feature from an expensive model to a cheaper one. How do you do it safely?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1225
+Design a semantic caching layer for an LLM API to cut cost. What are the failure modes?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1243
+How do you decide whether to build a feature with prompting, RAG, fine-tuning, or an agent?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1256
+When is the right answer "do not use an LLM here"?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1265
+How do you measure whether an AI feature is actually delivering value?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1274
+How do you think about dependence on a single model provider?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1283
+How do you communicate the risk and limitations of an AI feature to non-technical stakeholders?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1292
+How do you decide build vs buy for an AI capability?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1301
+Why do so many LLM prototypes fail to reach production, and how do you de-risk that gap?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1310
+Models improve and get cheaper fast. How do you build so that helps you instead of stranding your work?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1328
+How do you prioritize what to improve when an AI feature is underperforming?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1337
+What technical debt is unique to LLM systems, and how do you manage it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-engineer/questions.md#L1346
+When would you reach for a rules-based system, a classic ML model, and an LLM?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L28
+How is product sense for AI different from classic product sense?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L64
+How would you design an AI feature so users trust it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L73
+Design a voice or multimodal AI feature. What changes compared to a text feature?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L91
+How do you set the "good enough" quality bar for launching an AI feature?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L100
+You are designing an AI feature with no usage data and no labeled eval set yet. How do you start?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L109
+In a live prototype round, you are handed an AI builder tool and asked to build a demo. How do you approach it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L118
+Explain RAG to a non-technical executive in under a minute.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L147
+A RAG system is giving wrong answers. How do you diagnose retrieval versus generation?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L156
+How do you decide between a third-party foundation-model API, a fine-tune, and a custom-trained model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L201
+What is prompt engineering versus fine-tuning versus RAG, and how do they combine?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L219
+What retrieval levers should a PM understand: chunking, hybrid search, and reranking?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L273
+What are the main flavors of fine-tuning, and when would you use each?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L291
+When do small or on-device models win over a frontier API?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L309
+What is a guardrail or classifier model, and how does it differ from the main model?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L318
+How do AI product metrics differ from normal engagement and retention metrics?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L338
+You ship an assistant, the north-star goes up, but the model may be getting worse. How would you know?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L347
+What are trace-based or trajectory evals, and why do agents need them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L419
+What is the difference between observability and evals, and do you need both?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L437
+How do you evaluate whether an agent is calling tools correctly?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L446
+A new model version drops. How do you decide whether to upgrade?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L455
+Why is A/B testing an AI feature harder than a normal feature, and how do you do it well?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L473
+How do you keep an eval set from going stale or being overfit to?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L482
+How does latency change what you build, and how do you manage it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L502
+Accuracy or speed: improve the model by 2 points or ship a month sooner. How do you decide?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L511
+When is a bigger or more expensive model the wrong choice?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L529
+How do you protect gross margin on an AI product as usage scales?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L547
+Batch versus real-time inference: when does each matter?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L556
+Your model performs well for 90 percent of users but poorly for one demographic. What do you do, and on what timeline?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L585
+How would you design guardrails for an agentic system that can take actions on a user's behalf?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L594
+What is prompt injection, and why does it matter more for agents?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L603
+How do you build fairness, privacy, and transparency into the spec instead of auditing for them later?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L612
+What is your fallback the first time the model is confidently wrong in front of a customer?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L621
+Over-refusal is a real product problem. How do you balance safety and helpfulness?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L693
+How would you think about pricing an AI feature given variable inference costs?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L722
+What is a durable moat for an AI product when everyone can call the same models?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L731
+How do you build an AI product roadmap when the underlying models change every few months?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L740
+The model provider could ship your feature as a native capability. How do you survive platform risk?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L758
+How do you build and defend a data flywheel for an AI product?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L776
+How do you measure product-market fit for an AI product?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L785
+Users do not trust or adopt the AI feature. How do you handle adoption and change management?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L794
+How do you write a PRD for a feature whose output is probabilistic and occasionally wrong?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L814
+Tell me about an AI feature you killed or an AI concept you had to defend to a skeptical stakeholder.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L823
+Write the launch-readiness checklist for a customer-facing LLM feature.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L832
+You have 1 data scientist and 3 AI features waiting. How do you prioritize?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L841
+The eng lead says your eval bar is unrealistic and will slip the date. How do you handle it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L850
+Tell me about a model you owned that degraded in production. How did you catch it, and what did you do?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L859
+How do you manage leadership's expectations when AI hype outpaces what the model can reliably do?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-product-manager/questions.md#L868
+Explain how a large language model works to a non-technical executive.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L12
+What is the difference between generative AI and the traditional automation companies already have?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L21
+What can LLMs reliably do today, and what should organizations still not trust them with?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L30
+How do you tell a good AI use case from a bad one?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L39
+What is prompt engineering, and how much does it still matter?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L66
+What do post-training methods like instruction tuning and RLHF actually do, and why does it matter to strategy?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L129
+When is fine-tuning genuinely the right call, and what does it cost?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L169
+Who does an agent act as, and why is agent identity and authorization a strategic issue?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L326
+Human-in-the-loop, human-on-the-loop, or shadow mode: how do you choose the oversight design?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L353
+How do you monitor an AI system after launch?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L402
+How do you build an evaluation set from scratch when you have no labeled data?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L429
+What is regression testing for AI, and how do you stop silent degradation?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L447
+What does it take to move an AI pilot into production, and why do so many die in between?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L487
+What is model routing or a model cascade, and why is it central to cost control?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L496
+When does on-device, edge, or sovereign inference matter, and what does it cost you?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L532
+How do you prioritize AI use cases across a company?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L545
+Walk me through building an ROI model for an AI initiative.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L554
+A CEO says a competitor launched an AI agent and wants one in 90 days. How do you respond?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L572
+How do you build an AI roadmap for an organization just starting out?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L581
+A client wants to fund 20 AI projects at once. What do you tell them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L599
+How is generative AI changing the consulting and services business itself?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L608
+What is agent-washing, and how do you cut through vendor hype in AI procurement?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L635
+How and when do you decide to kill an AI initiative?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L653
+When the benefits are soft (better quality, faster cycle time) rather than headcount savings, how do you justify the investment?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L662
+What are the main risks in an enterprise AI deployment, and how do you govern them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L675
+What is shadow AI, and how do you govern employees using unsanctioned tools?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L711
+How do you evaluate bias and fairness in an enterprise AI deployment?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L747
+How do you assess third-party and vendor AI risk during procurement?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L756
+How do you plan for workforce impact and reskilling as AI changes the work?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L787
+How do you structure an AI operating model: center of excellence, embedded, or hub-and-spoke?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L796
+How do you measure adoption honestly, and should you mandate use?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L805
+How do you build AI literacy across executives and the broader workforce?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L814
+What is the forward-deployed model of delivery, and when does it work for internal AI?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/ai-strategist/questions.md#L823
+What does a Forward-Deployed Engineer actually do, and why is it different from a standard SWE role?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L14
+Why FDE and not a pure backend or research role?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L23
+How do you think about your first 30, 60, and 90 days on a new deployment?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L32
+How do you decide what to build first for a new customer?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L41
+A customer wants a feature you are confident will not solve their real problem. What do you do?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L50
+How is an FDE's success measured, and how do you keep customer work from becoming throwaway one-off code?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L68
+How do you run customer discovery so it is engineering work, not just meetings?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L86
+Explain what a transformer is to a technical customer, at a useful level.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L99
+What is the difference between pretraining, fine-tuning, and in-context learning?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L108
+Explain embeddings to a VP of operations who has never written code.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L144
+Why might a model do worse with retrieved context than with none, and what does that tell you?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L238
+How do you handle permissions and access control in enterprise RAG?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L247
+How would you get a naive RAG endpoint from 1.5 seconds down under 100 milliseconds?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L265
+MCP versus plain function calling: when does the standard actually buy you something?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L404
+How do you design human-in-the-loop approval gates without killing the agent's usefulness?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L422
+How do you handle tool errors, retries, and partial failures inside an agent loop?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L431
+When do you want an explicit planner versus letting a reasoning model plan implicitly?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L440
+How do you build and trust an LLM-as-judge?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L471
+A customer says the model is "getting worse." How do you investigate?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L489
+When do you use code-based graders versus model-based graders?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L516
+How do you build an evaluation dataset with a customer's domain experts, and how big should it be?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L525
+How do you roll out an AI system safely at a customer?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L583
+Debug a customer integration where a third-party API starts timing out intermittently.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L592
+A data pipeline is producing duplicate records in the customer's warehouse. How do you isolate the cause?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L601
+How do you design around provider rate limits and quotas at enterprise scale?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L646
+What is idempotency and why does it matter for a customer integration?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L753
+How do you robustly parse messy real-world data like inconsistent CSV or JSON?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L771
+How would you design an ingestion pipeline for a dozen fragmented sources with no clean schema?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L789
+A logistics customer says their ops team cannot trust the dashboard. Figure out what is wrong and propose a plan." How do you approach it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L802
+Walk me through how you would scope an AI agent for automated shipment rerouting, given SAP data, weather APIs, and 500 warehouse managers.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L811
+A regional bank wants to unify fraud detection across 3 legacy acquired systems with inconsistent labels. Scope the first 90 days." How do you approach it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L838
+An insurer wants LLM claim summarization across 30 million claims under state-by-state regulation. Where do you start?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L847
+Your deployment slipped 3 weeks. I am the CTO. Tell me.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L862
+Explain to me, a non-technical VP, why your RAG system cannot guarantee 100 percent accuracy.
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L871
+My security team will not give you production credentials. How do you unblock yourself?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L880
+How do you push back on a customer's chosen architecture without damaging the relationship?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L889
+How do you spot a pattern across customers and turn it into product change?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L898
+An exec is skeptical after a failed AI pilot. How do you have the ROI conversation?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L907
+A customer wants to jump straight to full autonomy on a high-stakes workflow. How do you handle it?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L916
+How do you scope an engagement in the first discovery call so you do not over-commit?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L925
+The customer's internal engineering team feels threatened by you. How do you work with them, not around them?
+https://github.com/aishwaryanr/awesome-generative-ai-guide/blob/3a067b647eba7022606c49056dfa5d167181e61f/interview_prep/roles/forward-deployed-engineer/questions.md#L934
+Implement a batch softmax and mean cross-entropy loss for integer class labels. Handle very large logits.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L38
+Fit a linear regression model with an intercept using batch gradient descent and mean squared error.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L39
+Implement binary logistic regression training and prediction without a machine learning library.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L40
+Implement a k-nearest-neighbors classifier using Euclidean distance with a deterministic tie rule.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L41
+Implement Lloyd's k-means algorithm with a reproducible seed and an explicit empty-cluster policy.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L42
+Find the best binary split of a numeric feature for a decision tree using Gini impurity.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L43
+Implement principal component analysis on a numeric matrix and report the explained variance ratios.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L44
+Implement a valid two-dimensional cross-correlation of a single-channel image with a kernel and configurable stride.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L45
+Implement binary precision, recall and ROC AUC from labels and predicted scores, accounting for ties.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L46
+Select a uniform sample of k elements from a stream of unknown length using O(k) memory.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L47
+Implement a linear support vector machine training step using hinge loss and L2 regularization.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L48
+Implement a binary perceptron and cap training on data that is not linearly separable.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L49
+Implement forward and backward passes for a dense network with one hidden layer. Verify gradients on a small input.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L50
+Implement macro and micro precision and recall for multiclass predictions, including absent classes.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L51
+Implement multinomial Naive Bayes for text classification with additive smoothing.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L52
+Implement one training pass of a matrix factorization recommender over observed ratings.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L53
+Implement one gradient boosting iteration for squared-error regression given current predictions and a weak learner.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L54
+Write a reproducible stratified train, validation and test splitter for independent labeled examples.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L55
+Implement fit and transform operations for standardizing data without validation leakage.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L56
+Build a preprocessing function for missing numeric values and unseen categories using only training data.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L57
+Implement a streaming weighted mean loss across batches of different sizes.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L59
+Implement a TF-IDF vectorizer that can transform unseen documents using a fixed vocabulary.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L67
+Implement scaled dot-product attention with a mask and return the attention weights and outputs.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L68
+Learn byte-pair merges from a small corpus and apply the learned merges to new text.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L69
+Build a causal attention mask for autoregressive decoding, including an existing cached prefix.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L70
+Generate sinusoidal position encodings for a requested sequence length and embedding width.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L71
+Implement temperature scaling and top-k and nucleus filtering for sampling the next token.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L72
+Implement an append-only key and value cache for incremental Transformer decoding.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L73
+Turn a batch of variable-length token sequences into padded token IDs and an attention mask.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L74
+Implement a low-rank adaptation update to a frozen linear layer and compare its output with merged weights.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L82
+Implement symmetric contrastive loss for a batch of paired image and text embeddings.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L83
+Implement exact cosine top-k retrieval over document embeddings for a RAG pipeline.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L84
+Compute the direct preference optimization loss for preferred and rejected responses using policy and reference log probabilities.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L85
+Combine conditional and unconditional denoiser predictions using classifier-free guidance.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L86
+Validate a tool's JSON arguments against required fields, types, allowed choices and unexpected keys.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L94
+Implement a registry that dispatches only registered tools permitted for the current caller.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L95
+Implement a bounded planner and executor interface that reports partial failures for a sequence of tool calls.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L96
+Write a retry wrapper for transient tool failures that prevents duplicate side effects when the tool accepts idempotency keys.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L97
+Build a sliding conversation window under a token budget while preserving system instructions.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L98
+Implement a bounded agent loop that detects repeated tool calls and returns an execution trace.
+https://github.com/alirezadir/AIMLInterviews/blob/9ee330857b953e6e95376a901f8b12cd89bd2234/src/MLC/ml-coding.md#L99
+Return the Cartesian product of two arrays as ordered pairs.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/sets/cartesian-product/README.md#L1
+Find every distinct combination of positive candidate values that sums to a target, allowing repeated use of each value.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/sets/combination-sum/README.md#L1
+Implement an unbiased in-place shuffle given a uniform random integer generator.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/sets/fisher-yates/README.md#L1
+Compute the Hamming distance between two equal-length strings and reject unequal lengths.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/string/hamming-distance/README.md#L1
+Given nonnegative maximum jump lengths, decide whether you can reach the last array position from the first.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/jump-game/README.md#L1
+Find a sequence of legal knight moves visiting every square of a chessboard exactly once, or report that none exists.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/knight-tour/README.md#L1
+Implement linear-time substring search using the Knuth-Morris-Pratt algorithm.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/string/knuth-morris-pratt/README.md#L1
+Compute the minimum number of single-character insertions, deletions or substitutions needed to turn one string into another.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/string/levenshtein-distance/README.md#L1
+Find the longest contiguous substring common to two strings.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/string/longest-common-substring/README.md#L1
+Find the maximum sum of a nonempty contiguous subarray, including when every value is negative.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/sets/maximum-subarray/README.md#L1
+Place n queens on an n by n board so no two attack one another. Return all valid arrangements.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/n-queens/README.md#L1
+Determine whether a string reads the same forward and backward using constant extra space and exact character comparison.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/string/palindrome/README.md#L1
+Calculate the volume of water trapped between unit-width bars of nonnegative heights after rainfall.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/rain-terraces/README.md#L1
+Return a shortest string containing both input strings as subsequences.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/sets/shortest-common-supersequence/README.md#L1
+Rotate a square matrix clockwise by ninety degrees in place.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/square-matrix-rotation/README.md#L1
+Count routes from the upper-left to the lower-right corner of a rectangular grid using only right and down moves.
+https://github.com/trekhleb/javascript-algorithms/blob/85293e3e2b88f4d2ce330d956b139cf628aa1e82/src/algorithms/uncategorized/unique-paths/README.md#L1

@@ -18,11 +18,15 @@ export default function CandidateDetail() {
   const [dragOver, setDragOver] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  const copyInviteLink = () => {
-    const link = `https://meet.jit.si/antifirm-interview-${candidateId?.replace(/[^a-zA-Z0-9-_]/g, '')}`
-    navigator.clipboard.writeText(link)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyInviteLink = async () => {
+    if (!candidateId) return
+    try {
+      await apiClient.copyInvite(candidateId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      alert('Could not copy the invitation. Check your sign-in and clipboard permissions.')
+    }
   }
 
   const handleFileUpload = async (file: File) => {
@@ -125,7 +129,7 @@ export default function CandidateDetail() {
                     type="file"
                     accept=".pdf,.docx,.doc"
                     style={{ display: 'none' }}
-                    onChange={e => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }}
+                    onChange={e => { const f = e.target.files?.[0]; if (f) void handleFileUpload(f) }}
                   />
                 </>
               ) : (
@@ -343,7 +347,14 @@ export default function CandidateDetail() {
                 {uploadStatus}
               </div>
             )}
-            <div
+            <div role="button" tabIndex={0}
+                aria-label="Upload resume"
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
               className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
               style={{ maxWidth: 500, margin: '0 auto', padding: '40px 20px', border: '2px dashed var(--border)', borderRadius: 'var(--radius)', cursor: 'pointer', background: 'var(--bg-elevated)' }}
               onClick={() => fileRef.current?.click()}
@@ -352,7 +363,7 @@ export default function CandidateDetail() {
               onDrop={e => {
                 e.preventDefault(); setDragOver(false)
                 const file = e.dataTransfer.files[0]
-                if (file) handleFileUpload(file)
+                if (file) void handleFileUpload(file)
               }}
             >
               {uploading ? (
@@ -521,7 +532,7 @@ export default function CandidateDetail() {
                         border: isInt ? '1px solid var(--border)' : '1px solid rgba(16, 185, 129, 0.2)',
                       }}
                     >
-                      <div style={{ fontSize: 11, fontWeight: 700, color: isInt ? '#60a5fa' : 'var(--accent-light)', marginBottom: 4 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: isInt ? 'var(--accent-light)' : 'var(--accent-light)', marginBottom: 4 }}>
                         {isInt ? 'Interviewer' : data.candidate.name}
                       </div>
                       <div style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.5 }}>{m.text}</div>

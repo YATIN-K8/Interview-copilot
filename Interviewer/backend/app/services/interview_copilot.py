@@ -6,7 +6,7 @@ using Azure OpenAI (gpt-4o) and structured LLM reasoning.
 import json
 import logging
 from functools import lru_cache
-from typing import List, Dict, Any
+from typing import List
 
 from openai import AsyncOpenAI
 from tenacity import retry, stop_after_attempt, wait_exponential

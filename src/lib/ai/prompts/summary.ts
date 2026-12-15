@@ -20,10 +20,11 @@ export function buildSummaryPrompt(
   questions?: { text: string; order: number; type?: string }[] | null,
   language?: string | null,
   whiteboardDrawings?: WhiteboardDrawingInput[] | null,
-  codeSnippets?: CodeSnippetInput[] | null
+  codeSnippets?: CodeSnippetInput[] | null,
+  compactPlan = false
 ): LLMMessage[] {
   const transcript = messages
-    .map((m) => `${m.role.toLowerCase() === "user" ? "Participant" : "Interviewer"}: ${m.content}`)
+    .map((m,i) => JSON.stringify([i+1,m.role.toLowerCase() === "user" ? "Participant" : "Interviewer",m.content]))
     .join("\n\n");
 
   const objectiveSection = objective
@@ -32,7 +33,7 @@ export function buildSummaryPrompt(
 
   // ── Questions section ──────────────────────────────────────────
   const questionsSection =
-    questions && questions.length > 0
+    questions && questions.length > 0 && (!compactPlan || questions.some(q => q.type === "RESEARCH"))
       ? `\n\nInterview Questions:\n${questions.map((q, i) => `${i + 1}. ${q.type ? `[${q.type}] ` : ""}${q.text}`).join("\n")}`
       : "";
 
@@ -63,7 +64,7 @@ export function buildSummaryPrompt(
     assessmentCriteria && assessmentCriteria.length > 0
       ? `,
   "criteriaEvaluations": [
-    { "name": "criterion name", "score": 1-10, "reasoning": "brief explanation of the score" }
+    { "name": "exact criterion name", "answerTurn": 4, "score": 1-10, "reasoning": "brief explanation of the score" }
   ]`
       : "";
 
@@ -94,7 +95,7 @@ export function buildSummaryPrompt(
   // ── Per-question evaluation section ────────────────────────────
   const questionEvalInstruction =
     questions && questions.length > 0
-      ? `6. For EACH interview question, evaluate the participant's response with strengths, improvements and a score (1-10). Omit unanswered questions and explain gaps in coverage in the summary\n`
+      ? `6. For each substantive question actually spoken by the interviewer, evaluate the participant's response with strengths, improvements and a score (1-10). Omit unanswered questions and explain gaps in coverage in the summary\n`
       : "";
 
   const questionEvalJsonField =
@@ -102,7 +103,8 @@ export function buildSummaryPrompt(
       ? `,
   "questionEvaluations": [
     {
-      "question": "the interview question text",
+      "questionTurn": 3,
+      "answerTurn": 4,
       "score": 8,
       "evaluation": "detailed evaluation of the participant's response to this question",
       "highlights": ["specific strength or notable point"],
@@ -133,6 +135,7 @@ Interview: "${interviewTitle}"${objectiveSection}${criteriaSection}${questionsSe
 Transcript:
 ${transcript}
 
+Never score greetings, closings, skipped questions or a plan item based solely on the objective, CV or interviewer's words. Each transcript entry is [turn number, speaker, words]. For every score provide answerTurn, the integer turn number of a specific supporting Participant answer. For each question provide questionTurn, the actual Interviewer turn directly preceding that answer. Never use the plan index as a turn number. The server attaches the exact text. Keep each evaluation concise. Independently recalculate numerical claims with units and check corrections against earlier turns before assigning credit. Flag contradictions and unexplained assumptions.
 Your analysis should:
 1. Summarize the key points from the participant's answers
 2. Evaluate how well the participant addressed each topic

@@ -41,7 +41,7 @@ export async function getAuthUser(): Promise<AuthUser | null> {
 
   // 2. Try Bearer token auth (mobile / external API clients)
   try {
-    const reqHeaders = headers();
+    const reqHeaders = await headers();
     const authHeader =
       reqHeaders.get("authorization") ?? reqHeaders.get("Authorization");
     if (authHeader?.startsWith("Bearer ")) {

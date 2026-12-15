@@ -4,10 +4,10 @@ import { getAuthUser } from "@/lib/auth";
 import { canAccessCandidate, canAccessHumanInterview, getCandidate, getInterviewByCandidate, getRole } from "@/lib/interviewer-db";
 import { notFound, redirect } from "next/navigation";
 
-export default async function InterviewRoomPage({ params }: { params: { candidateId: string } }) {
+export default async function InterviewRoomPage({ params }: { params: Promise<{ candidateId: string }> }) {
   const user = await getAuthUser();
   if (!user) notFound();
-  const candidate = await getCandidate(params.candidateId);
+  const candidate = await getCandidate((await params).candidateId);
   if (!candidate) notFound();
   const interview = await getInterviewByCandidate(candidate.id);
   const allowed = interview

@@ -4,7 +4,7 @@ import { useAppLocale } from "@/components/app-locale-provider";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Building2, KeyRound, Settings, Users } from "lucide-react";
+import { ArrowUpRight, Cpu, Building2, KeyRound, Settings, Users } from "lucide-react";
 
 export default function SettingsLayout({
   children,
@@ -28,6 +28,11 @@ export default function SettingsLayout({
       exact: true,
     },
     {
+      name: isZh ? "AI 模型" : "AI models",
+      href: "/settings/ai",
+      icon: Cpu,
+    },
+    {
       name: isZh ? "成员" : "Members",
       href: "/settings/members",
       icon: Users,
@@ -46,8 +51,8 @@ export default function SettingsLayout({
   ];
 
   return (
-    <div className="flex gap-8">
-      <nav className="w-48 shrink-0 space-y-1">
+    <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+      <nav className="flex flex-wrap gap-1 md:block md:w-48 md:shrink-0 md:space-y-1">
         {settingsNav.map((item) => {
           const isActive = item.exact
             ? pathname === item.href

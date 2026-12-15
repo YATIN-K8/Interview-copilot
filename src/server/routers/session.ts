@@ -1,4 +1,6 @@
-import { reserveUsage } from "@/lib/usage-admission";
+import { interviewDuration } from "@/lib/interview-duration";
+import { finishInterview } from "@/lib/finish-interview";
+import { reserveLiveStart, bindLive } from "@/lib/ai/live";
 import { grantCandidateSession, requireCandidateSession } from "@/lib/candidate-session";
 import { createLogger } from "@/lib/logger";
 import { TRPCError } from "@trpc/server";
@@ -41,7 +43,7 @@ export const sessionRouter = router({
 
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
-      if (await reserveUsage(interview.userId, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
+      if (await reserveLiveStart(interview.userId)) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_interview_session",
         {
@@ -63,7 +65,8 @@ export const sessionRouter = router({
 
       const session = sessionJson as { id: string };
 
-      grantCandidateSession(session.id);
+      await bindLive("voice",session.id,interview.userId);
+      await grantCandidateSession(session.id);
       return { sessionId: session.id, interview };
     }),
 
@@ -142,7 +145,7 @@ export const sessionRouter = router({
           : questions[0]?.id ?? null;
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
-      if (await reserveUsage(ctx.user.id, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
+      if (await reserveLiveStart(ctx.user.id)) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_interview_session",
         {
@@ -160,17 +163,17 @@ export const sessionRouter = router({
       }
 
       const session = sessionJson as { id: string };
-      grantCandidateSession(session.id);
+      await bindLive("voice",session.id,interview.userId);
+      await grantCandidateSession(session.id);
       return { sessionId: session.id, slug: interview.publicSlug };
     }),
 
   createFromInvite: publicProcedure
     .input(z.object({ inviteToken: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      // Look up candidate + interview via the RPC
       const { data: candidate } = await ctx.supabase
         .from("candidates")
-        .select("*, interview:interviews(*, questions(*))")
+        .select("inviteExpiresAt, session:sessions(id, status), interview:interviews(*, questions(*))")
         .eq("inviteToken", input.inviteToken)
         .gt("inviteExpiresAt", new Date().toISOString())
         .single();
@@ -185,18 +188,12 @@ export const sessionRouter = router({
         throw new TRPCError({ code: "NOT_FOUND", message: "Interview is no longer available" });
       }
 
-      // If session already exists, return it
-      if (candidate.sessionId) {
-        const { data: existingSession } = await ctx.supabase
-          .from("sessions")
-          .select("*")
-          .eq("id", candidate.sessionId)
-          .single();
-
-        if (existingSession) {
-          grantCandidateSession(existingSession.id, candidate.inviteExpiresAt);
-          return { sessionId: existingSession.id, interview, isExisting: true };
-        }
+      interview.timeLimitMinutes = await interviewDuration(interview.userId, interview.timeLimitMinutes);
+      const existingSession = candidate.session as unknown as { id: string; status: string } | null;
+      if (existingSession) {
+        await bindLive("voice",existingSession.id,interview.userId);
+        await grantCandidateSession(existingSession.id, candidate.inviteExpiresAt);
+        return { sessionId: existingSession.id, session: existingSession, interview, isExisting: true };
       }
 
       // Sort questions
@@ -206,7 +203,7 @@ export const sessionRouter = router({
       // Create session via RPC (also links it to the candidate)
       const derivedMode = interview.voiceEnabled ? "VOICE" : "CHAT";
 
-      if (await reserveUsage(interview.userId, "starts")) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
+      if (await reserveLiveStart(interview.userId)) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: "Interview start allowance reached." });
       const { data: sessionJson, error } = await ctx.supabase.rpc(
         "create_invite_session",
         {
@@ -221,15 +218,16 @@ export const sessionRouter = router({
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: error.message });
       }
 
-      const session = sessionJson as { id: string };
-      grantCandidateSession(session.id, candidate.inviteExpiresAt);
-      return { sessionId: session.id, interview, isExisting: false };
+      const session = sessionJson as { id: string; status: string };
+      await bindLive("voice",session.id,interview.userId);
+      await grantCandidateSession(session.id, candidate.inviteExpiresAt);
+      return { sessionId: session.id, session: { id: session.id, status: session.status }, interview, isExisting: false };
     }),
 
   getById: publicProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
-      requireCandidateSession(input.id);
+      await requireCandidateSession(input.id);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select(
@@ -263,7 +261,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id, status, startedAt, lastActivityAt, activitySegments, interviewId")
@@ -284,7 +282,11 @@ export const sessionRouter = router({
         });
       }
 
-      const { data: userMessage } = await ctx.supabase
+      const clock = await ctx.supabase.rpc("interview_clock", { p_session: input.sessionId });
+      if (clock.error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not check interview time. Please retry." });
+      if (!clock.data) throw new TRPCError({ code: "FORBIDDEN", message: "Interview unavailable or ended" });
+
+      const { data: userMessage, error: messageError } = await ctx.supabase
         .from("messages")
         .insert({
           sessionId: input.sessionId,
@@ -297,10 +299,11 @@ export const sessionRouter = router({
         .select()
         .single();
 
+      if (messageError) throw messageError;
       await ctx.supabase
         .from("sessions")
         .update({ lastActivityAt: new Date().toISOString() })
-        .eq("id", input.sessionId);
+        .eq("id", input.sessionId).eq("status", "IN_PROGRESS");
 
       return { userMessage };
     }),
@@ -316,7 +319,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id")
@@ -378,7 +381,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       await ctx.supabase
         .from("messages")
         .delete()
@@ -399,7 +402,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id")
@@ -459,7 +462,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       await ctx.supabase
         .from("messages")
         .delete()
@@ -478,7 +481,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id, status, currentQuestionId, interview:interviews!inner(questions(id, order))")
@@ -509,7 +512,7 @@ export const sessionRouter = router({
   complete: publicProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.id);
+      await requireCandidateSession(input.id);
       const { data: session } = await ctx.supabase
         .from("sessions")
         .select("id, startedAt, status")
@@ -520,15 +523,16 @@ export const sessionRouter = router({
         throw new TRPCError({ code: "NOT_FOUND" });
       }
 
-      if (session.status !== "IN_PROGRESS") return { success: true };
+      if (session.status !== "IN_PROGRESS") return { success: true, abandoned: session.status === "ABANDONED" };
 
-      const { data: firstMsg } = await ctx.supabase
+      const { data: firstMsg, error: firstMessageError } = await ctx.supabase
         .from("messages")
         .select("timestamp")
         .eq("sessionId", input.id)
         .order("timestamp", { ascending: true })
         .limit(1)
-        .single();
+        .maybeSingle();
+      if (firstMessageError) throw firstMessageError;
 
       const actualStart = firstMsg?.timestamp
         ? new Date(firstMsg.timestamp).getTime()
@@ -536,17 +540,10 @@ export const sessionRouter = router({
       const now = new Date();
       const duration = Math.round((now.getTime() - actualStart) / 1000);
 
-      await ctx.supabase
-        .from("sessions")
-        .update({
-          status: "COMPLETED" as const,
-          completedAt: now.toISOString(),
-          startedAt: new Date(actualStart).toISOString(),
-          totalDurationSeconds: duration,
-        })
-        .eq("id", input.id).eq("status", "IN_PROGRESS");
-
-      return { success: true };
+      const { abandoned } = await finishInterview(ctx.supabase, input.id, now.toISOString(), duration, {
+        start: new Date(actualStart).toISOString(),
+      });
+      return { success: true, abandoned };
     }),
 
   reportAntiCheatingViolation: publicProcedure
@@ -561,7 +558,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       for (let attempt = 0; attempt < 5; attempt += 1) {
         const { data: session, error } = await ctx.supabase
           .from("sessions")
@@ -757,7 +754,7 @@ export const sessionRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      requireCandidateSession(input.sessionId);
+      await requireCandidateSession(input.sessionId);
       const updateData: Record<string, unknown> = {};
       if (input.audioRecordingUrl) {
         updateData.audioRecordingUrl = input.audioRecordingUrl;

@@ -6,11 +6,13 @@
  * Native LiveKit WebRTC — ZERO iframes.
  */
 
+import { tileMoveHandler } from "@/lib/tile-move";
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import {   useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { apiClient } from "@/lib/interviewer-client";
 import {
-  Sparkles, Mic, Video, VideoOff, MicOff, Loader2, PhoneOff,
+  Mic, Video, VideoOff, MicOff, Loader2, PhoneOff,
   MessageSquare, Send, X, User, Pin, PinOff, MonitorUp,
 } from "lucide-react";
 import { type TrackReference,
@@ -38,18 +40,18 @@ function CandidateVideoGrid() {
   const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 });
   const [isDragging, setIsDragging] = useState(false);
 
-  const handleMouseDown = (e: React.MouseEvent) => {
+  const handlePointerDown = (e: React.PointerEvent) => {
     setIsDragging(true);
     dragStart.current = { x: e.clientX, y: e.clientY, offsetX: dragOffset.x, offsetY: dragOffset.y };
   };
 
   useEffect(() => {
     if (!isDragging) return;
-    const handleMouseMove = (e: MouseEvent) => setDragOffset({ x: dragStart.current.offsetX + (e.clientX - dragStart.current.x), y: dragStart.current.offsetY + (e.clientY - dragStart.current.y) });
-    const handleMouseUp = () => setIsDragging(false);
-    window.addEventListener("mousemove", handleMouseMove);
-    window.addEventListener("mouseup", handleMouseUp);
-    return () => { window.removeEventListener("mousemove", handleMouseMove); window.removeEventListener("mouseup", handleMouseUp); };
+    const handlePointerMove = (e: PointerEvent) => setDragOffset({ x: dragStart.current.offsetX + (e.clientX - dragStart.current.x), y: dragStart.current.offsetY + (e.clientY - dragStart.current.y) });
+    const handlePointerUp = () => setIsDragging(false);
+    window.addEventListener("pointermove", handlePointerMove);
+    window.addEventListener("pointerup", handlePointerUp); window.addEventListener("pointercancel", handlePointerUp);
+    return () => { window.removeEventListener("pointermove", handlePointerMove); window.removeEventListener("pointerup", handlePointerUp); window.removeEventListener("pointercancel", handlePointerUp); };
   }, [isDragging]);
 
   const actualPinnedId = pinnedId || (totalTracks > 1 ? (screenShareTracks[0]?.participant?.identity || cameraTracks.find((t) => t.participant?.identity !== localParticipant?.identity)?.participant?.identity || null) : null);
@@ -59,12 +61,15 @@ function CandidateVideoGrid() {
   const renderTile = (id: string, isPinned: boolean, isUnpinned: boolean | null | string, children: React.ReactNode, label: string, onPin: () => void) => (
     <div
       key={id}
-      onMouseDown={isUnpinned ? handleMouseDown : undefined}
+      onPointerDown={isUnpinned ? handlePointerDown : undefined}
       style={{ position: actualPinnedId ? "absolute" : "relative", background: "hsl(var(--card))", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 0, ...(isPinned ? { inset: 0 } : isUnpinned ? { width: 220, height: 160, right: 16, bottom: 16, borderRadius: 12, zIndex: 10, border: "1px solid hsl(var(--foreground) / 0.1)", transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)`, cursor: isDragging ? "grabbing" : "grab" } : {}) }}
     >
       {children}
       <div style={{ position: "absolute", bottom: 6, left: 8, fontSize: 11, color: "hsl(var(--foreground))", background: "rgba(0,0,0,0.6)", padding: "2px 6px", borderRadius: 4 }}>{label}</div>
-      <button onMouseDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onPin(); }} style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,0.5)", border: "none", color: "hsl(var(--muted-foreground))", cursor: "pointer", width: 24, height: 24, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <button onPointerDown={(e) => e.stopPropagation()} aria-label={isPinned ? "Unpin participant" : "Pin participant"}
+              aria-keyshortcuts={isUnpinned ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home" : undefined}
+              title={isUnpinned ? "Move with arrow keys, reset with Home" : undefined}
+              onKeyDown={isUnpinned ? tileMoveHandler(setDragOffset) : undefined} onClick={(e) => { e.stopPropagation(); onPin(); }} style={{ position: "absolute", top: 6, right: 6, background: "rgba(0,0,0,0.5)", border: "none", color: "hsl(var(--muted-foreground))", cursor: "pointer", width: 24, height: 24, borderRadius: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {isPinned ? <PinOff size={12} /> : <Pin size={12} />}
       </button>
     </div>
@@ -114,17 +119,24 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
   const isResizing = useRef(false);
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => { if (!isResizing.current) return; setWidth(Math.max(300, Math.min(window.innerWidth - e.clientX, window.innerWidth * 0.35))); };
-    const handleMouseUp = () => { isResizing.current = false; };
-    window.addEventListener("mousemove", handleMouseMove); window.addEventListener("mouseup", handleMouseUp);
-    return () => { window.removeEventListener("mousemove", handleMouseMove); window.removeEventListener("mouseup", handleMouseUp); };
+    const handlePointerMove = (e: PointerEvent) => { if (!isResizing.current) return; setWidth(Math.max(300, Math.min(window.innerWidth - e.clientX, window.innerWidth * 0.35))); };
+    const handlePointerUp = () => { isResizing.current = false; };
+    window.addEventListener("pointermove", handlePointerMove); window.addEventListener("pointerup", handlePointerUp); window.addEventListener("pointercancel", handlePointerUp);
+    return () => { window.removeEventListener("pointermove", handlePointerMove); window.removeEventListener("pointerup", handlePointerUp); window.removeEventListener("pointercancel", handlePointerUp); };
   }, []);
 
   const handleSend = async () => { if (!msg.trim() || isSending) return; try { await send(msg); setMsg(""); } catch (e) { console.error(e); } };
 
   return (
     <div style={{ width, background: "hsl(var(--card))", borderLeft: "1px solid hsl(var(--border))", display: isOpen ? "flex" : "none", flexDirection: "column", height: "100%", flexShrink: 0, position: "relative" }}>
-      <div onMouseDown={(e) => { isResizing.current = true; e.preventDefault(); }} style={{ position: "absolute", top: 0, bottom: 0, left: -4, width: 8, cursor: "col-resize", zIndex: 10 }} />
+      <div role="separator" aria-label="Resize side panel" aria-orientation="vertical"
+          aria-valuenow={width} aria-valuemin={300} aria-valuemax={Math.max(width, typeof window === "undefined" ? width : Math.floor(window.innerWidth * 0.35))}
+          tabIndex={0} onKeyDown={event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+            event.preventDefault()
+            const delta = event.key === "ArrowLeft" ? 16 : -16
+            setWidth(previous => Math.max(300, Math.min(Math.max(previous, window.innerWidth * 0.35), previous + delta)))
+          }} onPointerDown={(e) => { isResizing.current = true; e.preventDefault(); }} style={{ position: "absolute", top: 0, bottom: 0, left: -4, width: 8, touchAction: "none", cursor: "col-resize", zIndex: 10 }} />
       <div style={{ padding: 16, borderBottom: "1px solid hsl(var(--border))", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <div style={{ fontWeight: 600, fontSize: 14, color: "hsl(var(--foreground))", display: "flex", alignItems: "center", gap: 6 }}><MessageSquare size={16} /> Meeting Chat</div>
         <button onClick={onClose} style={{ background: "none", border: "none", color: "hsl(var(--muted-foreground))", cursor: "pointer" }}><X size={18} /></button>
@@ -136,13 +148,13 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
           const isLocal = c.from?.isLocal;
           return (
             <div key={i} style={{ display: "flex", gap: 10, flexDirection: isLocal ? "row-reverse" : "row" }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: isLocal ? "#9ab4f7" : "rgba(160,154,247,0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: isLocal ? "#fff" : "hsl(var(--foreground))", flexShrink: 0, marginTop: 2 }}><User size={14} /></div>
+              <div style={{ width: 28, height: 28, borderRadius: "50%", background: isLocal ? "hsl(var(--royal))" : "hsl(var(--royal-icon) / 0.3)", display: "flex", alignItems: "center", justifyContent: "center", color: isLocal ? "#fff" : "hsl(var(--foreground))", flexShrink: 0, marginTop: 2 }}><User size={14} /></div>
               <div style={{ display: "flex", flexDirection: "column", alignItems: isLocal ? "flex-end" : "flex-start", maxWidth: "75%" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                   <span style={{ fontSize: 12, fontWeight: 600, color: "hsl(var(--foreground))" }}>{isLocal ? "You" : (c.from?.name || "Unknown")}</span>
                   <span style={{ fontSize: 10, color: "hsl(var(--muted-foreground))" }}>{new Date(c.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                 </div>
-                <div style={{ background: isLocal ? "#9ab4f7" : "rgba(160,154,247,0.3)", color: isLocal ? "#fff" : "hsl(var(--foreground))", padding: "8px 12px", borderRadius: 12, fontSize: 13, lineHeight: 1.4, wordBreak: "break-word" }}>{c.message}</div>
+                <div style={{ background: isLocal ? "hsl(var(--royal))" : "hsl(var(--royal-icon) / 0.3)", color: isLocal ? "#fff" : "hsl(var(--foreground))", padding: "8px 12px", borderRadius: 12, fontSize: 13, lineHeight: 1.4, wordBreak: "break-word" }}>{c.message}</div>
               </div>
             </div>
           );
@@ -151,7 +163,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean; onClose: () => vo
       <div style={{ padding: "12px 16px", borderTop: "1px solid hsl(var(--border))" }}>
         <div style={{ display: "flex", background: "hsl(var(--muted))", borderRadius: 24, padding: "4px 4px 4px 16px", alignItems: "center", border: "1px solid hsl(var(--border))" }}>
           <input type="text" placeholder="Send a message..." value={msg} onChange={(e) => setMsg(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSend()} style={{ flex: 1, background: "none", border: "none", color: "hsl(var(--foreground))", fontSize: 13, outline: "none" }} />
-          <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ background: msg.trim() ? "#9ab4f7" : "transparent", border: "none", color: msg.trim() ? "white" : "hsl(var(--muted-foreground))", cursor: msg.trim() ? "pointer" : "default", width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
+          <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ background: msg.trim() ? "hsl(var(--royal))" : "transparent", border: "none", color: msg.trim() ? "white" : "hsl(var(--muted-foreground))", cursor: msg.trim() ? "pointer" : "default", width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", transition: "all 0.2s" }}>
             <Send size={14} />
           </button>
         </div>
@@ -187,7 +199,7 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave: () => 
       <button onClick={toggleMic} style={btnStyle(micOn)}>{micOn ? <Mic size={18} /> : <MicOff size={18} />}</button>
       <button onClick={toggleCam} style={btnStyle(camOn)}>{camOn ? <Video size={18} /> : <VideoOff size={18} />}</button>
       <button onClick={toggleScreen} style={{ ...btnStyle(true), background: screenOn ? "rgba(16,185,129,0.2)" : "hsl(var(--foreground) / 0.08)", color: screenOn ? "#10b981" : "hsl(var(--foreground))" }}><MonitorUp size={18} /></button>
-      <button onClick={() => setChatOpen(!chatOpen)} style={{ ...btnStyle(true), background: chatOpen ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.08)", color: chatOpen ? "#9ab4f7" : "hsl(var(--foreground))" }}><MessageSquare size={18} /></button>
+      <button onClick={() => setChatOpen(!chatOpen)} style={{ ...btnStyle(true), background: chatOpen ? "hsl(var(--royal-icon) / 0.2)" : "hsl(var(--foreground) / 0.08)", color: chatOpen ? "hsl(var(--link))" : "hsl(var(--foreground))" }}><MessageSquare size={18} /></button>
       <button onClick={onLeave} style={{ width: 52, height: 52, borderRadius: "50%", border: "none", cursor: "pointer", background: "#ef4444", color: "white", display: "flex", alignItems: "center", justifyContent: "center" }}><PhoneOff size={20} /></button>
     </div>
   );
@@ -218,11 +230,8 @@ export default function CandidateJoinPage() {
     <div style={{ width: "100vw", height: "100vh", background: "hsl(var(--background))", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 24px", borderBottom: "1px solid hsl(var(--foreground) / 0.06)", background: "hsl(var(--foreground) / 0.02)", flexShrink: 0 }}>
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Sparkles size={16} color="white" />
-        </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: "hsl(var(--foreground))" }}>Antifirm</div>
+          <AntifirmWordmark />
           <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))" }}>Secure video session</div>
         </div>
         {status === "joined" && (
@@ -252,17 +261,17 @@ export default function CandidateJoinPage() {
       ) : (
         <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <div style={{ width: 420, padding: 40, background: "hsl(var(--foreground) / 0.03)", border: "1px solid hsl(var(--foreground) / 0.06)", borderRadius: 16, textAlign: "center" }}>
-            <div style={{ width: 64, height: 64, borderRadius: "50%", margin: "0 auto 20px", background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 64, height: 64, borderRadius: "50%", margin: "0 auto 20px", background: "linear-gradient(135deg, hsl(var(--royal)), hsl(var(--royal-edge)))", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Video size={28} color="white" />
             </div>
             <h1 style={{ fontSize: 22, fontWeight: 700, color: "hsl(var(--foreground))", marginBottom: 8 }}>Join Interview</h1>
             <p style={{ fontSize: 13, color: "hsl(var(--muted-foreground))", marginBottom: 28, lineHeight: 1.5 }}>Enter your name to join the video interview session.<br />Make sure your camera and microphone are enabled.</p>
-            {status === "loading" && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "#9ab4f7" }}><Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} /><span style={{ fontSize: 13 }}>Connecting...</span></div>}
+            {status === "loading" && <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: "hsl(var(--link))" }}><Loader2 size={18} style={{ animation: "spin 1s linear infinite" }} /><span style={{ fontSize: 13 }}>Connecting...</span></div>}
             {status === "error" && <div style={{ color: "#ef4444", fontSize: 13, marginBottom: 16 }}>Failed to connect. Please refresh and try again.</div>}
             {(status === "ready" || status === "error") && (
               <>
-                <input type="text" placeholder="Your full name" value={candidateName} onChange={(e) => setCandidateName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleJoin()} autoFocus style={{ width: "100%", padding: "12px 16px", fontSize: 14, background: "hsl(var(--foreground) / 0.04)", border: "1px solid hsl(var(--foreground) / 0.1)", borderRadius: 10, color: "hsl(var(--foreground))", outline: "none", marginBottom: 16, boxSizing: "border-box" }} />
-                <button onClick={handleJoin} disabled={!candidateName.trim()} style={{ width: "100%", padding: "12px 0", fontSize: 14, fontWeight: 700, background: candidateName.trim() ? "linear-gradient(135deg, #9ab4f7, #6f93ef)" : "hsl(var(--foreground) / 0.05)", color: candidateName.trim() ? "white" : "hsl(var(--muted-foreground))", border: "none", borderRadius: 10, cursor: candidateName.trim() ? "pointer" : "not-allowed", transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                <input type="text" placeholder="Your full name" value={candidateName} onChange={(e) => setCandidateName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleJoin()} aria-label="Your full name" style={{ width: "100%", padding: "12px 16px", fontSize: 14, background: "hsl(var(--foreground) / 0.04)", border: "1px solid hsl(var(--foreground) / 0.1)", borderRadius: 10, color: "hsl(var(--foreground))", outline: "none", marginBottom: 16, boxSizing: "border-box" }} />
+                <button onClick={handleJoin} disabled={!candidateName.trim()} style={{ width: "100%", padding: "12px 0", fontSize: 14, fontWeight: 700, background: candidateName.trim() ? "linear-gradient(135deg, hsl(var(--royal)), hsl(var(--royal-edge)))" : "hsl(var(--foreground) / 0.05)", color: candidateName.trim() ? "white" : "hsl(var(--muted-foreground))", border: "none", borderRadius: 10, cursor: candidateName.trim() ? "pointer" : "not-allowed", transition: "all 0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
                   <Mic size={16} /> Join Meeting
                 </button>
                 <div style={{ marginTop: 20, display: "flex", justifyContent: "center", gap: 16, fontSize: 11, color: "hsl(var(--muted-foreground))" }}>

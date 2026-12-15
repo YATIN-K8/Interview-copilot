@@ -99,7 +99,7 @@ export default function NewInterviewPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div>
         <h1 className="text-3xl font-bold">
           {isZh ? "创建面试" : "Create Interview"}
@@ -113,9 +113,10 @@ export default function NewInterviewPage() {
         </p>
       </div>
 
-      <Button variant="link" className="px-0" onClick={() => setUseGenerator(!useGenerator)}>
-        {useGenerator ? (isZh ? "手动输入面试详情" : "Enter interview details manually") : (isZh ? "从职位描述生成题目" : "Generate questions from a job description")}
-      </Button>
+      <div role="group" aria-label="Interview setup" className="inline-flex max-w-full gap-1 rounded-xl border bg-card p-1">
+        <Button size="sm" aria-pressed={useGenerator} variant={useGenerator ? "default" : "ghost"} onClick={() => setUseGenerator(true)}>Generate with AI</Button>
+        <Button size="sm" aria-pressed={!useGenerator} variant={!useGenerator ? "default" : "ghost"} onClick={() => setUseGenerator(false)}>Enter manually</Button>
+      </div>
       {useGenerator ? <AIGenerator projectId={projectId} /> : (
           <Card>
             <CardContent className="pt-6">

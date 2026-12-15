@@ -33,7 +33,9 @@ export class OpenAIProvider implements LLMProvider {
       messages: this.toOpenAIMessages(params.messages),
       temperature: params.temperature ?? 0.7,
       max_tokens: params.maxTokens ?? 2048,
-    });
+      ...(params.json && process.env.OPENAI_BASE_URL?.replace(/\/+$/, "") === "https://api.groq.com/openai/v1" &&
+        model.startsWith("openai/gpt-oss-") ? { reasoning_effort: "low" as const, response_format: {type:"json_object" as const} } : {}),
+    },params.json ? {maxRetries:0,timeout:45000} : undefined);
 
     const choice = response.choices[0];
     return {

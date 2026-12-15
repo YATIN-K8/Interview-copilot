@@ -1,8 +1,19 @@
 /** Strip [VERIFY: ...] markers only (safe while streaming tokens). */
 export function stripVerifyMarkers(text: string): string {
-  return text
-    .replace(/\s*\[\s*VERIFY:\s*[^\]]+\]/gi, "")
-    .replace(/[ \t]+\n/g, "\n")
+  const output: string[] = [];
+  const marker = /\[\s*VERIFY:/gi;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+  while ((match = marker.exec(text))) {
+    if (text[marker.lastIndex] === "]") continue;
+    const end = text.indexOf("]", marker.lastIndex);
+    if (end < 0) break; // Keep incomplete markers until the next streamed chunk.
+    output.push(text.slice(cursor, match.index).trimEnd());
+    cursor = marker.lastIndex = end + 1;
+  }
+  output.push(text.slice(cursor));
+  return output.join("")
+    .replace(/(?<![ \t])[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n");
 }
 

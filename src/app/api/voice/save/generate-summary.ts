@@ -1,11 +1,9 @@
+import { generateValidatedReport } from "@/lib/ai/generate-validated-report";
 import { svgDataUrlToPng } from "@/lib/ai/convert-svg";
-import { verifyInterviewQuotes } from "@/lib/ai/interview-evidence";
-import { extractJson } from "@/lib/ai/extract-json";
-import { buildSummaryPrompt } from "@/lib/ai/prompts/summary";
 import { getProvider, REPORT_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { reserveUsage } from "@/lib/usage-admission";
+import { liveGeneration } from "@/lib/ai/live";
 const log = createLogger("voice-report");
 
 export async function generateSummary(
@@ -18,10 +16,9 @@ export async function generateSummary(
   ownerUserId?: string,
 ): Promise<void> {
   try {
-    if (ownerUserId) {
-      const delay = await reserveUsage(ownerUserId, "generation");
-      if (delay) throw new Error("Interview generation allowance reached before summary generation.");
-    }
+    if(!ownerUserId) throw Error("Missing interview owner");
+    const {personal,delay}=await liveGeneration(sessionId,ownerUserId);
+    if (delay) throw new Error("Interview generation allowance reached before summary generation.");
     const { data: allMessages, error: messageError } = await supabaseAdmin
       .from("messages")
       .select("*")
@@ -70,7 +67,7 @@ export async function generateSummary(
       })
       .filter((s) => s.code.trim().length > 0);
 
-    const provider = getProvider(REPORT_MODEL);
+    const provider = personal ?? getProvider(REPORT_MODEL);
     const textMessages = allMessages
       .filter((m) => m.contentType === "TEXT")
       .map((m) => ({
@@ -81,7 +78,12 @@ export async function generateSummary(
       whiteboardDrawings.length > 0 ? whiteboardDrawings : null;
     const codeInput = codeSnippetsInput.length > 0 ? codeSnippetsInput : null;
 
-    const promptMessages = buildSummaryPrompt(
+    const report = await generateValidatedReport(
+      provider,
+      REPORT_MODEL,
+      !personal && !!process.env.OPENAI_API_KEY &&
+        process.env.OPENAI_BASE_URL?.replace(/\/+$/, "") === "https://api.groq.com/openai/v1",
+      [
       interviewTitle,
       textMessages,
       objective,
@@ -90,104 +92,25 @@ export async function generateSummary(
       language,
       drawingsInput,
       codeInput,
+      ],
     );
-
-    let response;
-    try {
-      response = await provider.generateResponse({
-        messages: promptMessages,
-        temperature: 0.3,
-        maxTokens: 8192,
-        model: REPORT_MODEL,
-      });
-    } catch (err) {
-      const isVisionError =
-        err instanceof Error &&
-        /image.*not supported|vision.*not supported|does not support.*image/i.test(
-          err.message,
-        );
-      if (isVisionError && drawingsInput?.some((d) => d.imageDataUrl)) {
-        log.info("Model does not support images, retrying text-only");
-        const textOnlyDrawings = drawingsInput.map((d) => ({
-          ...d,
-          imageDataUrl: null,
-        }));
-        const fallbackMessages = buildSummaryPrompt(
-          interviewTitle,
-          textMessages,
-          objective,
-          assessmentCriteria,
-          questions,
-          language,
-          textOnlyDrawings,
-          codeInput,
-        );
-        response = await provider.generateResponse({
-          messages: fallbackMessages,
-          temperature: 0.3,
-          maxTokens: 8192,
-          model: REPORT_MODEL,
-        });
-      } else {
-        throw err;
-      }
-    }
-
-    let parsed: Record<string, unknown>;
-    try {
-      parsed = extractJson(response.content);
-    } catch (parseErr) {
-      log.error(
-        "Raw AI response (first 1000 chars):",
-        response.content.slice(0, 1000),
-      );
-      throw parseErr;
-    }
-
-    const insightsData: Record<string, unknown> = {
-      keyInsights: parsed.keyInsights ?? [],
-      notableQuotes: verifyInterviewQuotes(parsed.notableQuotes, textMessages),
-    };
-    if (parsed.criteriaEvaluations) {
-      insightsData.criteriaEvaluations = parsed.criteriaEvaluations;
-    }
-    if (parsed.questionEvaluations) {
-      insightsData.questionEvaluations = parsed.questionEvaluations;
-    }
-    if (parsed.researchFindings) {
-      insightsData.researchFindings = parsed.researchFindings;
-    }
-    if (parsed.toneAnalysis) {
-      insightsData.toneAnalysis = parsed.toneAnalysis;
-    }
-
-    if (typeof parsed.summary !== "string" || !parsed.summary.trim()) {
-      throw new Error("The report has no summary");
-    }
     const { error: reportError } = await supabaseAdmin
       .from("sessions")
-      .update({
-        summary: String(parsed.summary ?? ""),
-        themes: (parsed.themes as string[]) ?? [],
-        sentiment: parsed.sentiment ?? null,
-        insights: insightsData,
-      })
-      .eq("id", sessionId);
+      .update(report)
+      .eq("id", sessionId)
+      .eq("status", "COMPLETED")
+      .is("summary", null);
     if (reportError) throw reportError;
 
-    const themeCount = Array.isArray(parsed.themes) ? parsed.themes.length : 0;
-    const insightCount = Array.isArray(parsed.keyInsights)
-      ? parsed.keyInsights.length
-      : 0;
-    const qEvalCount = Array.isArray(parsed.questionEvaluations)
-      ? parsed.questionEvaluations.length
-      : 0;
+    const themeCount = report.themes.length;
+    const insightCount = report.insights.keyInsights.length;
+    const qEvalCount = report.insights.questionEvaluations?.length ?? 0;
     log.info(
       `Summary generated for session ${sessionId}: ` +
         `${themeCount} themes, ${insightCount} insights, ${qEvalCount} question evaluations`,
     );
   } catch (error) {
-    log.error("Summary generation failed:", error);
+    log.error("Summary generation failed", error instanceof Error ? error.name : "unknown");
     throw error;
   }
 }

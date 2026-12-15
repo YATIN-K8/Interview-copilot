@@ -1,4 +1,5 @@
 import "server-only";
+import { bindLive, liveConnection } from "@/lib/ai/live";
 import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
@@ -38,6 +39,9 @@ function meetConfig() {
   return {
     api: apiUrl.href.endsWith("/") ? apiUrl.href : `${apiUrl.href}/`,
     origin: bridgeUrl.origin,
+    gatewayHeaders: process.env.MEET_GATEWAY_SECRET
+      ? new Headers({ "X-Antifirm-Gateway": process.env.MEET_GATEWAY_SECRET })
+      : new Headers(),
   };
 }
 
@@ -57,6 +61,16 @@ export function meetFrontendOrigin() {
   }
   if (process.env.NODE_ENV === "production") {
     const dashboard = new URL(process.env.MEET_BRIDGE_ORIGIN ?? "");
+    const path = url.pathname.replace(/\/$/, "");
+    if (path) {
+      if (url.origin !== dashboard.origin || path !== "/meet" || url.search || url.hash) {
+        throw new Error("Use the Antifirm origin followed by /meet for same-origin Meet.");
+      }
+      return url.origin + path;
+    }
+    if (url.origin === dashboard.origin) {
+      throw new Error("Configure /meet as the same-origin Meet path.");
+    }
     const domain = process.env.MEET_SHARED_COOKIE_DOMAIN?.trim().toLowerCase().replace(/^\./, "");
     const inDomain = (hostname: string) => hostname === domain || hostname.endsWith("." + domain);
     if (!domain || !domain.includes(".") || !inDomain(url.hostname) || !inDomain(dashboard.hostname)) {
@@ -93,17 +107,18 @@ export function reportTicket(id: string, host: string) {
 }
 
 async function meetSession(host: string, interviewId: string) {
-  const { api, origin } = meetConfig();
+  const { api, origin, gatewayHeaders } = meetConfig();
   const secret = process.env.MEET_HOST_BRIDGE_SECRET;
   if (!secret) throw new Error("Meet host signing is unavailable.");
-  const config = await fetch(api + "config/", { headers: { Origin: origin }, cache: "no-store" });
+  const bridgeHeaders = Object.fromEntries(gatewayHeaders);
+  const config = await fetch(api + "config/", { headers: { ...bridgeHeaders, Origin: origin }, cache: "no-store", signal: AbortSignal.timeout(12000) });
   const bootstrap = config.headers.getSetCookie().map(cookie => cookie.split(";", 1)[0])
     .find(cookie => cookie.startsWith("csrftoken="));
   if (!config.ok || !bootstrap) throw new Error("Could not initialize the Meet session.");
   const assertion = JSON.stringify({ host, interview: interviewId, issued: Math.floor(Date.now() / 1000), nonce: randomUUID() });
   const signature = createHmac("sha256", secret).update(assertion).digest("hex");
   const session = await fetch(api + "local-host-session/", {
-    method: "POST", headers: { Origin: origin, Cookie: bootstrap, "X-CSRFToken": bootstrap.slice("csrftoken=".length), "Content-Type": "application/json", "X-Meet-Assertion": signature }, body: assertion, cache: "no-store",
+    method: "POST", headers: { ...bridgeHeaders, Origin: origin, Cookie: bootstrap, "X-CSRFToken": bootstrap.slice("csrftoken=".length), "Content-Type": "application/json", "X-Meet-Assertion": signature }, body: assertion, cache: "no-store", signal: AbortSignal.timeout(12000),
   });
   if (!session.ok) throw new Error("The local Meet host session is unavailable.");
   const cookies = session.headers.getSetCookie();
@@ -117,17 +132,17 @@ async function meetSession(host: string, interviewId: string) {
 export async function syncMeetReport(interview: IInterview, userId: string) {
   if (interview.meet_report || !interview.meet_room_slug) return interview;
   if (interview.meet_host_user_id !== userId) throw new Error("Interview owner mismatch.");
-  const { api, origin } = meetConfig();
+  const { api, origin, gatewayHeaders } = meetConfig();
   const { pairs } = await meetSession(userId, interview.id);
   const saved = await fetch(api + "interviews/saved/" + encodeURIComponent(interview.id) + "/", {
-    headers: { Cookie: pairs.join("; "), Origin: origin }, cache: "no-store",
+    headers: { ...Object.fromEntries(gatewayHeaders), Cookie: pairs.join("; "), Origin: origin }, cache: "no-store", signal: AbortSignal.timeout(12000),
   });
   if (!saved.ok) throw new Error("Could not retrieve the saved interview report.");
   const snapshot = await saved.json();
   if (snapshot.slug !== interview.meet_room_slug) throw new Error("Interview room mismatch.");
   if (!snapshot.report) return {
     ...interview,
-    report_state: snapshot.state === "preparing" || snapshot.state === "needs_review" ? snapshot.state as "preparing" | "needs_review" : undefined,
+    report_state: snapshot.state === "preparing" || snapshot.state === "needs_review" || snapshot.state === "unanswered" ? snapshot.state as "preparing" | "needs_review" | "unanswered" : undefined,
   };
   return updateInterview(interview.id, {
     status: "completed",
@@ -137,9 +152,15 @@ export async function syncMeetReport(interview: IInterview, userId: string) {
   });
 }
 
+export class MeetInterviewEndedError extends Error {
+  constructor() {
+    super("This interview room has already ended. Duplicate the interview to start a new room.");
+  }
+}
+
 export async function prepareMeet(interview: IInterview, brief: string, userId: string, baselineQuestions?: string[]) {
   const requestHost = (await headers()).get("host") || "";
-  const { api, origin } = meetConfig();
+  const { api, origin, gatewayHeaders } = meetConfig();
   if (process.env.NODE_ENV === "production") meetFrontendOrigin();
   const localDashboardPort = dashboardPort(requestHost);
   if (interview.meet_host_user_id && interview.meet_host_user_id !== userId) {
@@ -148,17 +169,27 @@ export async function prepareMeet(interview: IInterview, brief: string, userId: 
   const { cookies, pairs, csrf } = await meetSession(userId, interview.id);
   let slug = interview.meet_room_slug;
   if (!slug || baselineQuestions) {
+    const personal = await bindLive("meet", interview.id, userId);
+    const confirmed = personal && await liveConnection("meet", interview.id, userId);
+    const allowance = confirmed ? createHmac("sha256", process.env.MEET_HOST_BRIDGE_SECRET!)
+      .update("personal-live-v1:" + userId + ":" + interview.id).digest("hex") : undefined;
     const response = await fetch(api + "interviews/", {
-      method: "POST", cache: "no-store",
-      headers: { Origin: origin, Cookie: pairs.join("; "), "X-CSRFToken": csrf, "Content-Type": "application/json" },
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(12000),
+      headers: { ...Object.fromEntries(gatewayHeaders), Origin: origin, Cookie: pairs.join("; "), "X-CSRFToken": csrf, "Content-Type": "application/json" },
       body: JSON.stringify({
         creation_key: interview.id,
+        personal_ai: personal,
+        personal_allowance: allowance,
         report_ticket: reportTicket(interview.id, userId),
         dashboard_port: localDashboardPort,
         brief: brief.trim().slice(0, 6000) || "Human interview",
         baseline_questions: baselineQuestions,
       }),
     });
+    if (response.status === 403) {
+      const rejection = await response.json().catch(() => null);
+      if (rejection?.detail === "This interview has ended.") throw new MeetInterviewEndedError();
+    }
     if (!response.ok) throw new Error("Could not provision the La Suite Meet interview room.");
     const room = await response.json();
     slug = room.slug as string;

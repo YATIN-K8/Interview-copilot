@@ -136,7 +136,7 @@ export function IntervieweeTourOverlay() {
           <div
             className="fixed z-[9997]"
             style={{ top: 0, left: 0, width: "100%", height: spotlight.top }}
-            onClick={(e) => e.stopPropagation()}
+            aria-hidden="true"
           />
           <div
             className="fixed z-[9997]"
@@ -146,7 +146,7 @@ export function IntervieweeTourOverlay() {
               width: "100%",
               bottom: 0,
             }}
-            onClick={(e) => e.stopPropagation()}
+            aria-hidden="true"
           />
           <div
             className="fixed z-[9997]"
@@ -156,7 +156,7 @@ export function IntervieweeTourOverlay() {
               width: spotlight.left,
               height: spotlight.height,
             }}
-            onClick={(e) => e.stopPropagation()}
+            aria-hidden="true"
           />
           <div
             className="fixed z-[9997]"
@@ -166,7 +166,7 @@ export function IntervieweeTourOverlay() {
               right: 0,
               height: spotlight.height,
             }}
-            onClick={(e) => e.stopPropagation()}
+            aria-hidden="true"
           />
         </>
       )}

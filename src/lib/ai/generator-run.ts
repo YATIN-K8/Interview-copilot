@@ -1,3 +1,4 @@
+import { ModelCooldowns } from "./model-cooldowns";
 import { createLogger } from "@/lib/logger";
 import {
     getProvider,
@@ -6,6 +7,7 @@ import {
 } from "./registry";
 import type { GenerationParams, LLMResponse } from "./types";
 
+const cooldown = new ModelCooldowns();
 const log = createLogger("ai/generator-run");
 
 function pushUnique(chain: string[], model: string) {
@@ -50,13 +52,18 @@ export async function* streamGeneratorWithFallback(
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i]!;
+    if (!cooldown.available(model)) continue;
     const provider = getProvider(model);
+    let started = false;
     try {
       for await (const chunk of provider.streamResponse({ ...params, model })) {
+        if (chunk) started = true;
         yield chunk;
       }
       return;
     } catch (err) {
+      cooldown.record(model, err);
+      if (started) throw err;
       lastError = err;
       const hasFallback = i < models.length - 1;
       if (hasFallback) {
@@ -85,10 +92,12 @@ export async function generateChatWithFallback(
 
   for (let i = 0; i < models.length; i++) {
     const model = models[i]!;
+    if (!cooldown.available(model)) continue;
     const provider = getProvider(model);
     try {
       return await provider.generateResponse({ ...params, model });
     } catch (err) {
+      cooldown.record(model, err);
       lastError = err;
       const hasFallback = i < models.length - 1;
       if (hasFallback) {

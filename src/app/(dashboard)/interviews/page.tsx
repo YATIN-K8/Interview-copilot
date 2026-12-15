@@ -483,12 +483,16 @@ export default function InterviewsPage() {
         </DropdownMenuItem>
         {interview.publicSlug && (
           <DropdownMenuItem
-            onClick={(e) => {
+            onClick={async (e) => {
               e.stopPropagation();
-              navigator.clipboard.writeText(
-                `${window.location.origin}/i/${interview.publicSlug}`,
-              );
-              toast({ title: "Link copied!" });
+              try {
+                await navigator.clipboard.writeText(
+                  `${window.location.origin}/i/${interview.publicSlug}`,
+                );
+                toast({ title: "Link copied!" });
+              } catch {
+                toast({ title: "Could not copy link", variant: "destructive" });
+              }
             }}
           >
             <ExternalLink className="mr-2 h-4 w-4" />
@@ -530,7 +534,7 @@ export default function InterviewsPage() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold">{t("interviews.title")}</h1>
           <p className="text-muted-foreground">{t("interviews.subtitle")}</p>
@@ -541,6 +545,8 @@ export default function InterviewsPage() {
               variant={viewMode === "card" ? "default" : "ghost"}
               size="icon"
               className="h-7 w-7"
+              aria-label="Grid view"
+              aria-pressed={viewMode === "card"}
               onClick={() => setViewMode("card")}
             >
               <LayoutGrid className="h-3.5 w-3.5" />
@@ -549,6 +555,8 @@ export default function InterviewsPage() {
               variant={viewMode === "table" ? "default" : "ghost"}
               size="icon"
               className="h-7 w-7"
+              aria-label="List view"
+              aria-pressed={viewMode === "table"}
               onClick={() => setViewMode("table")}
             >
               <List className="h-3.5 w-3.5" />
@@ -564,8 +572,8 @@ export default function InterviewsPage() {
       </div>
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3 xl:flex xl:flex-wrap xl:items-center">
+        <div className="relative col-span-full min-w-0 xl:flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder={t("interviews.search")}
@@ -579,11 +587,11 @@ export default function InterviewsPage() {
         </div>
 
         <Select value={typeFilter} onValueChange={value => { setTypeFilter(value); setPage(0); clearSelection(); }}>
-          <SelectTrigger className="w-[180px]" aria-label="Interview type"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full min-w-0 xl:w-[180px]" aria-label="Interview type"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="ALL">All interview types</SelectItem>
-            <SelectItem value="HUMAN INTERVIEW">HUMAN INTERVIEW</SelectItem>
-            <SelectItem value="AI INTERVIEW">AI INTERVIEW</SelectItem>
+            <SelectItem value="ALL">All types</SelectItem>
+            <SelectItem value="HUMAN INTERVIEW">Human interview</SelectItem>
+            <SelectItem value="AI INTERVIEW">AI interview</SelectItem>
           </SelectContent>
         </Select>
         <Select
@@ -593,7 +601,7 @@ export default function InterviewsPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Date range" className="w-full min-w-0 xl:w-[160px]">
             <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -613,7 +621,7 @@ export default function InterviewsPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[150px]">
+          <SelectTrigger aria-label="Access" className="w-full min-w-0 xl:w-[150px]">
             <CircleDot className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -760,13 +768,13 @@ export default function InterviewsPage() {
                     disabled={!!creatingTemplateId}
                     onClick={() => handleTemplateClick(tpl)}
                     className={cn(
-                      "group relative flex flex-col items-start gap-3 rounded-lg border bg-card p-5 text-left transition-all hover:border-primary/40 hover:shadow-md",
+                      "group relative flex flex-col items-start gap-4 rounded-2xl border bg-card p-6 text-left transition-colors hover:border-ring/70 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring",
                       isCreating && "border-primary/40 shadow-md",
                       creatingTemplateId && !isCreating && "opacity-50",
                     )}
                   >
                     <div className="flex w-full items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-link">
                         {isCreating ? (
                           <Loader2 className="h-5 w-5 animate-spin" />
                         ) : (
@@ -778,12 +786,12 @@ export default function InterviewsPage() {
                           {tpl.title}
                         </h4>
                       </div>
-                      <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-primary/60" />
+                      <Sparkles className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-colors group-hover:text-link" />
                     </div>
                     <p className="text-[13px] leading-relaxed text-muted-foreground line-clamp-2">
                       {tpl.description}
                     </p>
-                    <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground/70">
+                    <div className="flex flex-wrap gap-2 text-[11px] text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <MessageSquare className="h-3 w-3" />
                         {tpl.questions.length} questions
@@ -806,7 +814,7 @@ export default function InterviewsPage() {
                   creatingTemplateId && "pointer-events-none opacity-50",
                 )}
               >
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-link">
                   <Plus className="h-5 w-5" />
                 </div>
                 <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground">
@@ -999,20 +1007,24 @@ export default function InterviewsPage() {
                     </TableCell>
                     <TableCell>
                       {hasLink ? (
-                        <span
+                        <button type="button"
                           className="inline-flex max-w-[180px] cursor-pointer items-center gap-1 truncate text-xs text-muted-foreground hover:text-foreground"
                           title={`${window.location.origin}/i/${interview.publicSlug}`}
-                          onClick={(e) => {
+                          onClick={async (e) => {
                             e.stopPropagation();
-                            navigator.clipboard.writeText(
-                              `${window.location.origin}/i/${interview.publicSlug}`,
-                            );
-                            toast({ title: t("interviews.hasLink") });
+                            try {
+                              await navigator.clipboard.writeText(
+                                `${window.location.origin}/i/${interview.publicSlug}`,
+                              );
+                              toast({ title: t("interviews.hasLink") });
+                            } catch {
+                              toast({ title: "Could not copy link", variant: "destructive" });
+                            }
                           }}
                         >
                           <Link2 className="h-3 w-3 shrink-0" />
                           /i/{interview.publicSlug}
-                        </span>
+                        </button>
                       ) : (
                         <Badge variant="secondary" className="gap-1">
                           <Lock className="h-3 w-3" />

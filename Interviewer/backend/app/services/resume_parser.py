@@ -84,7 +84,7 @@ def _extract_text_from_pdf(content: bytes) -> str:
         text = "\n".join(page.extract_text() or "" for page in reader.pages)
         return text
     except Exception as e:
-        raise ValueError(f"Could not extract text from PDF: {e}")
+        raise ValueError(f"Could not extract text from PDF: {e}") from e
 
 
 def _extract_text_from_docx(content: bytes) -> str:
@@ -93,7 +93,7 @@ def _extract_text_from_docx(content: bytes) -> str:
         doc = Document(io.BytesIO(content))
         return "\n".join(para.text for para in doc.paragraphs)
     except Exception as e:
-        raise ValueError(f"Could not extract text from DOCX: {e}")
+        raise ValueError(f"Could not extract text from DOCX: {e}") from e
 
 
 def extract_text(content: bytes, filename: str) -> str:

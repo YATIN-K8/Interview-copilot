@@ -1,0 +1,16 @@
+{
+  "name": "antifirm-practice-speech",
+  "private": true,
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "kokoro-js": "1.2.1"
+  },
+  "overrides": {
+    "tar": "8.1.8",
+    "@huggingface/transformers": {
+      "sharp": "0.35.6"
+    }
+  }
+}

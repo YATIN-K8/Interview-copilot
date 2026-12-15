@@ -128,7 +128,7 @@ export default function MembersPage() {
   const leaveMutation = trpc.orgMember.leave.useMutation({
     onSuccess: () => {
       toast({ title: isZh ? "你已离开该组织" : "You left the organization" });
-      utils.organization.list.invalidate();
+      utils.organization.bootstrap.invalidate();
     },
     onError: (err) => {
       toast({
@@ -164,7 +164,7 @@ export default function MembersPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             {isZh ? "团队成员" : "Team Members"}
@@ -254,7 +254,7 @@ export default function MembersPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="detail-table">
             <TableHeader>
               <TableRow>
                 <TableHead>{isZh ? "成员" : "Member"}</TableHead>
@@ -292,7 +292,7 @@ export default function MembersPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Role">
                       {editingRoleUserId === m.userId && m.role !== "OWNER" ? (
                         <Select
                           value={m.role}
@@ -335,7 +335,7 @@ export default function MembersPage() {
                           {isAdmin && m.role !== "OWNER" && (
                             <button
                               onClick={() => setEditingRoleUserId(m.userId)}
-                              className="text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100"
+                              className="text-muted-foreground hover:text-foreground transition-colors xl:opacity-0 xl:group-hover:opacity-100 xl:focus-visible:opacity-100"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
@@ -343,7 +343,7 @@ export default function MembersPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
+                    <TableCell data-label="Joined" className="text-muted-foreground text-sm">
                       {new Date(m.joinedAt).toLocaleDateString()}
                     </TableCell>
                     {isAdmin && (

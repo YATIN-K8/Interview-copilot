@@ -70,7 +70,7 @@ export function looksLikeHtml(value: string): boolean {
 export function sanitizeRichHtml(html: string): string {
   if (typeof window === "undefined") {
     // SSR fallback: never emit markup we could not sanitize.
-    return html.replace(/<[^>]*>/g, "");
+    return stripMarkup(html, "");
   }
   const doc = new DOMParser().parseFromString(html, "text/html");
   const walk = (node: Element) => {
@@ -104,7 +104,7 @@ export function richTextToPlain(value: string): string {
     " ",
   );
   if (typeof window === "undefined") {
-    return spaced.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+    return stripMarkup(spaced, " ").replace(/\s+/g, " ").trim();
   }
   const doc = new DOMParser().parseFromString(spaced, "text/html");
   return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -256,4 +256,19 @@ export function RichTextContent({
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
+}
+
+// Plain-text fallback for server rendering only. Never use this as an HTML sanitizer.
+function stripMarkup(value: string, separator: string) {
+  const parts: string[] = [];
+  let cursor = 0;
+  while (cursor < value.length) {
+    const start = value.indexOf("<", cursor);
+    if (start === -1) break;
+    const end = value.indexOf(">", start + 1);
+    if (end === -1) break;
+    parts.push(value.slice(cursor, start), separator);
+    cursor = end + 1;
+  }
+  return parts.join("") + value.slice(cursor);
 }

@@ -3,7 +3,7 @@ const STRONG_END_PATTERNS = [
   /(?:please|let'?s|I\s+want\s+to|can\s+we)\s+end(?:\s+(?:the\s+)?interview)?/i,
   // Require interview/here, or bare "I'm done" — not "I'm done with this question"
   /I'?m\s+done\s+with\s+(?:the\s+)?(?:interview|here)\b/i,
-  /I'?m\s+done(?!\s+with\s+(?:this|that|the)\s+question)\s*[!?.]?\s*$/i,
+  /I'?m\s+done(?!\s+with\s+(?:this|that|the)\s+question)(?:\s*[!?.])?\s*$/i,
   /that'?s\s+(?:all|it|everything)\b/i,
   /(?:结束面试|结束吧|我(?:答|做)完了|就这样吧|面试结束|(?:我们|咱们)?结束(?:答题|这?题|面试)?吧|(?:没有了?|没了)(?:，|,)?结束(?:吧)?|到这(?:里|儿)(?:就)?(?:行了|结束)?吧?)/,
 ];
@@ -69,7 +69,7 @@ function extractTrailingSentence(text: string): string {
   const trimmed = text.trim();
 
   // Strip trailing punctuation so we can find the boundary before the last sentence.
-  const content = trimmed.replace(/[\s.!?。！？]+$/, "");
+  const content = trimmed.replace(/(?<![\s.!?。！？])[\s.!?。！？]+$/, "");
   if (!content) return trimmed;
 
   const match = content.match(/[.!?。！？](?=[^.!?。！？]*$)/);
@@ -412,13 +412,13 @@ function collapseAdjacentSentenceRevisions(text: string): string {
     }
   }
 
-  return collapsed.reduce((acc, part) => joinAsrTail(acc, part));
+  return collapsed.slice(1).reduce((acc, part) => joinAsrTail(acc, part), collapsed[0] ?? "");
 }
 
 function isPeriodArtifactSegment(part: string): boolean {
   const trimmed = part.trim();
   if (!/\.$/.test(trimmed)) return false;
-  const stripped = trimmed.replace(/\.+$/, "").trim();
+  const stripped = trimmed.replace(/(?<!\.)\.+$/, "").trim();
   if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(stripped)) return false;
   const wordCount = stripped.split(/\s+/).filter(Boolean).length;
   return wordCount >= 1 && wordCount <= 3;
@@ -456,7 +456,7 @@ function cleanPeriodRunArtifacts(text: string): string {
     const runLen = runEnd - i;
     if (runLen >= 3) {
       const joined = parts.slice(i, runEnd)
-        .map(p => p.replace(/\.+$/, "").trim())
+        .map(p => p.replace(/(?<!\.)\.+$/, "").trim())
         .filter(Boolean)
         .join(" ");
       const collapsed = collapseAdjacentSentenceRevisions(joined + ".");
@@ -469,7 +469,7 @@ function cleanPeriodRunArtifacts(text: string): string {
   }
 
   if (result.length === 0) return deduped.replace(/[.?]\s+([a-z])/g, " $1");
-  const joined = result.reduce((acc, part) => joinAsrTail(acc, part));
+  const joined = result.slice(1).reduce((acc, part) => joinAsrTail(acc, part), result[0] ?? "");
   return joined.replace(/[.?]\s+([a-z])/g, " $1");
 }
 

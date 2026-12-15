@@ -143,7 +143,7 @@ export default function ProjectMembersPage() {
   const leaveMutation = trpc.orgMember.leave.useMutation({
     onSuccess: () => {
       toast({ title: isZh ? "你已离开该组织" : "You left the organization" });
-      utils.organization.list.invalidate();
+      utils.organization.bootstrap.invalidate();
     },
     onError: (err) => {
       toast({
@@ -185,7 +185,7 @@ export default function ProjectMembersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <div>
           <h2 className="text-xl font-semibold">{isZh ? "成员" : "Members"}</h2>
           <p className="text-sm text-muted-foreground">
@@ -278,7 +278,7 @@ export default function ProjectMembersPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="detail-table">
             <TableHeader>
               <TableRow>
                 <TableHead>{isZh ? "成员" : "Member"}</TableHead>
@@ -329,14 +329,14 @@ export default function ProjectMembersPage() {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Org role">
                       <Badge variant={roleVariant(m.role)}>
                         {roleLabel(
                           m.role as "OWNER" | "ADMIN" | "MEMBER" | "VIEWER",
                         )}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Project role">
                       {m.role === "OWNER" ? (
                         <Badge variant="default">{roleLabel("OWNER")}</Badge>
                       ) : editingRoleUserId === m.userId && currentProject ? (
@@ -388,7 +388,7 @@ export default function ProjectMembersPage() {
                           {isAdmin && (
                             <button
                               onClick={() => setEditingRoleUserId(m.userId)}
-                              className="text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100"
+                              className="text-muted-foreground hover:text-foreground transition-colors xl:opacity-0 xl:group-hover:opacity-100 xl:focus-visible:opacity-100"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>
@@ -396,7 +396,7 @@ export default function ProjectMembersPage() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm">
+                    <TableCell data-label="Joined" className="text-muted-foreground text-sm">
                       {new Date(m.joinedAt).toLocaleDateString()}
                     </TableCell>
                     {isAdmin && (

@@ -6,11 +6,11 @@ Aggregated views for the recruiter dashboard.
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
+from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.db import get_db
-from app.models import Project, Role, Candidate, Interview, InterviewStatus
+from app.models import Project, Role, Candidate, Interview
 
 router = APIRouter(prefix="/api/v1/dashboard", tags=["Dashboard"])
 

@@ -14,8 +14,8 @@ export type SuggestedAnswerLayers = {
   answer: string;
 };
 
-const OUTLINE_MARKER = /(?:^|\n)\s*(?:OUTLINE|大纲|要点)\s*[:：]\s*/i;
-const ANSWER_MARKER = /(?:^|\n)\s*(?:ANSWER|FULL ANSWER|回答|完整回答)\s*[:：]\s*/i;
+const OUTLINE_MARKER = /(?:^|\n)[^\S\n]*(?:OUTLINE|大纲|要点)\s*[:：]\s*/i;
+const ANSWER_MARKER = /(?:^|\n)[^\S\n]*(?:ANSWER|FULL ANSWER|回答|完整回答)\s*[:：]\s*/i;
 
 function parseOutlineLines(block: string): string[] {
   return block

@@ -102,7 +102,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (active && pathname.includes("/edit/")) {
+    if (active && /^\/interviews\/[^/]+\/edit(?:\/|$)/.test(pathname)) {
       try {
         readStoredValue(TOUR_EDIT_URL_KEY);
         localStorage.setItem(TOUR_EDIT_URL_KEY, pathname);

@@ -7,7 +7,7 @@
  * Route: /human-interview/projects/[projectId]/roles/[roleId]
  */
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { apiClient, type ICandidate } from "@/lib/interviewer-client";
 import {
@@ -62,13 +62,13 @@ export default function RoleDetailPage() {
     }
   });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!roleId) return;
     try { setCandidates(await apiClient.getCandidates(roleId)); } catch {}
     setLoading(false);
-  };
+  }, [roleId]);
 
-  useEffect(() => { load(); }, [roleId]);
+  useEffect(() => { void load(); }, [load]);
 
   async function handleAddCandidate(e: React.FormEvent) {
     e.preventDefault();
@@ -138,7 +138,7 @@ export default function RoleDetailPage() {
           onClick={() => setShowAdd(s => !s)}
           style={{
             padding: "10px 20px", borderRadius: 10, border: "none", cursor: "pointer",
-            background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", color: "white",
+            background: "linear-gradient(135deg, hsl(var(--royal)), hsl(var(--royal-edge)))", color: "white",
             fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8, transition: "opacity 0.2s",
           }}
           onMouseEnter={e => (e.currentTarget.style.opacity = "0.85")}
@@ -152,7 +152,7 @@ export default function RoleDetailPage() {
       {showAdd && (
         <div style={{
           marginBottom: 24, padding: 20, borderRadius: 12,
-          background: "hsl(var(--foreground) / 0.03)", border: "1px solid rgba(160,154,247,0.2)",
+          background: "hsl(var(--foreground) / 0.03)", border: "1px solid hsl(var(--royal-icon) / 0.2)",
         }}>
           <div style={{ fontWeight: 600, fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 16 }}>Register Candidate</div>
           <form onSubmit={handleAddCandidate} style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
@@ -177,7 +177,7 @@ export default function RoleDetailPage() {
               id="save-candidate-btn" type="submit"
               style={{
                 padding: "10px 20px", borderRadius: 8, border: "none", cursor: "pointer",
-                background: "linear-gradient(135deg, #9ab4f7, #6f93ef)", color: "white", fontSize: 13, fontWeight: 600,
+                background: "linear-gradient(135deg, hsl(var(--royal)), hsl(var(--royal-edge)))", color: "white", fontSize: 13, fontWeight: 600,
               }}
             >
               Save Candidate
@@ -197,16 +197,23 @@ export default function RoleDetailPage() {
             color: uploadStatus.startsWith("✓") ? "#10b981" : "#f59e0b",
           }}>{uploadStatus}</div>
         )}
-        <div
+        <div role="button" tabIndex={0}
+                aria-label="Upload resume"
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
           id="upload-zone"
           onClick={() => fileRef.current?.click()}
           onDragOver={e => { e.preventDefault(); setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
-          onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f); }}
+          onDrop={e => { e.preventDefault(); setDragOver(false); const f = e.dataTransfer.files[0]; if (f) void handleFileUpload(f); }}
           style={{
-            border: `2px dashed ${dragOver ? "#9ab4f7" : "hsl(var(--foreground) / 0.12)"}`,
+            border: `2px dashed ${dragOver ? "hsl(var(--indicator))" : "hsl(var(--foreground) / 0.12)"}`,
             borderRadius: 10, padding: "32px 20px", textAlign: "center", cursor: "pointer",
-            background: dragOver ? "rgba(160,154,247,0.06)" : "transparent",
+            background: dragOver ? "hsl(var(--royal-icon) / 0.06)" : "transparent",
             transition: "all 0.2s",
           }}
         >
@@ -215,7 +222,7 @@ export default function RoleDetailPage() {
           <div style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>PDF or DOCX · Max 10MB · Add candidate first to assign</div>
         </div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.doc" style={{ display: "none" }}
-          onChange={e => { const f = e.target.files?.[0]; if (f) handleFileUpload(f); }} />
+          onChange={e => { const f = e.target.files?.[0]; if (f) void handleFileUpload(f); }} />
       </div>
 
       {/* Candidates Table */}
@@ -227,7 +234,7 @@ export default function RoleDetailPage() {
 
         {loading ? (
           <div style={{ display: "flex", justifyContent: "center", padding: 48 }}>
-            <Loader2 size={28} style={{ color: "#9ab4f7", animation: "spin 0.7s linear infinite" }} />
+            <Loader2 size={28} style={{ color: "hsl(var(--link))", animation: "spin 0.7s linear infinite" }} />
           </div>
         ) : candidates.length === 0 ? (
           <div style={{ textAlign: "center", padding: 48, color: "hsl(var(--muted-foreground))" }}>
@@ -267,7 +274,7 @@ export default function RoleDetailPage() {
               {sortedCandidates.map(c => (
                 scoring === c.id ? (
                   <tr key={c.id} style={{ borderBottom: "1px solid hsl(var(--foreground) / 0.05)" }}>
-                    <td colSpan={6} style={{ textAlign: "center", padding: 20, color: "#9ab4f7" }}>
+                    <td colSpan={6} style={{ textAlign: "center", padding: 20, color: "hsl(var(--link))" }}>
                       <Loader2 size={18} style={{ display: "inline", animation: "spin 0.7s linear infinite", marginRight: 8 }} />
                       Scoring {c.name}...
                     </td>
@@ -282,7 +289,7 @@ export default function RoleDetailPage() {
                       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                         <div style={{
                           width: 32, height: 32, borderRadius: "50%",
-                          background: "linear-gradient(135deg, #9ab4f7, #6f93ef)",
+                          background: "linear-gradient(135deg, hsl(var(--royal)), hsl(var(--royal-edge)))",
                           display: "flex", alignItems: "center", justifyContent: "center",
                           fontSize: 13, fontWeight: 700, color: "white", flexShrink: 0,
                         }}>
@@ -326,7 +333,7 @@ export default function RoleDetailPage() {
                                 {k.replace(/_/g, " ")}
                               </span>
                               <div style={{ flex: 1, height: 2, background: "hsl(var(--foreground) / 0.06)", borderRadius: 1 }}>
-                                <div style={{ width: `${v}%`, height: "100%", background: "#9ab4f7", borderRadius: 1 }} />
+                                <div style={{ width: `${v}%`, height: "100%", background: "hsl(var(--royal))", borderRadius: 1 }} />
                               </div>
                               <span style={{ fontSize: 9, color: "hsl(var(--muted-foreground))", width: 18, textAlign: "right" }}>{v.toFixed(0)}</span>
                             </div>
@@ -352,11 +359,11 @@ export default function RoleDetailPage() {
                             onClick={() => handleScore(c.id)}
                             style={{
                               padding: "6px 12px", borderRadius: 7, border: "none", cursor: "pointer",
-                              background: "rgba(160,154,247,0.1)", color: "#9ab4f7", fontSize: 12, fontWeight: 600,
+                              background: "hsl(var(--royal-icon) / 0.1)", color: "hsl(var(--link))", fontSize: 12, fontWeight: 600,
                               display: "flex", alignItems: "center", gap: 4, transition: "all 0.15s",
                             }}
-                            onMouseEnter={e => (e.currentTarget.style.background = "rgba(160,154,247,0.2)")}
-                            onMouseLeave={e => (e.currentTarget.style.background = "rgba(160,154,247,0.1)")}
+                            onMouseEnter={e => (e.currentTarget.style.background = "hsl(var(--royal-icon) / 0.2)")}
+                            onMouseLeave={e => (e.currentTarget.style.background = "hsl(var(--royal-icon) / 0.1)")}
                           >
                             <Star size={12} /> Score
                           </button>

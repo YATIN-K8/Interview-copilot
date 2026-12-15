@@ -42,7 +42,7 @@ export default function OrgSettingsGeneralPage() {
   const updateMutation = trpc.organization.update.useMutation({
     onSuccess: () => {
       toast({ title: isZh ? "组织已更新" : "Organization updated" });
-      utils.organization.list.invalidate();
+      utils.organization.bootstrap.invalidate();
     },
     onError: (err) => {
       toast({
@@ -56,7 +56,7 @@ export default function OrgSettingsGeneralPage() {
   const deleteMutation = trpc.organization.delete.useMutation({
     onSuccess: () => {
       toast({ title: isZh ? "组织已删除" : "Organization deleted" });
-      utils.organization.list.invalidate();
+      utils.organization.bootstrap.invalidate();
       router.push("/organizations");
     },
     onError: (err) => {
@@ -126,7 +126,7 @@ export default function OrgSettingsGeneralPage() {
       {isOwner && (
         <Card className="border-destructive">
           <CardHeader>
-            <CardTitle className="text-destructive">
+            <CardTitle className="text-red-700 dark:text-red-400">
               {isZh ? "危险区域" : "Danger Zone"}
             </CardTitle>
             <CardDescription>
@@ -138,7 +138,7 @@ export default function OrgSettingsGeneralPage() {
           <CardContent>
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="destructive">
+                <Button variant="destructive" className="bg-red-700 text-white hover:bg-red-800">
                   {isZh ? "删除组织" : "Delete Organization"}
                 </Button>
               </AlertDialogTrigger>
@@ -160,7 +160,7 @@ export default function OrgSettingsGeneralPage() {
                     {isZh ? "取消" : "Cancel"}
                   </AlertDialogCancel>
                   <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    className="bg-red-700 text-white hover:bg-red-800"
                     onClick={() => deleteMutation.mutate({ id: currentOrg.id })}
                   >
                     {deleteMutation.isPending && (

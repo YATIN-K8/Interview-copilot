@@ -6,7 +6,7 @@ import { TourCelebration } from "@/components/tour/tour-celebration";
 import { TourOverlay } from "@/components/tour/tour-overlay";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { TourWelcome } from "@/components/tour/tour-welcome";
-import { AntifirmLogo } from "@/components/ui/antifirm-logo";
+import { AntifirmLogo, AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,12 +19,11 @@ import {
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import {
-    ArrowUpRight,
     ChevronUp,
     FolderKanban,
     Gauge,
+    GraduationCap,
     LayoutDashboard,
-    LifeBuoy,
     Loader2,
     LogOut,
     MessageSquare,
@@ -39,10 +38,12 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
+import { isPracticeRoom } from "@/training/navigation";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Menu } from "lucide-react";
 import { Header } from "./header";
-import { SupportDrawer } from "./support-drawer";
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();
@@ -111,7 +112,7 @@ function SidebarLink({
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
         active
-          ? "bg-primary/10 text-primary"
+          ? "bg-primary text-primary-foreground shadow-sm"
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
@@ -138,12 +139,12 @@ export function Sidebar({
   const pathname = usePathname();
   const { user, profile } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(false);
   const { t } = useAppLocale();
 
   const projectNavigation = [
     { name: t("sidebar.dashboard"), href: "/dashboard", icon: LayoutDashboard },
     { name: t("sidebar.interviews"), href: "/interviews", icon: MessageSquare },
+    { name: "Practice", href: "/training/dashboard", icon: GraduationCap },
   ];
 
   const displayName = profile?.name || user?.email?.split("@")[0] || "User";
@@ -162,19 +163,14 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex flex-col border-r bg-background transition-all duration-200",
+        "flex min-h-0 shrink-0 flex-col border-r bg-background transition-[width] duration-200 motion-reduce:transition-none",
         collapsed ? "w-16" : "w-52",
       )}
     >
       {/* Logo */}
       <div className="flex h-14 items-center border-b px-4">
         <Link href="/dashboard" aria-label={t("sidebar.dashboard")} className="flex items-center gap-1">
-          <AntifirmLogo size={28} className="shrink-0" />
-          {!collapsed && (
-            <span className="font-heading text-base font-bold tracking-[2px]">
-              ANTIFIRM
-            </span>
-          )}
+          {collapsed ? <AntifirmLogo size={28} /> : <AntifirmWordmark />}
         </Link>
       </div>
 
@@ -191,32 +187,12 @@ export function Sidebar({
             />
           </nav>
 
-          {/* Bottom section: Support */}
-          <div className="space-y-1 px-3 pb-2">
-            <button
-              onClick={() => setSupportOpen(true)}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <LifeBuoy className="h-4 w-4 shrink-0" />
-              {!collapsed && t("sidebar.support")}
-            </button>
-            <SidebarLink
-              href="/usage"
-              icon={Gauge}
-              label={t("sidebar.usage")}
-              active={pathname.startsWith("/usage")}
-              collapsed={collapsed}
-            />
-          </div>
         </>
       ) : (
         <>
           {/* New Interview */}
-          <div className="p-3">
-            <Button
+          <div className={pathname === "/dashboard" ? "h-4" : "p-3"}>
+            {pathname !== "/dashboard" && <Button
               className={cn(
                 "w-full gap-2",
                 collapsed ? "justify-center" : "justify-start",
@@ -228,7 +204,7 @@ export function Sidebar({
                 <Plus className="h-4 w-4" />
                 {!collapsed && t("sidebar.newInterview")}
               </Link>
-            </Button>
+            </Button>}
           </div>
 
           {/* Navigation */}
@@ -239,45 +215,15 @@ export function Sidebar({
                 href={item.href}
                 icon={item.icon}
                 label={item.name}
-                active={pathname.startsWith(item.href)}
+                active={pathname.startsWith(item.href === "/training/dashboard" ? "/training/" : item.href)}
                 collapsed={collapsed}
               />
             ))}
           </nav>
 
-          <div className="space-y-1 px-3 pb-2">
-            <button
-              onClick={() => setSupportOpen(true)}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                "text-muted-foreground hover:bg-muted hover:text-foreground",
-              )}
-            >
-              <LifeBuoy className="h-4 w-4 shrink-0" />
-              {!collapsed && t("sidebar.support")}
-            </button>
-            <SidebarLink
-              href="/usage"
-              icon={Gauge}
-              label={t("sidebar.usage")}
-              active={pathname.startsWith("/usage")}
-              collapsed={collapsed}
-              suffix={
-                <ArrowUpRight
-                  className={cn(
-                    "h-3.5 w-3.5 shrink-0",
-                    pathname.startsWith("/usage")
-                      ? "text-primary"
-                      : "text-muted-foreground",
-                  )}
-                />
-              }
-            />
-          </div>
         </>
       )}
 
-      <SupportDrawer open={supportOpen} onOpenChange={setSupportOpen} />
 
       {/* User profile */}
       <div className="border-t">
@@ -334,6 +280,12 @@ export function Sidebar({
                 {t("sidebar.accountSettings")}
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/usage" className="flex items-center gap-2">
+                <Gauge className="h-4 w-4" />
+                {t("sidebar.usage")}
+              </Link>
+            </DropdownMenuItem>
             <ThemeToggle />
             <DropdownMenuItem
               className="flex items-center gap-2 text-destructive"
@@ -387,27 +339,37 @@ export function SidebarToggle({
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
 
+  const [mobileOpen, setMobileOpen] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMobileOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
+  const path = usePathname();
+  useEffect(() => { setMobileOpen(false); }, [path]);
+  if (isPracticeRoom(path)) return <>{children}</>;
+
   return (
     <TourProvider>
-      <div className="dashboard-shell flex h-screen overflow-hidden">
-        <Sidebar
-          collapsed={collapsed}
-          onToggle={() => setCollapsed(!collapsed)}
-          />
-          <div className="flex flex-1 flex-col overflow-hidden">
-            <Header
-              sidebarToggle={
-                <SidebarToggle
-                  collapsed={collapsed}
-                  onToggle={() => setCollapsed(!collapsed)}
-                />
-              }
-            />
-            <main className="flex-1 overflow-y-auto p-6 code-scrollbar">
-              {children}
-            </main>
-          </div>
+      <div className="dashboard-shell flex h-dvh overflow-hidden">
+        <div className="hidden md:flex"><Sidebar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} /></div>
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <Header sidebarToggle={<>
+            <div className="hidden md:flex"><SidebarToggle collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} /></div>
+            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+              <SheetTrigger asChild><Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Open navigation"><Menu className="size-5" /></Button></SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0 [&_aside]:h-full [&_aside]:w-full [&_aside]:overflow-y-auto" aria-describedby={undefined}>
+                <SheetTitle className="sr-only">Workspace navigation</SheetTitle>
+                <div className="h-full" onClickCapture={e => { if (e.target instanceof Element && e.target.closest("a")) setMobileOpen(false); }}>
+                  <Sidebar collapsed={false} onToggle={() => setMobileOpen(false)} />
+                </div>
+              </SheetContent>
+            </Sheet>
+          </>} />
+          <main className="min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 code-scrollbar">{children}</main>
         </div>
+      </div>
       <TourOverlay />
       <TourWelcome />
       <TourCelebration />

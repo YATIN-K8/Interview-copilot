@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coding practice · Antifirm</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script src="vs/loader.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <img src="logo.svg" alt="Antifirm" width="128" />
+      <span class="sep"></span><span class="crumb">Practice</span
+      ><span class="crumb">/</span>
+      <button id="list" aria-haspopup="dialog">
+        <i data-i="List"></i> Coding practice <i data-i="ChevronDown"></i>
+      </button>
+      <div class="push"></div>
+      <button id="clock" aria-label="Start a new timed attempt" disabled>
+        <i data-i="Timer"></i><span>00:00:00</span>
+      </button>
+      <span class="sep"></span>
+      <button id="run" disabled><i data-i="Play"></i> Run</button>
+      <button id="submit" disabled><i data-i="Send"></i> Submit</button>
+    </header>
+    <main>
+      <section id="left">
+        <nav>
+          <button id="description" class="active">
+            <i data-i="FileText"></i>Problem</button
+          ><button id="history"><i data-i="History"></i>Submissions</button>
+          <div class="push"></div>
+          <button id="prev" aria-label="Previous problem">
+            <i data-i="ChevronLeft"></i></button
+          ><span id="position"></span
+          ><button id="next" aria-label="Next problem">
+            <i data-i="ChevronRight"></i>
+          </button>
+        </nav>
+        <article></article>
+      </section>
+      <div class="column">
+        <section id="editorPanel">
+          <nav>
+            <span class="label"><i data-i="CodeXml"></i>Code</span>
+            <div class="push"></div>
+            <select aria-label="Programming language">
+              <option value="python">Python 3</option>
+              <option value="javascript">JavaScript</option>
+            </select>
+            <button
+              id="reset"
+              aria-label="Reset starter code"
+              title="Reset starter code"
+            >
+              <i data-i="RotateCcw"></i>
+            </button>
+            <button
+              id="expand"
+              aria-label="Toggle expanded editor"
+              title="Toggle expanded editor"
+            >
+              <i data-i="Expand"></i>
+            </button>
+          </nav>
+          <div id="editor"></div>
+          <footer>
+            <span id="saved">Loading editor…</span>
+            <div class="push"></div>
+            <span id="cursor"></span>
+          </footer>
+        </section>
+        <section id="console">
+          <nav>
+            <button id="cases" class="active">
+              <i data-i="ListChecks"></i>Test cases</button
+            ><button id="result"><i data-i="Terminal"></i>Results</button>
+            <div class="push"></div>
+            <button id="collapse" aria-label="Toggle test panel">
+              <i data-i="Minus"></i>
+            </button>
+          </nav>
+          <div id="output" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+    <dialog>
+      <nav>
+        <b>Coding practice</b>
+        <div class="push"></div>
+        <button id="close" aria-label="Close"><i data-i="X"></i></button>
+      </nav>
+      <div id="choices"></div>
+    </dialog>
+  </body>
+</html>

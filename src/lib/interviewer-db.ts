@@ -51,7 +51,7 @@ export type MeetReport = {
 
 export interface IInterview {
   meet_report?: MeetReport | null;
-  report_state?: "preparing" | "needs_review";
+  report_state?: "preparing" | "needs_review" | "unanswered";
   source_interview_id?: string | null;
   meet_room_slug?: string | null;
   meet_host_user_id?: string | null;
@@ -346,16 +346,10 @@ export async function publishEvent(body: {
   payload: Record<string, unknown>;
 }): Promise<IInterviewEvent> {
   const sb = getServiceClient();
-  const { data, error } = await sb
-    .from("interviewer_events")
-    .insert(body)
-    .select()
-    .single();
+  const { data, error } = await sb.rpc("publish_interview_event", {
+    p_id: body.interview_id, p_type: body.event_type, p_payload: body.payload,
+  }).single();
   if (error) throw new Error(error.message);
-
-  // Mutate interview state based on event
-  await _applyEventSideEffects(body);
-
   return data as IInterviewEvent;
 }
 
@@ -370,62 +364,6 @@ export async function listEvents(
     .order("created_at", { ascending: true });
   if (error) return [];
   return data as IInterviewEvent[];
-}
-
-async function _applyEventSideEffects(event: {
-  interview_id: string;
-  event_type: string;
-  payload: Record<string, unknown>;
-}) {
-  const sb = getServiceClient();
-  const { data: interview } = await sb
-    .from("interviewer_interviews")
-    .select("transcript, interviewer_flags, candidate_id")
-    .eq("id", event.interview_id)
-    .single();
-  if (!interview) return;
-
-  if (event.event_type === "transcript_segment") {
-    const speaker = (event.payload.speaker as string) ?? "unknown";
-    const text = (event.payload.text as string) ?? "";
-    if (text) {
-      const line = `${speaker.charAt(0).toUpperCase() + speaker.slice(1)}: ${text}\n`;
-      await sb
-        .from("interviewer_interviews")
-        .update({ transcript: (interview.transcript ?? "") + line })
-        .eq("id", event.interview_id);
-    }
-  } else if (event.event_type === "interviewer_flag") {
-    const flags = [...((interview.interviewer_flags as unknown[]) ?? [])];
-    flags.push({
-      question: event.payload.question ?? "General",
-      reason: event.payload.reason ?? "other",
-      timestamp: event.payload.timestamp ?? new Date().toISOString(),
-      transcript_snapshot: event.payload.transcript_snapshot ?? "",
-    });
-    await sb
-      .from("interviewer_interviews")
-      .update({ interviewer_flags: flags })
-      .eq("id", event.interview_id);
-    // Also append to candidate verification_flags
-    const { data: cand } = await sb
-      .from("interviewer_candidates")
-      .select("verification_flags")
-      .eq("id", interview.candidate_id)
-      .single();
-    if (cand) {
-      const cf = [...((cand.verification_flags as unknown[]) ?? [])];
-      cf.push({
-        source: "interview_flag",
-        reason: event.payload.reason ?? "other",
-        details: `Flagged: '${event.payload.transcript_snapshot ?? ""}'`,
-      });
-      await sb
-        .from("interviewer_candidates")
-        .update({ verification_flags: cf })
-        .eq("id", interview.candidate_id);
-    }
-  }
 }
 
 export async function getManualHumanInterview(host: string, launch: string) {

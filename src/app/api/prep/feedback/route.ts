@@ -1,3 +1,4 @@
+import {admitGeneration} from "@/lib/ai/personal";
 import {
     createSafeSseStreamWriter,
     createThinkStreamSplitter,
@@ -33,7 +34,7 @@ import {
 } from "@/lib/prep/upload-answer-audio";
 import { voiceMetricsToFeedback } from "@/lib/prep/voice-delivery";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { generationAllowance } from "@/lib/usage-admission";
+
 
 type RawVoiceDelivery = {
   confidence?: number;
@@ -301,10 +302,10 @@ export async function POST(req: Request) {
     const nonSubstantiveAnswer = isNonSubstantiveAnswer(trimmedAnswer);
     const metaPromptAnswer = isMetaPromptOrUiPlaceholderAnswer(trimmedAnswer);
     const skipLlm = nonSubstantiveAnswer || metaPromptAnswer;
-    if (!skipLlm) {
-      const limited = await generationAllowance(user);
-      if (limited) return limited;
-    }
+    // Personal text endpoints never receive raw audio.
+    const {personal: routed, limited} = skipLlm ? {personal:null,limited:null}
+      : await admitGeneration(user,"feedback");
+    if (limited) return limited;
 
     const hasVoiceAnswer = Boolean(
       (practiceMode && answerAudio) || voiceMetrics,
@@ -329,7 +330,7 @@ export async function POST(req: Request) {
       answerText: trimmedAnswer,
       responseLanguage,
       practiceMode,
-      answerAudio: practiceMode ? answerAudio : undefined,
+      answerAudio: practiceMode && !routed ? answerAudio : undefined,
       voiceMetrics: voiceMetrics
         ? {
             durationSeconds: voiceMetrics.durationSeconds ?? 0,
@@ -411,7 +412,8 @@ export async function POST(req: Request) {
             let streamFailed = false;
             let streamedToClient = false;
             try {
-              const llmStream = practiceMode
+              
+              const llmStream = routed ? routed.streamResponse({messages,temperature:0.25,maxTokens:1200}) : practiceMode
                 ? streamGeneratorWithFallback({
                     messages,
                     temperature: 0.25,

@@ -45,13 +45,7 @@ export function TourOverlay() {
   const [inputFilled, setInputFilled] = useState(false);
   const scrolledForStepRef = useRef<string>("");
   const [mounted, setMounted] = useState(false);
-  const [maxStep, setMaxStep] = useState(tour?.stepIndex ?? 0);
   useEffect(() => setMounted(true), []);
-
-  useEffect(() => {
-    const idx = tour?.stepIndex ?? 0;
-    setMaxStep((prev) => Math.max(prev, idx));
-  }, [tour?.stepIndex]);
 
   // --- Input-fill check (Next stays disabled until requireInput is satisfied) ---
   useEffect(() => {
@@ -173,8 +167,8 @@ export function TourOverlay() {
     const attach = () => {
       const el = document.querySelector(selector);
       if (el) {
-        el.addEventListener("pointerdown", handleTargetPointer, { once: true });
-        return () => el.removeEventListener("pointerdown", handleTargetPointer);
+        el.addEventListener("click", handleTargetPointer, { once: true });
+        return () => el.removeEventListener("click", handleTargetPointer);
       }
       return undefined;
     };
@@ -252,13 +246,11 @@ export function TourOverlay() {
   };
 
   const handleNext = () => {
-    const nextIdx = idx + 1;
-    const nextStep = TOUR_STEPS[nextIdx];
-    tour.next();
-    if (nextStep && !pathname.includes(nextStep.page)) {
-      const url = nextStep.page.startsWith("/edit/") ? undefined : nextStep.page;
-      if (url) router.push(url);
+    if (isLast || step?.requireInput) {
+      tour.next();
+      return;
     }
+    if (step) document.querySelector<HTMLElement>(step.selector)?.click();
   };
 
   return createPortal(
@@ -320,7 +312,7 @@ export function TourOverlay() {
       {spotlight && step && (
         <div
           ref={tooltipRef}
-          className="fixed z-[9999] w-80 rounded-xl bg-popover shadow-2xl border border-border/50 tour-tooltip-enter"
+          className="fixed z-[9999] w-80 max-w-[calc(100vw-2rem)] rounded-xl bg-popover shadow-2xl border border-border/50 tour-tooltip-enter"
           style={{ top: tooltipPos.top, left: tooltipPos.left }}
         >
           <div className="p-5 space-y-3">
@@ -329,19 +321,19 @@ export function TourOverlay() {
                 Step {idx + 1} of {total}
               </span>
             </div>
-            <h3 className="text-[15px] font-bold text-gray-900 leading-tight">
+            <h3 className="text-[15px] font-bold text-popover-foreground leading-tight">
               {step.title}
             </h3>
-            <p className="text-sm text-gray-600 leading-relaxed">
+            <p className="text-sm text-muted-foreground leading-relaxed">
               {renderDescription(step.description)}
             </p>
             <div className="pt-1">
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-medium text-gray-500">
+                <span className="text-[11px] font-medium text-muted-foreground">
                   {Math.round(((idx + 1) / total) * 100)}% complete
                 </span>
               </div>
-              <div className="h-1.5 w-full rounded-full bg-gray-200">
+              <div className="h-1.5 w-full rounded-full bg-muted">
                 <div
                   className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
                   style={{ width: `${((idx + 1) / total) * 100}%` }}
@@ -351,23 +343,23 @@ export function TourOverlay() {
             <div className="flex items-center justify-between pt-1">
               <button
                 onClick={tour.skip}
-                className="text-xs text-gray-500 hover:text-gray-900 transition-colors"
+                className="text-xs text-muted-foreground hover:text-popover-foreground transition-colors"
               >
                 Skip tour
               </button>
               <div className="flex gap-2">
-                {idx > 0 && (
+                {idx > 0 && idx < 3 && (
                   <button
                     onClick={handleBack}
-                    className="inline-flex items-center rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 transition-colors"
+                    className="inline-flex items-center rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-popover-foreground hover:bg-muted transition-colors"
                   >
                     Back
                   </button>
                 )}
                 <button
                   onClick={handleNext}
-                  disabled={!isLast && !inputFilled && idx >= maxStep}
-                  className="inline-flex items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                  disabled={!!step.requireInput && !inputFilled}
+                  className="inline-flex items-center rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {isLast ? "Finish" : "Next"}
                 </button>

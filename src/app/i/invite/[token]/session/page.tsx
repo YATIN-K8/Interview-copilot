@@ -6,12 +6,14 @@ import { INTERVIEWER_NAME } from "../../../../../lib/ai/interviewer-name";
 import { AntiCheatingGuard } from "@/components/session/anti-cheating-banner";
 import { IntervieweeOnboarding } from "@/components/session/interviewee-onboarding";
 import { PreparingScreen } from "@/components/session/preparing-screen";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc/client";
 import { CheckCircle2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useSession } from "next-auth/react";
+import { useParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 const ChatInterface = dynamic(
   () => import("@/components/session/chat-interface").then((m) => m.ChatInterface),
@@ -25,7 +27,8 @@ const VoiceInterface = dynamic(
 export default function InviteSessionPage() {
   const params = useParams();
   const token = params.token as string;
-  const router = useRouter();
+  const { status: authStatus } = useSession();
+  const requestedToken = useRef<string>();
 
   const [completed, setCompleted] = useState(false);
   const [integrityPaused, setIntegrityPaused] = useState(false);
@@ -37,42 +40,51 @@ export default function InviteSessionPage() {
     setCompleted(true);
   };
 
-  const candidate = trpc.candidate.getByToken.useQuery(
-    { token },
-    { retry: false },
-  );
-
+  const { mutate, data, error, isLoading } = trpc.session.createFromInvite.useMutation();
   useEffect(() => {
-    if (candidate.isError) {
-      router.replace(`/i/invite/${token}`);
-    }
-    if (candidate.data) {
-      const session = (candidate.data as any).session;
-      if (!session) {
-        router.replace(`/i/invite/${token}`);
-      }
-    }
-  }, [candidate.data, candidate.isError, token, router]);
+    if (authStatus === "loading" || requestedToken.current === token) return;
+    // React Strict Mode tears down the first mutation subscription immediately.
+    // Only admit from the surviving effect, once per invitation.
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled || requestedToken.current === token) return;
+      requestedToken.current = token;
+      mutate({ inviteToken: token });
+    });
+    return () => { cancelled = true; };
+  }, [token, mutate, authStatus]);
 
-  if (candidate.isLoading || !candidate.data) {
-    return <PreparingScreen />;
+  if (requestedToken.current === token && error && !isLoading) {
+    const unavailable = error.data?.code === "NOT_FOUND";
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="space-y-3 py-12 text-center">
+            <h1 className="text-2xl font-bold">{unavailable ? "Interview unavailable" : "Could not open the interview"}</h1>
+            <p className="text-muted-foreground">
+              {unavailable ? "The invitation may have expired. Contact your recruiter for a new link." : error.message}
+            </p>
+            {!unavailable && <Button onClick={() => mutate({ inviteToken: token })}>Try again</Button>}
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
-
-  const session = (candidate.data as any).session;
-  const interview = (candidate.data as any).interview;
-
-  if (!session) {
-    return <PreparingScreen />;
+  if (requestedToken.current !== token || !data || isLoading) {
+    return <PreparingScreen title="Opening your interview" description="Checking your invitation and getting the room ready." />;
   }
+  const { session, interview } = data;
 
-  if (session.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT") {
+  if (session.status === "ABANDONED" || completionReason === "INTEGRITY_LIMIT" || completionReason === "NO_ANSWERS") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-muted/30 p-4">
         <Card className="w-full max-w-md">
           <CardContent className="space-y-2 py-12 text-center">
             <h1 className="text-2xl font-bold">Interview ended</h1>
             <p className="text-muted-foreground">
-              The session is closed. Contact your recruiter if you need a new invitation.
+              {completionReason === "NO_ANSWERS"
+                ? "No answers were recorded. This interview is incomplete. Contact your recruiter for a new invitation."
+                : "The session is closed. Contact your recruiter if you need a new invitation."}
             </p>
           </CardContent>
         </Card>
@@ -89,7 +101,7 @@ export default function InviteSessionPage() {
             <h2 className="mt-4 text-2xl font-bold">Thank you!</h2>
             {completionReason === "TIME_LIMIT_EXCEEDED" && (
               <p className="mt-2 text-sm text-amber-600">
-                The session time limit has been reached and the interview was ended automatically.
+                Time is up. Your report will cover the answers you gave during this session.
               </p>
             )}
             <p className="mt-2 text-muted-foreground">
@@ -109,7 +121,7 @@ export default function InviteSessionPage() {
         interviewTitle={interview.title}
         interviewDescription={interview.description}
         questionCount={interview.questions?.length ?? 0}
-        timeLimitMinutes={interview.timeLimitMinutes}
+        timeLimitMinutes={interview.timeLimitMinutes ?? 5}
         language={interview.language}
         antiCheatingEnabled={!!interview.antiCheatingEnabled}
         voiceEnabled={!!interview.voiceEnabled}
@@ -149,7 +161,7 @@ export default function InviteSessionPage() {
           aiName={INTERVIEWER_NAME}
           questionCount={interview.questions.length}
           interviewContext={interviewContext}
-          durationMinutes={interview.timeLimitMinutes ?? undefined}
+          durationMinutes={interview.timeLimitMinutes ?? 5}
           chatEnabled={!!interview.chatEnabled}
           onComplete={handleComplete}
           integrityPaused={integrityPaused}
@@ -171,7 +183,7 @@ export default function InviteSessionPage() {
             starterCode: q.starterCode as { language: string; code: string } | null,
           })),
         }}
-        durationMinutes={interview.timeLimitMinutes ?? undefined}
+        durationMinutes={interview.timeLimitMinutes ?? 5}
         onComplete={handleComplete}
       />
     </>

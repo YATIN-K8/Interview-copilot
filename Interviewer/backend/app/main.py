@@ -79,6 +79,9 @@ app.add_middleware(
 def _verify_hs256_token(token: str, secret: str) -> dict | None:
     try:
         header_b64, payload_b64, sig_b64 = token.split(".")
+        header = json.loads(base64.urlsafe_b64decode(header_b64 + "=" * (-len(header_b64) % 4)))
+        if header.get("alg") != "HS256":
+            return None
         expected_sig = base64.urlsafe_b64encode(
             hmac.new(
                 secret.encode("utf-8"),
@@ -90,7 +93,7 @@ def _verify_hs256_token(token: str, secret: str) -> dict | None:
             return None
         padded = payload_b64 + "=" * (-len(payload_b64) % 4)
         payload = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-        if payload.get("exp", 0) <= time.time():
+        if not isinstance(payload.get("exp"), int) or payload["exp"] <= time.time():
             return None
         return payload
     except Exception:
@@ -109,14 +112,20 @@ async def verify_backend_token(request: Request, call_next):
         return await call_next(request)
 
     secret = settings.api_token_secret
-    if secret:
-        auth_header = request.headers.get("authorization", "")
-        if not auth_header.startswith("Bearer "):
-            return JSONResponse({"detail": "Missing Bearer token."}, status_code=401)
-        claims = _verify_hs256_token(auth_header[7:], secret)
-        if claims is None:
-            return JSONResponse({"detail": "Invalid or expired token."}, status_code=401)
-        request.state.user_claims = claims
+    if len(secret.strip()) < 32 or secret.startswith("change-me"):
+        return JSONResponse({"detail": "Backend authentication unavailable."}, status_code=503)
+    auth_header = request.headers.get("authorization", "")
+    if not auth_header.startswith("Bearer "):
+        return JSONResponse({"detail": "Missing Bearer token."}, status_code=401)
+    claims = _verify_hs256_token(auth_header[7:], secret)
+    if not claims or not isinstance(claims.get("uid"), str) or not claims["uid"].strip():
+        return JSONResponse({"detail": "Invalid or expired token."}, status_code=401)
+    if "scope" in claims and (
+        claims["scope"] != "candidate"
+        or request.method != "POST" or request.url.path != "/api/v1/meeting/token"
+    ):
+        return JSONResponse({"detail": "Invitation is valid only for room admission."}, status_code=403)
+    request.state.user_claims = claims
 
     return await call_next(request)
 

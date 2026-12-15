@@ -4,6 +4,24 @@ const BASE = (import.meta as any).env.VITE_API_URL || 'http://localhost:8000'
 
 export const api = axios.create({ baseURL: BASE })
 
+api.interceptors.request.use(async config => {
+  const destination = new URL(BASE, window.location.origin)
+  if (new URL(config.url ?? '', destination).origin !== destination.origin ||
+      (destination.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(destination.hostname))) {
+    throw new Error('Invalid interview backend origin')
+  }
+  const invite = config.url === '/api/v1/meeting/token' && new URLSearchParams(location.hash.slice(1)).get('invite')
+  if (invite) {
+    config.headers.Authorization = 'Bearer ' + invite
+  } else {
+    const response = await fetch('/api/backend-token', { cache: 'no-store', redirect: 'error' })
+    if (!response.ok) throw new Error('Sign in to Antifirm to continue')
+    const { token } = await response.json()
+    config.headers.Authorization = 'Bearer ' + token
+  }
+  return config
+})
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface Project {
@@ -109,6 +127,11 @@ export const apiClient = {
     api.post(`/api/v1/interview/${interviewId}/events`, { event_type, payload }).then(r => r.data),
   getEvents: (interviewId: string) =>
     api.get<any[]>(`/api/v1/interview/${interviewId}/events`).then(r => r.data),
+
+  async copyInvite(candidateId: string) {
+    const { data } = await api.post<{ invite: string }>('/api/v1/meeting/invite/' + encodeURIComponent(candidateId))
+    await navigator.clipboard.writeText(window.location.origin + '/join/' + encodeURIComponent(candidateId) + '#invite=' + data.invite)
+  },
 
   // Meeting (LiveKit)
   getMeetingToken: (roomName: string, participantName: string, isModerator: boolean = false) =>

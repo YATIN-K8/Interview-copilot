@@ -47,6 +47,7 @@ export function MeetingProvider({ children }: MeetingProviderProps) {
         role === 'interviewer'
       )
 
+      if (!token || !livekit_url) throw new Error('Incomplete video connection details')
       setLivekitToken(token)
       setLivekitUrl(livekit_url)
 

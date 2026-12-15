@@ -1,3 +1,8 @@
+import { transcribeWithFallback } from "@/lib/ai/whisper-fallback";
+import {localTrial} from "@/lib/ai/local-trial";
+import { readConnection } from "@/lib/ai/personal";
+import { technicalSpelling } from "@/training/lib/conversation";
+import { prisma } from "@/training/lib/db";
 import { reserveUsage } from "@/lib/usage-admission";
 import { getAuthUser } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
@@ -17,10 +22,13 @@ export async function POST(req: NextRequest) {
     }
 
     if (file.size > 12 * 1024 * 1024) return NextResponse.json({ error: "Audio too large" }, { status: 413 });
-    const delay = await reserveUsage(user.id, "transcription");
+    const connection = await readConnection(user);
+    const own = connection?.speech && connection.provider === "groq";
+    const delay = await reserveUsage(user.id, own ? "api" : "transcription");
     if (delay) return NextResponse.json({ error: "Transcription allowance reached." }, { status: 429, headers: { "Retry-After": String(delay) } });
-    const apiKey = process.env.OPENAI_API_KEY;
-    const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
+    const trial=connection?undefined:localTrial(user.id);
+    const apiKey = own ? connection.key : trial?.key??process.env.OPENAI_API_KEY;
+    const baseUrl = own ? "https://api.groq.com/openai/v1" : (process.env.OPENAI_BASE_URL || "https://api.groq.com/openai/v1").replace(/\/$/, "");
 
     if (!apiKey) {
       return NextResponse.json({ error: "Missing API key in environment" }, { status: 500 });
@@ -29,21 +37,25 @@ export async function POST(req: NextRequest) {
     // Forward to Groq Whisper
     const groqFormData = new FormData();
     groqFormData.append("file", file, "audio.webm");
+    const id=formData.get("sessionId");
+    const practice=typeof id==="string" && id.length<=100 && formData.get("language")==="en"
+      ? await prisma.session.findFirst({where:{id,userId:user.id,completedAt:null},select:{messages:{where:{messageType:"question"},orderBy:{questionIndex:"desc"},take:1,select:{content:true}}}})
+      : null;
     groqFormData.append("model", "whisper-large-v3-turbo");
-    groqFormData.append("language", "en");
+    groqFormData.append("language", formData.get("language") === "es" ? "es" : "en");
     groqFormData.append("response_format", "json");
 
-    const groqRes = await fetch(`${baseUrl}/audio/transcriptions`, {
-      method: "POST",
+    const groqRes = await transcribeWithFallback(groqFormData, body => fetch(`${trial?.base??baseUrl}/audio/transcriptions`, {
+      method: "POST", redirect:"error", cache:"no-store",
       headers: {
         Authorization: `Bearer ${apiKey}`,
       },
-      body: groqFormData,
-    });
+      body,
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(20000)]),
+    }), !own && !trial && baseUrl === "https://api.groq.com/openai/v1");
 
     if (!groqRes.ok) {
-      const errText = await groqRes.text();
-      console.error("[Transcribe API] Groq STT error:", errText);
+      await groqRes.body?.cancel();
       return NextResponse.json({ error: "Transcription failed" }, { status: groqRes.status });
     }
 
@@ -61,12 +73,11 @@ export async function POST(req: NextRequest) {
     const cleanText = isHallucination ? "" : rawText;
 
     return NextResponse.json({
-      text: cleanText,
+      text: practice ? technicalSpelling(practice.messages[0]?.content??"",cleanText) : cleanText,
       speaker,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
     });
-  } catch (error) {
-    console.error("[Transcribe API] Error:", error);
+  } catch {
     return NextResponse.json({ error: "Internal transcription error" }, { status: 500 });
   }
 }

@@ -78,7 +78,7 @@ const QUESTION_TYPE_META: Record<
     icon: MessageSquare,
     label: "Open Ended",
     badgeClass:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+      "border-indicator/40 bg-selected text-link",
   },
   SINGLE_CHOICE: {
     icon: CircleDot,
@@ -90,7 +90,7 @@ const QUESTION_TYPE_META: Record<
     icon: ListChecks,
     label: "Multiple Choice",
     badgeClass:
-      "border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800 dark:bg-blue-950 dark:text-blue-300",
+      "border-indicator/40 bg-selected text-link",
   },
   CODING: {
     icon: Code2,
@@ -463,7 +463,7 @@ export default function QuestionsPage() {
       </div>
 
       {/* Filters row */}
-      <div className="flex items-center gap-3">
+      <div className="grid gap-3 xl:flex xl:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -488,7 +488,7 @@ export default function QuestionsPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Date range" className="w-full xl:w-[160px]">
             <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -508,7 +508,7 @@ export default function QuestionsPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[170px]">
+          <SelectTrigger aria-label="Question type" className="w-full xl:w-[170px]">
             <HelpCircle className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>

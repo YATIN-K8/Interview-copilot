@@ -1,0 +1,962 @@
+[
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "html",
+      "html standards"
+    ],
+    "questionText": "What does the doctype at the start of an HTML document do?",
+    "hints": [
+      "Compare a modern page with a legacy page."
+    ],
+    "modelAnswer": "The HTML doctype tells browsers to use standards mode. Missing or legacy declarations can trigger quirks mode, which changes layout rules.",
+    "evaluationCriteria": [
+      "Explains rendering mode",
+      "Identifies a consequence of quirks mode"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L7"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "html",
+      "dom metadata"
+    ],
+    "questionText": "When would you use data attributes on HTML elements, and how would JavaScript read them?",
+    "hints": [
+      "Think of a product identifier on a button."
+    ],
+    "modelAnswer": "Custom data attributes attach application metadata to elements. A data-product-id attribute is available as a string through element.dataset.productId. It is visible to the client.",
+    "evaluationCriteria": [
+      "Gives a metadata example",
+      "Explains dataset access"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L10"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "html",
+      "browser storage"
+    ],
+    "questionText": "How do cookies, session storage and local storage differ in lifetime, scope and network behavior?",
+    "hints": [
+      "Consider opening another tab and sending a request."
+    ],
+    "modelAnswer": "Cookies can accompany matching requests and have configurable expiry. Session storage is scoped by origin and tab and survives reloads. Local storage is origin-scoped and usually persists across visits. Neither web storage API automatically sends its contents.",
+    "evaluationCriteria": [
+      "Distinguishes tab and origin scope",
+      "Compares persistence",
+      "Explains automatic cookie transmission"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L12"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "html",
+      "script loading"
+    ],
+    "questionText": "How do ordinary, async and deferred external classic scripts differ during HTML parsing?",
+    "hints": [
+      "Separate download timing from execution order."
+    ],
+    "modelAnswer": "A normal parser-inserted classic script blocks parsing until fetched and executed. Async downloads in parallel and runs when ready without preserving order. Defer downloads in parallel and runs after parsing in document order before DOMContentLoaded.",
+    "evaluationCriteria": [
+      "Explains parser blocking",
+      "Contrasts execution order",
+      "Places deferred execution relative to parsing"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L13"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "html",
+      "responsive images"
+    ],
+    "questionText": "How does a browser choose an image from srcset, and when does sizes matter?",
+    "hints": [
+      "Compare width descriptors with pixel density descriptors."
+    ],
+    "modelAnswer": "Width descriptors describe candidate widths. The browser combines the expected display width from sizes with device pixel density to choose an appropriate file. Density descriptors instead describe scale directly. The browser may consider other factors such as bandwidth.",
+    "evaluationCriteria": [
+      "Describes candidate widths or densities",
+      "Connects sizes to the display slot",
+      "Accounts for device pixel density"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L16"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "html",
+      "graphics"
+    ],
+    "questionText": "How would you choose between Canvas and SVG for web graphics?",
+    "hints": [
+      "Compare an interactive diagram with a rapidly changing scene."
+    ],
+    "modelAnswer": "Canvas draws into a bitmap that the application typically redraws. SVG retains vector elements in the DOM that scale and accept individual events. SVG suits accessible diagrams while canvas can suit dense animations.",
+    "evaluationCriteria": [
+      "Distinguishes bitmap and vector elements",
+      "Justifies a use case for each"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/html-questions.md#L18"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "events"
+    ],
+    "questionText": "How does event delegation work for a list whose items change dynamically?",
+    "hints": [
+      "Think about where to attach the listener."
+    ],
+    "modelAnswer": "Place one listener on a stable ancestor. For a bubbling event, locate the relevant item from the event target, for example with closest, and check that it belongs to the list. New items need no extra listener.",
+    "evaluationCriteria": [
+      "Describes ancestor listener and propagation",
+      "Identifies the intended child",
+      "Explains why new items work"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L7"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "javascript",
+      "prototypes"
+    ],
+    "questionText": "How does JavaScript look up an inherited property through the prototype chain?",
+    "hints": [
+      "Start with an own property and work outward."
+    ],
+    "modelAnswer": "Lookup checks own properties, then each successive prototype until a match or null. An own property shadows an inherited property of the same name. A missing property normally returns undefined.",
+    "evaluationCriteria": [
+      "Traces prototype lookup",
+      "Explains shadowing and termination"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L10"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "closures"
+    ],
+    "questionText": "What is a JavaScript closure, and where would you use one?",
+    "hints": [
+      "Consider a function that returns a counter function."
+    ],
+    "modelAnswer": "A function retains access to bindings from its lexical environment even after the outer function returns. A counter factory can return an increment function that updates a private count shared between its calls.",
+    "evaluationCriteria": [
+      "Identifies retained lexical bindings",
+      "Shows how state survives across calls"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L13"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "arrays"
+    ],
+    "questionText": "How do map and forEach differ when iterating over an array?",
+    "hints": [
+      "Consider the value each expression returns."
+    ],
+    "modelAnswer": "Map builds a new array from callback return values. ForEach returns undefined and is generally used for side effects. Neither prevents the callback from mutating objects.",
+    "evaluationCriteria": [
+      "Compares return values",
+      "Chooses an appropriate use for each"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L15"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "javascript",
+      "event loop"
+    ],
+    "questionText": "How does the browser event loop schedule synchronous code, promise callbacks and timers?",
+    "hints": [
+      "Consider an already resolved promise and a zero-delay timer."
+    ],
+    "modelAnswer": "Synchronous code runs to completion. At a microtask checkpoint the browser drains queued microtasks, including resolved promise reactions, before taking another task such as an eligible timer. A zero delay does not guarantee immediate execution.",
+    "evaluationCriteria": [
+      "Explains run to completion",
+      "Places promise reactions before the next timer task",
+      "Distinguishes eligibility from immediate execution"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L41"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "scope"
+    ],
+    "questionText": "How do let, const and var differ in scope and initialization?",
+    "hints": [
+      "Consider reading a binding before its declaration."
+    ],
+    "modelAnswer": "Var is function-scoped inside a function and initialized to undefined before execution. Let and const are block-scoped and inaccessible before initialization. Const prevents rebinding but does not freeze an object.",
+    "evaluationCriteria": [
+      "Contrasts block and function scope",
+      "Explains access before initialization",
+      "Distinguishes rebinding from mutation"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L43"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "functions"
+    ],
+    "questionText": "What makes a JavaScript function a higher-order function?",
+    "hints": [
+      "Consider the callback passed to an array method."
+    ],
+    "modelAnswer": "A higher-order function takes a function as an argument or returns a function. Array.map takes a transformation callback, while a function factory returns a new function.",
+    "evaluationCriteria": [
+      "Defines at least one qualifying behavior",
+      "Provides a valid example"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L48"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "promises"
+    ],
+    "questionText": "What does a JavaScript promise represent, and how would you handle an asynchronous failure?",
+    "hints": [
+      "Consider both the success and error paths."
+    ],
+    "modelAnswer": "A promise represents an eventual result. It starts pending and settles as fulfilled or rejected. A rejection can be handled with catch on the chain or try and catch around an awaited promise.",
+    "evaluationCriteria": [
+      "Explains promise states",
+      "Describes a correct rejection handler"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L56"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "javascript",
+      "dom events"
+    ],
+    "questionText": "What is the difference between an event's target and currentTarget?",
+    "hints": [
+      "Consider clicking an icon inside a button."
+    ],
+    "modelAnswer": "For a normal light DOM click the target is the originating element, such as the icon. The currentTarget is the element whose listener is currently executing, such as the button.",
+    "evaluationCriteria": [
+      "Distinguishes event origin from listener location",
+      "Uses a nested element example"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L58"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "javascript",
+      "event propagation"
+    ],
+    "questionText": "How do preventDefault and stopPropagation affect a DOM event differently?",
+    "hints": [
+      "Consider a link inside a clickable card."
+    ],
+    "modelAnswer": "PreventDefault cancels a cancelable default action from a non-passive listener, such as link navigation. StopPropagation prevents further propagation along the event path but does not cancel navigation or other listeners on the same element.",
+    "evaluationCriteria": [
+      "Distinguishes default actions from propagation",
+      "Explains at least one limitation"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/javascript-questions.md#L59"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "css",
+      "cascade"
+    ],
+    "questionText": "How does selector specificity affect which CSS declaration wins?",
+    "hints": [
+      "Compare selectors within the same cascade layer and importance."
+    ],
+    "modelAnswer": "After higher-priority cascade rules are resolved, compare ID counts, then classes, attributes and pseudo-classes, then types and pseudo-elements. A tie can be resolved by source order when other factors are equal.",
+    "evaluationCriteria": [
+      "Orders specificity categories correctly",
+      "Recognizes other cascade rules",
+      "Explains a tie"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L7"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "frontend",
+      "css",
+      "stacking contexts"
+    ],
+    "questionText": "Why might a high z-index fail to place an element above a sibling of its parent?",
+    "hints": [
+      "Consider a transformed ancestor."
+    ],
+    "modelAnswer": "A stacking context groups descendants into a single unit in its parent context. A transform or positioned element with non-auto z-index can create one. A child cannot outrank a higher sibling context by increasing its own z-index alone. Reorder the contexts or move the overlay.",
+    "evaluationCriteria": [
+      "Explains nested stacking contexts",
+      "Gives a valid creation condition",
+      "Proposes a workable layout fix"
+    ],
+    "timeEstimate": 300,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L10"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "css",
+      "box model"
+    ],
+    "questionText": "How do content-box and border-box affect the final width of an element?",
+    "hints": [
+      "Add padding and a border to an element with a fixed width."
+    ],
+    "modelAnswer": "With content-box the declared width covers content, so padding and borders add to it. With border-box the declared width normally includes padding and borders. Margins remain outside both.",
+    "evaluationCriteria": [
+      "Describes the box layers",
+      "Contrasts the two width calculations"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L27"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "css",
+      "typography"
+    ],
+    "questionText": "How do px, em and rem differ when setting font size?",
+    "hints": [
+      "Consider a nested element and the document root."
+    ],
+    "modelAnswer": "A CSS pixel is a reference unit. For font size, em is relative to the inherited font size and rem to the root font size. Nested em sizes can compound.",
+    "evaluationCriteria": [
+      "Distinguishes all three units",
+      "Explains nesting"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L39"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "css",
+      "layout"
+    ],
+    "questionText": "When would you choose CSS Grid over Flexbox, and vice versa?",
+    "hints": [
+      "Compare aligning cards across rows with arranging a toolbar."
+    ],
+    "modelAnswer": "Grid controls rows and columns together, which helps align cards in two dimensions. Flexbox distributes items along a main axis and is useful for a toolbar. Wrapping flex lines distribute space independently.",
+    "evaluationCriteria": [
+      "Contrasts layout dimensions",
+      "Justifies a concrete choice"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/css-questions.md#L42"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "general",
+      "progressive enhancement"
+    ],
+    "questionText": "How do progressive enhancement and graceful degradation differ?",
+    "hints": [
+      "Think about where the implementation starts."
+    ],
+    "modelAnswer": "Progressive enhancement starts with a functional baseline and adds features when supported. Graceful degradation starts with the richer experience and provides fallbacks. A working HTML form enhanced with asynchronous submission illustrates the first.",
+    "evaluationCriteria": [
+      "Contrasts starting points",
+      "Explains how core functionality is preserved"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L18"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "general",
+      "accessibility"
+    ],
+    "questionText": "How do ARIA and screen readers fit into building an accessible website?",
+    "hints": [
+      "Start with a native control and consider keyboard use."
+    ],
+    "modelAnswer": "Screen readers use accessibility information such as names, roles and states. Prefer native elements with labels. Use ARIA to supply missing semantics where needed. ARIA alone does not implement keyboard behavior. Verify focus and keyboard navigation.",
+    "evaluationCriteria": [
+      "Explains accessible names and roles",
+      "Prioritizes native semantics",
+      "Includes keyboard or screen reader testing"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L28"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "general",
+      "cors"
+    ],
+    "questionText": "What browser restriction does CORS address and how does it work?",
+    "hints": [
+      "Consider a frontend reading an API on another origin."
+    ],
+    "modelAnswer": "Cross-Origin Resource Sharing lets servers tell browsers which origins may read responses. Browsers check response headers such as Access-Control-Allow-Origin and may send a preflight for certain requests. The API must authorize callers separately.",
+    "evaluationCriteria": [
+      "Explains cross-origin response access",
+      "Describes server headers or preflight",
+      "Separates CORS from authorization"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L30"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "general",
+      "rendering"
+    ],
+    "questionText": "What are the trade-offs between server-side and client-side rendering?",
+    "hints": [
+      "Compare the initial page load with subsequent interactions."
+    ],
+    "modelAnswer": "Server rendering sends populated HTML and can improve early content visibility, but requires server work and may need hydration. Client rendering builds content in the browser and can enable rich navigation but can delay initial display while JavaScript and data load.",
+    "evaluationCriteria": [
+      "Compares where HTML is produced",
+      "Explains startup costs",
+      "Identifies an interaction or server trade-off"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/general-questions.md#L36"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "frontend",
+      "network",
+      "real-time communication"
+    ],
+    "questionText": "How do long polling, WebSockets and server-sent events differ for live updates?",
+    "hints": [
+      "Consider direction of communication and connection lifetime."
+    ],
+    "modelAnswer": "Long polling holds an HTTP request until data or timeout, then the client reconnects. WebSockets allow bidirectional messages over a persistent connection. Server-sent events deliver a server-to-client text stream over HTTP with browser reconnection support. Choose based on direction and infrastructure.",
+    "evaluationCriteria": [
+      "Compares all three lifecycles",
+      "Distinguishes one-way and bidirectional traffic",
+      "Justifies a use case"
+    ],
+    "timeEstimate": 300,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/network-questions.md#L9"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "network",
+      "cdn"
+    ],
+    "questionText": "How does a content delivery network improve delivery of website assets?",
+    "hints": [
+      "Consider repeated requests from users far from the origin."
+    ],
+    "modelAnswer": "A CDN can cache assets at distributed edge locations, reducing round trips to the origin and lowering origin load on cache hits. Cache policy and versioned URLs help control freshness.",
+    "evaluationCriteria": [
+      "Explains geographic distribution and caching",
+      "Connects cache hits to latency or origin load"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/network-questions.md#L19"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "frontend",
+      "performance",
+      "browser rendering"
+    ],
+    "questionText": "How do layout, painting and compositing differ in a browser's rendering pipeline?",
+    "hints": [
+      "Compare changing width with animating a transformed layer."
+    ],
+    "modelAnswer": "Layout resolves box geometry. Paint produces drawing instructions for visual content. Compositing combines rendered layers for display. A transform on a suitable layer can avoid layout and repaint, while changing width often triggers layout.",
+    "evaluationCriteria": [
+      "Distinguishes the three stages",
+      "Relates property changes to rendering work",
+      "Avoids assuming every animation is compositor-only"
+    ],
+    "timeEstimate": 300,
+    "source": "https://github.com/h5bp/Front-end-Developer-Interview-Questions/blob/df6ff7e66a42a3e645f3511e643f42e6288b634b/src/questions/performance-questions.md#L9"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "forms"
+    ],
+    "questionText": "What makes a React form input controlled?",
+    "hints": [
+      "Consider what determines the displayed value."
+    ],
+    "modelAnswer": "React state supplies the input value or checked property. An onChange handler normally updates that state synchronously. With an uncontrolled input the DOM owns the current value.",
+    "evaluationCriteria": [
+      "Identifies the source of truth",
+      "Explains the update cycle"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1230"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "junior",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "fragments"
+    ],
+    "questionText": "Why would you return a React fragment instead of a wrapper element?",
+    "hints": [
+      "Think about the resulting DOM structure."
+    ],
+    "modelAnswer": "Fragments group sibling elements without adding a DOM node. This preserves layout or required HTML structure, such as cells inside a table row.",
+    "evaluationCriteria": [
+      "Explains grouping without a DOM wrapper",
+      "Gives a structural or layout reason"
+    ],
+    "timeEstimate": 150,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1612"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "portals"
+    ],
+    "questionText": "How does a React portal change where a component renders and how events propagate?",
+    "hints": [
+      "Compare the DOM tree with the React tree."
+    ],
+    "modelAnswer": "A portal places children in a different DOM container while keeping them in their React parent tree. Context and React event propagation follow that tree. This is useful for a modal outside a clipped container.",
+    "evaluationCriteria": [
+      "Explains physical placement",
+      "Explains React context or event behavior",
+      "Gives a portal use case"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1671"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "reconciliation"
+    ],
+    "questionText": "What can go wrong when array indexes are used as React list keys?",
+    "hints": [
+      "Imagine inserting an editable item at the start of a list."
+    ],
+    "modelAnswer": "Keys let React match siblings between renders. After reordering or insertion an index may identify a different item, so local state can follow the wrong row. Prefer a stable identifier from the data.",
+    "evaluationCriteria": [
+      "Connects keys to identity",
+      "Explains a reorder or insertion bug",
+      "Proposes stable sibling keys"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L1985"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "error boundaries"
+    ],
+    "questionText": "Which errors can escape a React error boundary, and where should they be handled?",
+    "hints": [
+      "Compare a child render failure with an event handler failure."
+    ],
+    "modelAnswer": "Boundaries catch rendering errors in descendants. They do not generally catch event handler failures, asynchronous timer callbacks, server rendering failures or errors in the boundary itself. Handle event and asynchronous failures in their own execution paths, and use a parent boundary for boundary failures.",
+    "evaluationCriteria": [
+      "Defines the descendant render scope",
+      "Identifies at least two exclusions",
+      "Matches failures to appropriate handling"
+    ],
+    "timeEstimate": 300,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L4599"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "suspense"
+    ],
+    "questionText": "What does React Suspense do while a child is waiting for a resource?",
+    "hints": [
+      "Consider a component loaded with React.lazy."
+    ],
+    "modelAnswer": "A Suspense boundary can display fallback UI while a descendant suspends, then reveal the content when ready. Lazy components and Suspense-enabled data sources participate. Ordinary fetching inside an effect does not automatically trigger Suspense.",
+    "evaluationCriteria": [
+      "Explains fallback and reveal",
+      "Names a supported trigger",
+      "Distinguishes ordinary effect-based fetching"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5060"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "context"
+    ],
+    "questionText": "When does React use the default value passed to createContext?",
+    "hints": [
+      "Compare an absent provider with a provider passing undefined."
+    ],
+    "modelAnswer": "The default is used when no matching provider exists above the consumer. The closest matching provider supplies its value even if it is undefined. The default itself is static.",
+    "evaluationCriteria": [
+      "Identifies the missing-provider case",
+      "Distinguishes an explicitly undefined value"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5162"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "effects"
+    ],
+    "questionText": "When should you choose useLayoutEffect instead of useEffect in React?",
+    "hints": [
+      "Consider positioning a tooltip before the user sees it."
+    ],
+    "modelAnswer": "Both run after commit. Layout effects run before repaint and can block it, making them useful for layout measurement and synchronous correction. Prefer useEffect for work that need not block paint. Its exact timing can vary for interactions.",
+    "evaluationCriteria": [
+      "Explains pre-paint timing",
+      "Identifies blocking cost",
+      "Gives a measurement example"
+    ],
+    "timeEstimate": 300,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L5928"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "state"
+    ],
+    "questionText": "How would you choose between useReducer and useState?",
+    "hints": [
+      "Consider several actions that change related fields."
+    ],
+    "modelAnswer": "UseState suits straightforward local updates. UseReducer centralizes transitions in a pure reducer that receives state and an action and returns the next state. It is useful when several related changes must remain consistent.",
+    "evaluationCriteria": [
+      "Contrasts update patterns",
+      "Explains dispatch and the reducer",
+      "Justifies a choice"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L6628"
+  },
+  {
+    "category": "technical",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "frontend",
+      "react",
+      "javascript",
+      "memoization"
+    ],
+    "questionText": "When does useMemo help in React, and what should you avoid relying on it for?",
+    "hints": [
+      "Consider an expensive calculation with stable inputs."
+    ],
+    "modelAnswer": "UseMemo caches a calculation between renders while dependencies remain equal under Object.is. It can save expensive recomputation. The calculation must be pure and correctness must survive cache eviction.",
+    "evaluationCriteria": [
+      "Describes dependencies",
+      "Gives a performance use case",
+      "Separates optimization from correctness"
+    ],
+    "timeEstimate": 210,
+    "source": "https://github.com/sudheerj/reactjs-interview-questions/blob/55b7d491cd74c7b37f9352f3b2420d66e7187951/README.md#L6774"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "system_design",
+      "system design",
+      "url shortening"
+    ],
+    "questionText": "How would you design a URL shortening service like Bitly?",
+    "hints": [
+      "Trace creation and redirection separately."
+    ],
+    "modelAnswer": "Map unique short codes to validated destinations. Allocate unique IDs and encode them or retry random codes on conflicts. Resolve codes through a cache backed by durable storage, issue redirects and enforce expiry on reads.",
+    "evaluationCriteria": [
+      "Describes creation and resolution",
+      "Prevents collisions",
+      "Discusses persistence and cache freshness"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L295"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "system_design",
+      "system design",
+      "feeds"
+    ],
+    "questionText": "How would you design a social network's home timeline and post search?",
+    "hints": [
+      "Compare typical accounts with accounts that have millions of followers."
+    ],
+    "modelAnswer": "Store posts durably, then publish events for feed and search updates. Fan out ordinary posts on write and merge high-fanout authors on read. Maintain an inverted index, enforce visibility on reads and propagate edits and deletions. Discuss index lag.",
+    "evaluationCriteria": [
+      "Provides separate feed and search paths",
+      "Addresses fan-out cost",
+      "Preserves permissions and handles stale results"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L296"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "system_design",
+      "system design",
+      "crawler"
+    ],
+    "questionText": "How would you design a distributed web crawler?",
+    "hints": [
+      "Consider duplicate links, slow hosts and worker failures."
+    ],
+    "modelAnswer": "Normalize URLs and deduplicate before scheduling. Partition a durable frontier by host, respect robots rules and per-host rate limits, and lease work to fetchers. Parse links, store content idempotently and retry transient failures with backoff.",
+    "evaluationCriteria": [
+      "Explains discovery and deduplication",
+      "Respects host limits",
+      "Handles retries and worker loss"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L297"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "system_design",
+      "system design",
+      "financial aggregation"
+    ],
+    "questionText": "How would you design a service like Mint that aggregates a user's financial accounts?",
+    "hints": [
+      "Consider consent, repeated synchronization and stale data."
+    ],
+    "modelAnswer": "Use authorized account connections and protect provider tokens. Schedule incremental imports with per-account cursors. Normalize transactions and upsert using stable provider identifiers. Reconcile pending and posted transactions, expose freshness and handle revoked consent.",
+    "evaluationCriteria": [
+      "Protects account access",
+      "Explains incremental ingestion and deduplication",
+      "Handles reconciliation and revocation"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L298"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "mid",
+    "tags": [
+      "system_design",
+      "system design",
+      "graphs"
+    ],
+    "questionText": "Which data structures would you use to represent friendships in a large social network?",
+    "hints": [
+      "Compare listing friends with finding a connection path."
+    ],
+    "modelAnswer": "Store users by ID and friendships as indexed adjacency lists or edge records. Maintain both directions for mutual friendships. Use set intersection for shared friends and bounded bidirectional search for a shortest unweighted path. Address high-degree nodes.",
+    "evaluationCriteria": [
+      "Models vertices and edges",
+      "Connects data structures to two queries",
+      "Considers memory or high-degree costs"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L299"
+  },
+  {
+    "category": "system_design",
+    "language": "en",
+    "difficulty": "senior",
+    "tags": [
+      "system_design",
+      "system design",
+      "stream processing"
+    ],
+    "questionText": "How would you rank products by sales within each category at marketplace scale?",
+    "hints": [
+      "Consider late sales events and popular categories."
+    ],
+    "modelAnswer": "Define the ranking window and how returns count. Consume deduplicated sale events, maintain time-bucketed product counts and update ranked indexes per category. Merge shard-level top lists with consistent product ownership and periodically reconcile against orders.",
+    "evaluationCriteria": [
+      "Defines ranking semantics",
+      "Explains incremental aggregation",
+      "Addresses hot categories and late or duplicate events"
+    ],
+    "timeEstimate": 600,
+    "source": "https://github.com/donnemartin/system-design-primer/blob/ae9bbd7b02d90b9866215de185217d33f39ab733/README.md#L301"
+  }
+]

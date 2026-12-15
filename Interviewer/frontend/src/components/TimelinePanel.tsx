@@ -75,7 +75,7 @@ export default function TimelinePanel({ interviewId }: TimelinePanelProps) {
       case 'section_transition':
         return 'var(--accent-light)'
       case 'transcript_segment':
-        return '#60a5fa'
+        return 'var(--accent-light)'
       default:
         return 'var(--text-muted)'
     }
@@ -138,7 +138,7 @@ export default function TimelinePanel({ interviewId }: TimelinePanelProps) {
                 <div style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.5 }}>
                   {event.event_type === 'transcript_segment' && (
                     <div>
-                      <strong style={{ color: event.payload.speaker === 'interviewer' ? '#60a5fa' : 'var(--accent-light)' }}>
+                      <strong style={{ color: event.payload.speaker === 'interviewer' ? 'var(--accent-light)' : 'var(--accent-light)' }}>
                         {event.payload.speaker === 'interviewer' ? 'Interviewer: ' : 'Candidate: '}
                       </strong>
                       "{event.payload.text}"

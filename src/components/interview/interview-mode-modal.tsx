@@ -1,6 +1,6 @@
 "use client";
 
-import { prepareHumanRoom } from "@/lib/prepare-human-room";
+import { HumanRoomLaunchError, prepareHumanRoom } from "@/lib/prepare-human-room";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,7 @@ interface InterviewModeModalProps {
   onClose: () => void;
   interviewId: string;
   interviewTitle?: string;
+  interviewType?: string | null;
   publicSlug?: string | null;
   voiceEnabled: boolean;
   chatEnabled: boolean;
@@ -41,7 +42,7 @@ export function InterviewModeModal({
   open, startWithAI,
   onClose,
   interviewId,
-  interviewTitle,
+  interviewTitle, interviewType,
   publicSlug, voiceEnabled, chatEnabled, hasQuestions,
 }: InterviewModeModalProps) {
   const router = useRouter();
@@ -50,6 +51,8 @@ export function InterviewModeModal({
   const [copied, setCopied] = useState(false);
   const [candidateLink, setCandidateLink] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [roomEnded, setRoomEnded] = useState(false);
+  const [failedMode, setFailedMode] = useState<Mode>(null);
 
   // Reset on open
   useEffect(() => {
@@ -58,6 +61,8 @@ export function InterviewModeModal({
       setStep("select");
       setCopied(false);
       setErrorMsg("");
+      setRoomEnded(false);
+      setFailedMode(null);
     }
   }, [open, startWithAI]);
 
@@ -65,10 +70,14 @@ export function InterviewModeModal({
   const invite = trpc.candidate.create.useMutation();
   const createQuestion = trpc.question.create.useMutation();
   const update = trpc.interview.update.useMutation();
+  const duplicate = trpc.interview.duplicate.useMutation();
   const utils = trpc.useUtils();
   const [preparing, setPreparing] = useState(false);
   const handleLaunchAI = async () => {
     if (preparing) return;
+    setRoomEnded(false);
+    setErrorMsg("");
+    setCopied(false);
     setPreparing(true);
     try {
       if (!hasQuestions) {
@@ -87,11 +96,15 @@ export function InterviewModeModal({
         const candidate = await invite.mutateAsync({ interviewId, name: "Candidate" });
         path = `/i/invite/${candidate.inviteToken}`;
       }
-      await update.mutateAsync({ id: interviewId, interviewType: "AI INTERVIEW" });
+      if (interviewType !== "AI INTERVIEW") {
+        await update.mutateAsync({ id: interviewId, interviewType: "AI INTERVIEW" });
+      }
+      void utils.interview.getById.invalidate({ id: interviewId });
       void utils.interview.list.invalidate();
       setCandidateLink(window.location.origin + path);
       setStep("ai-ready");
     } catch (error) {
+      setFailedMode("ai");
       setErrorMsg(error instanceof Error ? error.message : "Could not start the interview.");
       setStep("error");
     } finally {
@@ -101,15 +114,20 @@ export function InterviewModeModal({
 
   // ── Human Mode: call quick-launch, navigate to InterviewRoom ────────────────
   const handleLaunchHuman = async () => {
+    setRoomEnded(false);
+    setErrorMsg("");
     setStep("human-launching");
     try {
       const room = await prepareHumanRoom(interviewId);
       await update.mutateAsync({ id: interviewId, interviewType: "HUMAN INTERVIEW" });
+      void utils.interview.getById.invalidate({ id: interviewId });
       void utils.interview.list.invalidate();
       router.push(room.interviewer_url);
       onClose();
     } catch (err) {
       console.error("Quick-launch failed:", err);
+      setFailedMode("human");
+      setRoomEnded(err instanceof HumanRoomLaunchError && err.code === "MEET_INTERVIEW_ENDED");
       setErrorMsg(
         err instanceof Error ? err.message : "Failed to launch the integrated Interview Room."
       );
@@ -117,13 +135,32 @@ export function InterviewModeModal({
     }
   };
 
-  const handleLaunch = () => {
-    if (selected === "ai") handleLaunchAI();
-    else if (selected === "human") handleLaunchHuman();
+  const handleDuplicateForHuman = async () => {
+    try {
+      const copy = await duplicate.mutateAsync({ id: interviewId });
+      void utils.interview.getById.invalidate({ id: interviewId });
+      void utils.interview.list.invalidate();
+      router.push(`/interviews/${copy.id}/edit?launch=choose`);
+      onClose();
+    } catch {
+      setErrorMsg("Could not duplicate the interview. Try again from the interview list.");
+    }
   };
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(candidateLink);
+  const handleLaunch = async () => {
+    if (selected === "ai") await handleLaunchAI();
+    else if (selected === "human") await handleLaunchHuman();
+  };
+
+  const copyLink = async () => {
+    setCopied(false);
+    setErrorMsg("");
+    try {
+      await navigator.clipboard.writeText(candidateLink);
+    } catch {
+      setErrorMsg("Couldn't copy the link. Check clipboard permissions.");
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -202,7 +239,7 @@ export function InterviewModeModal({
                   icon={<Users className="h-6 w-6" />}
                   title="Human Interview"
                   badge={<><Sparkles className="h-3 w-3" /> AI Insights</>}
-                  badgeClass="bg-blue-500/10 text-blue-400 border-blue-500/20"
+                  badgeClass="bg-selected text-link border-indicator/40"
                   description="Lead the video interview. As the candidate answers, suggested follow-up questions appear privately in your room."
                   pills={[
                     { icon: <Video className="h-3 w-3" />, label: "Live Video" },
@@ -226,7 +263,7 @@ export function InterviewModeModal({
                   onClick={handleLaunch}
                   className="gap-2 min-w-[120px]"
                 >
-                  {preparing ? "Preparing…" : "Launch"}
+                  {preparing ? "Creating link…" : "Launch"}
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -247,13 +284,14 @@ export function InterviewModeModal({
                 Send this link to your candidate. The AI will conduct the full interview.
               </p>
 
+              {errorMsg && <p role="alert" className="mb-2 text-sm text-destructive">{errorMsg}</p>}
               {/* Link box */}
               <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/40 p-3 mb-6">
-                <span className="flex-1 truncate text-sm font-mono text-muted-foreground">
+                <span className="flex-1 truncate select-all text-sm font-mono text-muted-foreground">
                   {candidateLink}
                 </span>
                 <button
-                  onClick={copyLink}
+                  data-tour="copy-candidate-link" onClick={copyLink}
                   className={cn(
                     "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
                     copied
@@ -270,7 +308,7 @@ export function InterviewModeModal({
                 <Button variant="outline" className="flex-1" onClick={() => setStep("select")}>
                   ← Back
                 </Button>
-                <Button
+                <Button data-tour="open-candidate"
                   className="flex-1 gap-2"
                   onClick={() => {
                     window.open(candidateLink, "_blank");
@@ -321,20 +359,14 @@ export function InterviewModeModal({
                   <h2 className="text-xl font-bold mb-2 text-destructive">Launch Failed</h2>
                   <p className="text-sm text-muted-foreground max-w-sm">{errorMsg}</p>
                 </div>
-                <div className="text-xs text-muted-foreground bg-muted rounded-lg p-3 text-left w-full mt-2">
-                  <strong>Checklist:</strong>
-                  <ul className="mt-1 list-disc list-inside space-y-1">
-                    <li>Database running and connected?</li>
-                    <li>LiveKit credentials configured?</li>
-                  </ul>
-                </div>
               </div>
               <div className="flex gap-3 mt-4">
                 <Button variant="outline" className="flex-1" onClick={() => setStep("select")}>
                   ← Back
                 </Button>
-                <Button className="flex-1" onClick={handleLaunchHuman}>
-                  Retry
+                <Button className="flex-1" disabled={duplicate.isLoading || preparing}
+                  onClick={failedMode === "ai" ? handleLaunchAI : roomEnded ? handleDuplicateForHuman : handleLaunchHuman}>
+                  {duplicate.isLoading ? "Duplicating…" : failedMode === "human" && roomEnded ? "Duplicate interview" : "Retry"}
                 </Button>
               </div>
             </>
@@ -390,7 +422,7 @@ function ModeCard({
           "flex h-12 w-12 items-center justify-center rounded-xl transition-colors",
           selected
             ? "bg-primary text-primary-foreground"
-            : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"
+            : "bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-link"
         )}
       >
         {icon}

@@ -54,13 +54,13 @@ function resolveBlobDuration(blob: Blob): Promise<number | undefined> {
     }
 
     audio.addEventListener("durationchange", () => {
-      if (audio.duration && isFinite(audio.duration)) {
+      if (audio.duration && Number.isFinite(audio.duration)) {
         finish(audio.duration);
       }
     });
 
     audio.addEventListener("loadedmetadata", () => {
-      if (audio.duration && isFinite(audio.duration)) {
+      if (audio.duration && Number.isFinite(audio.duration)) {
         finish(audio.duration);
       } else {
         audio.currentTime = 1e10;
@@ -121,7 +121,7 @@ export function useInterviewRecording({
   useEffect(() => { screenStreamRef.current = screenStream; }, [screenStream]);
 
   /** Acquire the screen stream, reusing the onboarding stream when available. */
-  const acquireStreams = useCallback(async () => {
+  const acquireStreams = useCallback(async (recorder: MediaRecorder) => {
     // Reuse screen stream from onboarding if still active
     const storedScreen = getStoredScreenStream();
     if (storedScreen) {
@@ -130,6 +130,7 @@ export function useInterviewRecording({
       setStoredScreenStream(null);
 
       storedScreen.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (screenStreamRef.current !== storedScreen) return;
         setScreenStream(null);
         screenStreamRef.current = null;
       });
@@ -138,10 +139,15 @@ export function useInterviewRecording({
         const screen = await navigator.mediaDevices.getDisplayMedia({
           video: true,
         });
+        if (stoppedRef.current || recorderRef.current !== recorder) {
+          screen.getTracks().forEach(track => track.stop());
+          return;
+        }
         setScreenStream(screen);
         screenStreamRef.current = screen;
 
         screen.getVideoTracks()[0]?.addEventListener("ended", () => {
+          if (screenStreamRef.current !== screen) return;
           setScreenStream(null);
           screenStreamRef.current = null;
         });
@@ -276,7 +282,7 @@ export function useInterviewRecording({
   /** Start recording audio and periodic screenshots. */
   const start = useCallback(
     async (micStream?: MediaStream) => {
-      if (!enabled || isRecording) return;
+      if (!enabled || isRecording || recorderRef.current) return;
       stoppedRef.current = false;
       ttsPlayTimeRef.current = 0;
 
@@ -305,9 +311,11 @@ export function useInterviewRecording({
       };
       recorder.start(5000); // collect chunks every 5s
       recorderRef.current = recorder;
+      setIsRecording(true);
 
       // The interview owns the camera stream. Acquire the screen when requested.
-      await acquireStreams();
+      await acquireStreams(recorder);
+      if (stoppedRef.current || recorderRef.current !== recorder) return;
 
       // Set up hidden video elements for screenshot capture
       if (!cameraVideoRef.current) {
@@ -334,17 +342,12 @@ export function useInterviewRecording({
           video.play().catch(() => {});
         }
       };
-      // Use refs (set in acquireStreams via state update + useEffect sync)
-      // Small delay to let state sync
-      setTimeout(() => {
-        bindStream(cameraVideoRef.current!, cameraStreamRef.current);
-        bindStream(screenVideoRef.current!, screenStreamRef.current);
-      }, 500);
+      bindStream(cameraVideoRef.current, cameraStreamRef.current);
+      bindStream(screenVideoRef.current, screenStreamRef.current);
 
       // Start periodic screenshot timer
       screenshotTimerRef.current = setInterval(takeScreenshots, screenshotIntervalMs);
 
-      setIsRecording(true);
       log.info("Started");
     },
     [enabled, isRecording, acquireStreams, attachMicStream, takeScreenshots, screenshotIntervalMs],
@@ -457,8 +460,10 @@ export function useInterviewRecording({
   // Cleanup on unmount
   useEffect(() => {
     return () => {
+      stoppedRef.current = true;
       if (screenshotTimerRef.current) clearInterval(screenshotTimerRef.current);
       try { recorderRef.current?.stop(); } catch { /* noop */ }
+      recorderRef.current = null;
       try { micSourceRef.current?.disconnect(); } catch { /* noop */ }
       try { mixCtxRef.current?.close(); } catch { /* noop */ }
       screenStreamRef.current?.getTracks().forEach((t) => t.stop());

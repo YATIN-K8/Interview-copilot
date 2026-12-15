@@ -31,6 +31,11 @@ const questionInput = z.object({
   allowedFileTypes: z.array(z.string()).default([]),
 });
 
+export const generatedQuestion = questionInput.pick({
+  text: true, description: true, type: true, options: true, starterCode: true,
+  followUpPrompts: true, timeLimitSeconds: true, isRequired: true,
+});
+
 async function verifyInterviewAccess(
   supabase: Parameters<typeof getOrgMembership>[0],
   interviewId: string,

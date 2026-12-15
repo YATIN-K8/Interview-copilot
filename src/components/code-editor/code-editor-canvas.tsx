@@ -102,14 +102,18 @@ export const CodeEditorCanvas = forwardRef<CodeEditorCanvasRef, CodeEditorCanvas
     const [language, setLanguage] = useState(parsedInitial.current?.language ?? "javascript");
 
     // ── Dynamic import (Monaco cannot be SSR'd) ───────────────────
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
       let cancelled = false;
       import("@monaco-editor/react").then((mod) => {
         if (cancelled) return;
         setEditor(() => mod.default as unknown as React.ComponentType<Record<string, unknown>>);
+      }).catch(() => {
+        if (!cancelled) setLoadFailed(true);
       });
       return () => { cancelled = true; };
-    }, []);
+    }, [attempt]);
 
     // ── Handle code changes ───────────────────────────────────────
     const handleChange = useCallback((value: string | undefined) => {
@@ -209,7 +213,12 @@ export const CodeEditorCanvas = forwardRef<CodeEditorCanvasRef, CodeEditorCanvas
             fillParent ? "h-full w-full" : "h-[400px] w-full rounded-lg border"
           }`}
         >
-          Loading code editor...
+          {loadFailed ? (
+            <button type="button" className="underline" onClick={() => {
+              setLoadFailed(false);
+              setAttempt(value => value + 1);
+            }}>Retry loading code editor</button>
+          ) : "Loading code editor..."}
         </div>
       );
     }

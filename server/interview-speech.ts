@@ -37,15 +37,29 @@ export function speechParts(text: string) {
   return parts;
 }
 
+export class SpeechLimited extends Error {
+  readonly retryAt: number;
+
+  constructor(message: string, retryAfter?: string | null, now = Date.now()) {
+    super(message);
+    const value = retryAfter?.trim() ?? "";
+    const until = /^\d+(?:\.\d+)?$/.test(value)
+      ? now + Math.ceil(Number(value) * 1000)
+      : Date.parse(value);
+    this.retryAt = Number.isFinite(until) && until > now ? until : now + 60_000;
+  }
+}
+
 export async function synthesizeInterviewSpeech(text: string, baseUrl: string, apiKey: string, signal: AbortSignal) {
   const chunks: Buffer[] = [];
   for (const input of speechParts(text)) {
     const response = await fetch(baseUrl + "/audio/speech", {
-      method: "POST",
+      method: "POST", redirect: "error", cache: "no-store",
       headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "canopylabs/orpheus-v1-english", voice: process.env.GROQ_TTS_VOICE || "hannah", input, response_format: "wav" }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
     });
+    if (response.status === 429) throw new SpeechLimited("Speech quota reached", response.headers.get("retry-after"));
     if (!response.ok) throw new Error("Speech service returned HTTP " + response.status);
     chunks.push(audioPayload(Buffer.from(await response.arrayBuffer())));
   }

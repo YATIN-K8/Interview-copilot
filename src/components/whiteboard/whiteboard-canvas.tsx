@@ -79,6 +79,8 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasRef, WhiteboardCanvas
     onDirtyRef.current = onDirty;
 
     // ── Dynamic import (Excalidraw cannot be SSR'd) ───────────────
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     useEffect(() => {
       let cancelled = false;
       import("@excalidraw/excalidraw").then((mod) => {
@@ -86,9 +88,11 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasRef, WhiteboardCanvas
         setExcalidraw(() => mod.Excalidraw as unknown as React.ComponentType<Record<string, unknown>>);
         setMainMenu(() => mod.MainMenu as unknown as React.ComponentType<Record<string, unknown>> & { DefaultItems: Record<string, React.ComponentType> });
         setExportToSvg(() => mod.exportToSvg as unknown as (...args: unknown[]) => Promise<SVGSVGElement>);
+      }).catch(() => {
+        if (!cancelled) setLoadFailed(true);
       });
       return () => { cancelled = true; };
-    }, []);
+    }, [attempt]);
 
     // ── Parse initial data ────────────────────────────────────────
     const parsedInitial = useRef<Record<string, unknown> | null>(null);
@@ -237,7 +241,12 @@ export const WhiteboardCanvas = forwardRef<WhiteboardCanvasRef, WhiteboardCanvas
             fillParent ? "h-full w-full" : "h-[400px] w-full rounded-lg border"
           }`}
         >
-          Loading whiteboard...
+          {loadFailed ? (
+            <button type="button" className="underline" onClick={() => {
+              setLoadFailed(false);
+              setAttempt(value => value + 1);
+            }}>Retry loading whiteboard</button>
+          ) : "Loading whiteboard..."}
         </div>
       );
     }

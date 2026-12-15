@@ -92,7 +92,7 @@ function splitSentenceLikeParts(text: string): string[] {
 function isPeriodArtifactSegment(part: string): boolean {
   const trimmed = part.trim();
   if (!/\.$/.test(trimmed)) return false;
-  const stripped = trimmed.replace(/\.+$/, "").trim();
+  const stripped = trimmed.replace(/(?<!\.)\.+$/, "").trim();
   if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(stripped)) return false;
   const wordCount = stripped.split(/\s+/).filter(Boolean).length;
   return wordCount >= 1 && wordCount <= 3;
@@ -138,7 +138,7 @@ export function cleanPeriodArtifacts(text: string): string {
     const runLen = runEnd - i;
     if (runLen >= 3) {
       const stripped = parts.slice(i, runEnd)
-        .map(p => p.replace(/\.+$/, "").trim())
+        .map(p => p.replace(/(?<!\.)\.+$/, "").trim())
         .filter(Boolean);
 
       const deduped: string[] = [];
@@ -175,8 +175,8 @@ export function cleanPeriodArtifacts(text: string): string {
  */
 export function stripInterimPunctuation(text: string): string {
   return text
-    .replace(/[.!?。！？]+\s+/g, " ")
-    .replace(/[.!?。！？]+$/, "")
+    .replace(/(?<![.!?。！？])[.!?。！？]+\s+/g, " ")
+    .replace(/(?<![.!?。！？])[.!?。！？]+$/, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }

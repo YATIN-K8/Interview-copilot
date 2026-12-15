@@ -123,7 +123,8 @@ function BookmarkButton({
               : "text-muted-foreground hover:text-foreground",
           )}
           disabled={pending}
-          onClick={onToggle}
+          onClick={(event) => { event.stopPropagation(); onToggle(); }}
+          onKeyDown={(event) => event.stopPropagation()}
           aria-label={
             bookmarked ? "Remove from answer bank" : "Save to answer bank"
           }
@@ -229,16 +230,11 @@ function AttemptRow({
           <span className="hidden text-[11px] text-muted-foreground sm:inline">
             {formatDateTime(attempt.createdAt)}
           </span>
-          <span
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <BookmarkButton
-              bookmarked={bookmarked}
-              pending={bookmarkPending}
-              onToggle={() => onToggleBookmark(attempt.id)}
-            />
-          </span>
+          <BookmarkButton
+            bookmarked={bookmarked}
+            pending={bookmarkPending}
+            onToggle={() => onToggleBookmark(attempt.id)}
+          />
           <Button
             type="button"
             variant="ghost"
@@ -328,7 +324,7 @@ function AttemptRow({
               delivery={feedback.voiceDelivery}
               durationSeconds={attempt.audioDurationSeconds ?? attempt.durationSeconds}
               compact
-              className="rounded-md border border-blue-200/60 bg-blue-50/40 p-3 dark:border-blue-900/40 dark:bg-blue-950/20"
+              className="rounded-md border border-royal-edge/60 bg-selected/40 p-3 dark:border-royal-edge/40 dark:bg-selected/20"
             />
           ) : null}
         </div>

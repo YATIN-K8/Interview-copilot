@@ -1,4 +1,4 @@
-import { generationAllowance } from "@/lib/usage-admission";
+import { admitGeneration } from "@/lib/ai/personal";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { analyzeJD } from "@/lib/interviewer-ai";
@@ -32,9 +32,9 @@ export async function POST(req: NextRequest) {
 
     // Route: analyze JD (no project context)
     if (body.jd_text && body.role_title && !body.name) {
-      const limited = await generationAllowance(user);
+      const { personal, limited } = await admitGeneration(user);
       if (limited) return limited;
-      const result = await analyzeJD(body.jd_text, body.role_title);
+      const result = await analyzeJD(personal, body.jd_text, body.role_title);
       return NextResponse.json(result, { status: 200 });
     }
 

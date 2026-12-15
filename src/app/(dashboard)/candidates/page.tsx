@@ -1006,7 +1006,7 @@ export default function CandidatesPage() {
       </div>
 
       {/* Filters toolbar */}
-      <div className="flex items-center gap-3">
+      <div className="grid gap-3 xl:flex xl:items-center">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -1031,7 +1031,7 @@ export default function CandidatesPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Date range" className="w-full xl:w-[160px]">
             <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -1051,7 +1051,7 @@ export default function CandidatesPage() {
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Session status" className="w-full xl:w-[160px]">
             <CircleDot className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -1139,7 +1139,7 @@ export default function CandidatesPage() {
                           }
                           onCheckedChange={toggleSelectAll}
                         />
-                        <span
+                        <button type="button"
                           className="group inline-flex cursor-pointer items-center gap-1 select-none whitespace-nowrap hover:text-foreground"
                           onClick={() => handleSort(frozenCol.sortKey)}
                         >
@@ -1153,7 +1153,7 @@ export default function CandidatesPage() {
                           ) : (
                             <ArrowUpDown className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-40" />
                           )}
-                        </span>
+                        </button>
                       </div>
                     </TableHead>
 
@@ -1203,14 +1203,14 @@ export default function CandidatesPage() {
                                       handleGripPointerDown(col.key, e)
                                     }
                                   />
-                                  <span
+                                  <button type="button"
                                     className="flex-1 cursor-pointer select-none text-left"
                                     onClick={() => {
                                       if (!draggingCol) toggleColumn(col.key);
                                     }}
                                   >
                                     {columnLabel[col.key] ?? col.label}
-                                  </span>
+                                  </button>
                                   {visibleColumns.has(col.key) && (
                                     <Check className="h-4 w-4 shrink-0 text-primary" />
                                   )}
@@ -1243,14 +1243,12 @@ export default function CandidatesPage() {
                         {/* Frozen left: checkbox + interview */}
                         <TableCell className="sticky left-0 z-10 bg-background shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                           <div className="flex items-center gap-3">
-                            <div onClick={(e) => e.stopPropagation()}>
-                              <Checkbox
+                              <Checkbox aria-label="Select row" onClick={(event) => event.stopPropagation()}
                                 checked={selectedIds.has(compositeId)}
                                 onCheckedChange={() =>
                                   toggleSelect(compositeId)
                                 }
                               />
-                            </div>
                             <span className="font-medium">
                               {row.interviewTitle}
                             </span>

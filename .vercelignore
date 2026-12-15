@@ -5,6 +5,7 @@
 /.playwright-mcp/
 /.vercel/
 /build/
+/benchmarks/
 /out/
 /Interviewer/
 /node_modules/

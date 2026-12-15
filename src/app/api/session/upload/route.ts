@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+    if (!await hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
     if (type !== "recording" && type !== "screenshot") {
       return NextResponse.json(
         { error: 'type must be "recording" or "screenshot"' },

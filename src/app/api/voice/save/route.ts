@@ -1,3 +1,5 @@
+import { waitUntil } from "@vercel/functions";
+import { finishInterview } from "@/lib/finish-interview";
 import { hasCandidateSession } from "@/lib/candidate-session";
 import { createLogger } from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -11,6 +13,8 @@ import {
   type ProgressSession,
   type VoiceSaveOps,
 } from "./logic";
+
+export const maxDuration = 60;
 
 const log = createLogger("api/voice/save");
 const payloadSchema = z.object({
@@ -55,7 +59,7 @@ const voiceSaveOps: VoiceSaveOps = {
     if (error) throw error;
   },
   async loadSessionForCompletion(sessionId) {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("sessions")
       .select(
         `*, interview:interviews!inner(title, objective, language, userId, projectId, assessmentCriteria, questions(text, order, type))`,
@@ -65,45 +69,47 @@ const voiceSaveOps: VoiceSaveOps = {
         referencedTable: "interviews.questions",
         ascending: true,
       })
-      .single();
+      .maybeSingle();
+    if (error) throw error;
 
     return (data as CompletionSession | null) ?? null;
   },
   async loadActivitySegments(sessionId) {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("sessions")
       .select("activitySegments")
       .eq("id", sessionId)
-      .single();
+      .maybeSingle();
+    if (error) throw error;
     return ((data?.activitySegments as ActivitySegment[]) ?? []);
   },
   async closeOpenSegments(sessionId, now) {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("sessions")
       .select("activitySegments")
       .eq("id", sessionId)
-      .single();
+      .maybeSingle();
+    if (error) throw error;
     const segments = ((data?.activitySegments as ActivitySegment[]) ?? []);
     const closed = segments.map((s) =>
       s.leftAt === null ? { ...s, leftAt: now } : s,
     );
-    await supabaseAdmin
-      .from("sessions")
-      .update({ activitySegments: closed })
-      .eq("id", sessionId);
     return closed;
   },
+  finish: (id, end, duration, closeAt) =>
+    finishInterview(supabaseAdmin, id, end, duration, { closeAt }),
   async loadMessageTimestamps(sessionId) {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("messages")
       .select("timestamp")
       .eq("sessionId", sessionId)
       .order("timestamp", { ascending: true });
 
+    if (error) throw error;
     return (data ?? []).map((r) => r.timestamp as string);
   },
   async loadSessionForProgress(sessionId) {
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("sessions")
       .select(`*, interview:interviews!inner(questions(*))`)
       .eq("id", sessionId)
@@ -111,7 +117,8 @@ const voiceSaveOps: VoiceSaveOps = {
         referencedTable: "interviews.questions",
         ascending: true,
       })
-      .single();
+      .maybeSingle();
+    if (error) throw error;
 
     return (data as ProgressSession | null) ?? null;
   },
@@ -120,7 +127,11 @@ const voiceSaveOps: VoiceSaveOps = {
       .eq("id", sessionId).eq("status", "IN_PROGRESS");
     if (error) throw error;
   },
-  generateSummary,
+  generateSummary(...args: Parameters<typeof generateSummary>) {
+    const job = generateSummary(...args);
+    waitUntil(job);
+    return job;
+  },
   log,
   now: () => new Date(),
 };
@@ -133,7 +144,7 @@ const voiceSaveOps: VoiceSaveOps = {
 export async function POST(req: Request) {
   const parsed = payloadSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid interview data" }, { status: 400 });
-  if (!hasCandidateSession(parsed.data.sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+  if (!await hasCandidateSession(parsed.data.sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
   const result = await handleVoiceSave(parsed.data, voiceSaveOps);
   return NextResponse.json(result.body, { status: result.status });
 }

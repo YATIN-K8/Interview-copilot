@@ -213,7 +213,7 @@ export default function OrgSettingsMembersPage() {
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="detail-table">
             <TableHeader>
               <TableRow>
                 <TableHead>Name</TableHead>
@@ -248,10 +248,10 @@ export default function OrgSettingsMembersPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Email" className="text-muted-foreground">
                       {m.profile?.email ?? "—"}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Organization role">
                       {editingRoleUserId === m.userId && m.role !== "OWNER" ? (
                         <Select
                           value={m.role}
@@ -286,7 +286,7 @@ export default function OrgSettingsMembersPage() {
                           {isAdmin && m.role !== "OWNER" && (
                             <button
                               onClick={() => setEditingRoleUserId(m.userId)}
-                              className="text-muted-foreground hover:text-foreground transition-colors opacity-0 group-hover:opacity-100"
+                              className="text-muted-foreground hover:text-foreground transition-colors xl:opacity-0 xl:group-hover:opacity-100 xl:focus-visible:opacity-100"
                             >
                               <Pencil className="h-3 w-3" />
                             </button>

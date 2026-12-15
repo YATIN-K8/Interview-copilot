@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { speechText } from "../src/training/lib/conversation";
 
 import { cleanPeriodArtifacts, mergeAsrFinal, mergeClientAsrInterim, stripInterimPunctuation, stripIsolatedCjk, trimCrossTurnOverlap } from "@/lib/voice/asr-interim";
+
+test("spoken ranges, decimal units and long runs of punctuation stay readable", () => {
+  assert.equal(speechText("2-5 ms and 1.5GB"), "2 to 5 milliseconds and 1.5 gigabytes");
+  assert.equal(stripInterimPunctuation("First" + "!".repeat(30000) + " second..."), "First second");
+  assert.equal(stripInterimPunctuation("v1.2.3?"), "v1.2.3");
+});
 
 test("client ASR interim keeps earlier speech when a trailing fragment arrives", () => {
   const first =

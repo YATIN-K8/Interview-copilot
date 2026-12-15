@@ -1,10 +1,11 @@
+import { readLimitedJson } from "@/lib/read-limited-json";
 import { buildInterviewerPrompt } from "@/lib/ai/prompts/interviewer";
 import { getProvider } from "@/lib/ai/registry";
 import type { LLMMessage } from "@/lib/ai/types";
 import { hasCandidateSession } from "@/lib/candidate-session";
 import { createLogger } from "@/lib/logger";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { reserveUsage } from "@/lib/usage-admission";
+import { liveGeneration } from "@/lib/ai/live";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -21,44 +22,14 @@ const chatRequestSchema = z.object({
   manualNavigation: z.boolean().optional(),
 });
 
-async function readLimitedJson(req: Request): Promise<unknown | null> {
-  const length = Number(req.headers.get("content-length"));
-  if (Number.isFinite(length) && length > MAX_BODY_BYTES) return null;
-  if (!req.body) return null;
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > MAX_BODY_BYTES) {
-      await reader.cancel();
-      return null;
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes));
-  } catch {
-    return null;
-  }
-}
-
 const MOVE_ON_PATTERN =
   /\b(next\s*question|move\s*on|skip\s*(this|it)?|next\s*one|let'?s\s*(move|continue)\s*(on|forward)?)\b/i;
 
 export async function POST(req: Request) {
-  const parsed = chatRequestSchema.safeParse(await readLimitedJson(req));
+  const parsed = chatRequestSchema.safeParse(await readLimitedJson(req, MAX_BODY_BYTES));
   if (!parsed.success) return NextResponse.json({ error: "Invalid interview request" }, { status: 400 });
   const { sessionId, interviewId, messages, currentQuestionIndex, manualNavigation } = parsed.data;
-  if (!hasCandidateSession(sessionId)) {
+  if (!await hasCandidateSession(sessionId)) {
     return NextResponse.json({ error: "Interview access required" }, { status: 403 });
   }
 
@@ -72,6 +43,9 @@ export async function POST(req: Request) {
     if (!session || session.status !== "IN_PROGRESS") {
       return NextResponse.json({ error: "Interview session not found or ended" }, { status: 404 });
     }
+
+    const clock = await supabaseAdmin.rpc("interview_clock", { p_session: sessionId });
+    if (clock.error || !clock.data) return NextResponse.json({ error: "Interview unavailable or ended" }, { status: clock.error ? 503 : 409 });
 
     const { data: interview } = await supabaseAdmin
       .from("interviews")
@@ -90,7 +64,7 @@ export async function POST(req: Request) {
     if (messages.reduce((size, message) => size + message.content.length, 0) > 40000) {
       return NextResponse.json({ error: "Conversation is too long" }, { status: 413 });
     }
-    const delay = await reserveUsage(interview.userId, "generation");
+    const {personal,delay} = await liveGeneration(sessionId,interview.userId,true);
     if (delay) {
       return NextResponse.json({ error: "Interview generation allowance reached" }, {
         status: 429,
@@ -98,7 +72,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const provider = getProvider(interview.llmProvider);
+    const provider = personal ?? getProvider(interview.llmProvider);
 
     const conversationHistory: LLMMessage[] = (messages ?? [])
       .filter(

@@ -39,11 +39,11 @@ const ProjectContext = createContext<ProjectContextValue>({
 });
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
-  const { currentOrg } = useOrg();
+  const { currentOrg, initialProjects, bootstrapTime } = useOrg();
 
   const { data: projects = [], isLoading } = trpc.project.list.useQuery(
     { organizationId: currentOrg?.id ?? "" },
-    { enabled: !!currentOrg, staleTime: 30_000 },
+    { enabled: !!currentOrg, staleTime: 30_000, initialData: initialProjects, initialDataUpdatedAt: bootstrapTime },
   );
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() => {
@@ -53,10 +53,6 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
     return null;
   });
 
-  // Reset project selection when org changes
-  useEffect(() => {
-    setSelectedProjectId(null);
-  }, [currentOrg?.id]);
 
   const currentProject = useMemo(() => {
     if (projects.length === 0) return null;

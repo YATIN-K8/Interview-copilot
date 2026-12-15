@@ -167,6 +167,7 @@
   padding: 6px; border-radius: 6px; cursor: pointer;
   opacity: 0.3; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
 }
+.pin-button:focus-visible { opacity: 1; outline: 2px solid currentColor; }
 .pin-button:hover { opacity: 1; background: rgba(160,154,247,0.3); }
 .ws-meeting-tile:hover .pin-button { opacity: 0.8; }
 .ws-meeting-video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }

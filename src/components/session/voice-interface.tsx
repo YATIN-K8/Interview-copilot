@@ -1,5 +1,8 @@
 "use client";
 
+import { focusEditField } from "@/lib/focus-edit-field";
+import { InterviewBrand } from "@/components/ui/antifirm-logo";
+import { useInterviewClock } from "@/hooks/use-interview-clock";
 import { CodeBlock } from "@/components/code-editor/code-block";
 import {
   CodeEditorCanvas,
@@ -297,7 +300,7 @@ interface VoiceInterfaceProps {
   initialMessages?: Array<{ id: string; role: string; content: string }>;
   initialDrawings?: Array<{ id: string; label: string; snapshotData: string }>;
   chatEnabled?: boolean;
-  onComplete?: () => void;
+  onComplete?: (reason?: string) => void;
   integrityPaused?: boolean;
   videoMode?: boolean;
   /** Render in static preview mode — shows full layout without connecting */
@@ -315,7 +318,6 @@ export function VoiceInterface({
   interviewTitle,
   aiName,
   interviewContext,
-  durationMinutes,
   initialMessages,
   initialDrawings,
   chatEnabled = false,
@@ -361,9 +363,8 @@ export function VoiceInterface({
   const handleEndInterviewRef = useRef<() => void>(() => { });
 
   // ── Countdown timer state ────────────────────────────────────────
-  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const timerExpiredRef = useRef(false);
-  const timerStartedRef = useRef(false);
+
 
   // ── Multiple drawings state ───────────────────────────────────
   interface Drawing {
@@ -626,22 +627,8 @@ export function VoiceInterface({
   }, [videoMode, voice.isListening]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Countdown timer (starts when voice connects) ────────────────
-  useEffect(() => {
-    if (!voice.isConnected || timerStartedRef.current || !durationMinutes) return;
-    timerStartedRef.current = true;
-    setRemainingSeconds(durationMinutes * 60);
-  }, [voice.isConnected, durationMinutes]);
+  const remainingSeconds = useInterviewClock(sessionId, !preview && voice.isConnected);
 
-  useEffect(() => {
-    if (remainingSeconds === null || remainingSeconds <= 0) return;
-    const id = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev === null) return null;
-        return prev <= 1 ? 0 : prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [remainingSeconds]);
 
   // ── Whiteboard persistence ──────────────────────────────────────
   /** Persist a single drawing to the backend. */
@@ -1119,8 +1106,8 @@ export function VoiceInterface({
         console.error("[voice] Failed to save recording:", err);
       }
 
-      await voice.disconnect();
-      onComplete?.();
+      const reason = await voice.disconnect();
+      onComplete?.(reason ?? (timerExpiredRef.current ? "TIME_LIMIT_EXCEEDED" : undefined));
     } catch {
       endingRef.current = false;
       handleError("Could not save the interview. Select End to retry.");
@@ -1371,8 +1358,9 @@ export function VoiceInterface({
 
       {/* Header */}
       <div className="shrink-0 border-b bg-card px-3 py-2 md:px-6 md:py-3">
-        <div className="flex items-center justify-between">
-          <div className="mr-2 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <InterviewBrand />
+          <div className="min-w-0 flex-1 sm:border-l sm:pl-4">
             <h1 className="truncate text-sm font-semibold md:text-base">{interviewTitle}</h1>
             <p className="hidden text-xs text-muted-foreground md:block">
               Voice Interview with {aiName}
@@ -1394,7 +1382,7 @@ export function VoiceInterface({
         {remainingSeconds !== null && isMobile && (
           <div className="mt-2 flex items-center gap-1.5 text-xs tabular-nums">
             <Clock className="h-3 w-3" />
-            <span>{formatTime(remainingSeconds)} left</span>
+            <span>{remainingSeconds <= 15 ? "Ending in " : remainingSeconds <= 60 ? "Last minute - " : ""}{formatTime(remainingSeconds)}</span>
           </div>
         )}
       </div>
@@ -1485,7 +1473,7 @@ export function VoiceInterface({
                     >
                       {editingDrawingId === d.id ? (
                         <input
-                          autoFocus
+                          ref={focusEditField}
                           defaultValue={d.label}
                           className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
                           onBlur={(e) => renameDrawing(d.id, e.target.value)}
@@ -1559,7 +1547,7 @@ export function VoiceInterface({
                     >
                       {editingSnippetId === s.id ? (
                         <input
-                          autoFocus
+                          ref={focusEditField}
                           defaultValue={s.label}
                           className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
                           onBlur={(e) => renameCodeSnippet(s.id, e.target.value)}
@@ -1804,6 +1792,7 @@ export function VoiceInterface({
                               : "idle"
                       }
                       audioLevel={voice.audioLevel}
+                      playbackAnalyser={voice.playbackAnalyserRef}
                     />
                   )}
 
@@ -1911,7 +1900,7 @@ export function VoiceInterface({
                         {preview ? (
                           <>
                             <div className="flex items-start gap-1.5 text-sm">
-                              <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                              <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-link" />
                               <div>
                                 <span className="font-medium text-primary">{aiName}:</span>{" "}
                                 Welcome! Let&apos;s begin the interview. Could you start by telling me about yourself?
@@ -1965,7 +1954,7 @@ export function VoiceInterface({
                             )}
                             {voice.isProcessing && !voice.aiTranscript && (
                               <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                                <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-primary/60" />
+                                <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-link" />
                                 <span className="text-xs italic">Thinking...</span>
                               </div>
                             )}
@@ -1974,7 +1963,7 @@ export function VoiceInterface({
                               if (alreadyInMessages) return null;
                               return (
                                 <div className="flex items-start gap-1.5 text-sm">
-                                  <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                                  <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-link" />
                                   <div>
                                     <span className="font-medium text-primary">{aiName}:</span>{" "}
                                     <span className="text-muted-foreground">{voice.aiTranscript}</span>
@@ -2047,7 +2036,7 @@ export function VoiceInterface({
                       {preview ? (
                         <>
                           <div className="flex items-start gap-1.5 text-sm">
-                            <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                            <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-link" />
                             <div>
                               <span className="font-medium text-primary">{aiName}:</span>{" "}
                               Welcome! Let&apos;s begin the interview. Could you start by telling me about yourself?
@@ -2101,7 +2090,7 @@ export function VoiceInterface({
                           )}
                           {voice.isProcessing && !voice.aiTranscript && (
                             <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
-                              <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-primary/60" />
+                              <Loader2 className="mt-0.5 h-3 w-3 shrink-0 animate-spin text-link" />
                               <span className="text-xs italic">Thinking...</span>
                             </div>
                           )}
@@ -2110,7 +2099,7 @@ export function VoiceInterface({
                             if (alreadyInMessages) return null;
                             return (
                               <div className="flex items-start gap-1.5 text-sm">
-                                <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                                <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-link" />
                                 <div>
                                   <span className="font-medium text-primary">{aiName}:</span>{" "}
                                   <span className="text-muted-foreground">{voice.aiTranscript}</span>
@@ -2219,7 +2208,7 @@ export function VoiceInterface({
           {remainingSeconds !== null && !isMobile && (
             <div className={`absolute right-3 flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium tabular-nums md:right-6 md:px-2.5 ${isTimeLow ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
               <Clock className="h-3.5 w-3.5" />
-              <span>{formatTime(remainingSeconds)} left</span>
+              <span>{remainingSeconds <= 15 ? "Ending in " : remainingSeconds <= 60 ? "Last minute - " : ""}{formatTime(remainingSeconds)}</span>
             </div>
           )}
           {/* Mic toggle */}
@@ -2387,7 +2376,7 @@ export function VoiceInterface({
                       if (alreadyInMessages) return null;
                       return (
                         <div className="flex items-start gap-1.5 text-sm">
-                          <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-primary/60" />
+                          <Volume2 className="mt-0.5 h-3 w-3 shrink-0 text-link" />
                           <div>
                             <span className="font-medium text-primary">{aiName}:</span>{" "}
                             <span className="text-muted-foreground">{voice.aiTranscript}</span>

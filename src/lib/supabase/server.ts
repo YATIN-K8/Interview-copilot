@@ -34,8 +34,8 @@ async function fetchWithRetry(
  * Server-side Supabase client that uses cookies for auth.
  * Call this in Server Components, Route Handlers, and Server Actions.
  */
-export function createClient() {
-  const cookieStore = cookies();
+export async function createClient() {
+  const cookieStore = await cookies();
 
   return createServerClient<Database>(
     process.env.SUPABASE_URL!,

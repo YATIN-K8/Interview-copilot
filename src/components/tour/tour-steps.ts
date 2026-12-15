@@ -25,7 +25,7 @@ export interface TourStep {
    */
   requireInput?: string;
   /**
-   * CSS selector — auto-advance the tour when an element matching this
+   * CSS selector â€” auto-advance the tour when an element matching this
    * selector appears in the DOM (e.g. a dropdown menu item after opening).
    */
   advanceOnAppear?: string;
@@ -54,7 +54,9 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "generate-interview",
-    selector: '[data-tour="generate-interview"]',
+    noAutoAdvance: true,
+    advanceOnAppear: '[data-tour="accept-create"]',
+    selector: '[data-tour="generate-interview"] button',
     title: "Generate with AI",
     description:
       'Click **"Generate"** to let AI create a complete interview structure with questions and assessment criteria.',
@@ -72,47 +74,38 @@ export const TOUR_STEPS: TourStep[] = [
     waitFor: '[data-tour="accept-create"]',
   },
   {
-    id: "add-session",
-    selector: '[data-tour="add-session"]',
-    title: "Add candidates",
-    description:
-      'Click **"+ Add"** to invite candidates to your interview.',
-    page: "/edit/sessions",
+    id: "choose-ai",
+    selector: "#mode-ai-interview",
+    title: "Choose AI Interview",
+    description: "Select **AI Interview** for a voice interview with automated scoring.",
+    page: "/edit",
+    placement: "bottom",
+  },
+  {
+    id: "launch-ai",
+    selector: "#mode-launch-btn",
+    title: "Create a candidate link",
+    description: "Click **Launch** to create the invitation.",
+    page: "/edit",
     placement: "top",
     noAutoAdvance: true,
-    advanceOnAppear: '[data-tour="create-individually"]',
+    advanceOnAppear: '[data-tour="copy-candidate-link"]',
   },
   {
-    id: "create-individually",
-    selector: '[data-tour="create-individually"]',
-    title: "Create individually",
-    description:
-      'Select **"Create individually"** to add a new candidate to your interview.',
-    page: "/edit/sessions",
-    placement: "left",
-    waitFor: '[data-tour="create-individually"]',
+    id: "share-link",
+    selector: '[data-tour="copy-candidate-link"]',
+    title: "Copy the invitation",
+    description: "Copy the link to share it with your candidate.",
+    page: "/edit",
+    placement: "top",
   },
   {
-    id: "save-candidate",
-    selector: '[data-tour="save-candidate"]',
-    title: "Save candidate details",
-    description:
-      'Fill in the candidate\'s name and details, then click **"Save and add"**.',
-    page: "/edit/sessions",
-    placement: "left",
-    noAutoAdvance: true,
-    waitFor: '[data-tour="save-candidate"]',
-    advanceOnAppear: '[data-tour="copy-link"]',
-  },
-  {
-    id: "copy-link",
-    selector: '[data-tour="copy-link"]',
-    title: "Share the invite link",
-    description:
-      'Click **"Copy link"** to copy the interview invite URL. Share it with your candidate to start the interview.',
-    page: "/edit/sessions",
-    placement: "left",
-    waitFor: '[data-tour="copy-link"]',
+    id: "open-candidate",
+    selector: '[data-tour="open-candidate"]',
+    title: "Open the candidate interview",
+    description: "Open the invitation to see the candidate experience, or choose **Finish** to stay here.",
+    page: "/edit",
+    placement: "top",
   },
 ];
 

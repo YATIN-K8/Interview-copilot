@@ -133,7 +133,7 @@ export default function InterviewRoom() {
         setLoading(false)
       }
     }
-    init()
+    void init()
   }, [candidateId])
 
   // Timer & clean up on unmount
@@ -187,7 +187,7 @@ export default function InterviewRoom() {
           }).catch(console.error)
         }
 
-        if (currentSpeaker === 'candidate') triggerCopilot([...transcript, newEntry])
+        if (currentSpeaker === 'candidate') void triggerCopilot([...transcript, newEntry])
       }
       if (interim) setInterimText(interim)
     }
@@ -316,11 +316,15 @@ export default function InterviewRoom() {
   const candidateName = candidate?.candidate?.name || 'Candidate'
   const interviewTitle = `${candidate?.role?.title || 'Software Engineer'} Interview`
 
-  const copyInviteLink = () => {
-    const link = `${window.location.origin}/join/${candidateId}`
-    navigator.clipboard.writeText(link)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyInviteLink = async () => {
+    if (!candidateId) return
+    try {
+      await apiClient.copyInvite(candidateId)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      alert('Could not copy the invitation. Check your sign-in and clipboard permissions.')
+    }
   }
 
   // ─── Loading ──────────────────────────────────────────
@@ -349,8 +353,8 @@ export default function InterviewRoom() {
           <button
             onClick={copyInviteLink}
             style={{
-              background: copied ? 'rgba(160,154,247,0.2)' : 'rgba(255,255,255,0.1)',
-              border: `1px solid ${copied ? 'rgba(160,154,247,0.4)' : 'rgba(255,255,255,0.1)'}`,
+              background: copied ? 'rgba(50,98,217,0.2)' : 'rgba(255,255,255,0.1)',
+              border: `1px solid ${copied ? 'rgba(50,98,217,0.4)' : 'rgba(255,255,255,0.1)'}`,
               color: copied ? 'var(--accent-light)' : '#e2e8f0',
               padding: '4px 10px',
               borderRadius: '6px',

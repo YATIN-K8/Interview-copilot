@@ -1,4 +1,5 @@
-import { generationAllowance } from "@/lib/usage-admission";
+import { objectSpan } from "@/lib/ai/json-object";
+import { admitGeneration } from "@/lib/ai/personal";
 import { getAuthUser } from "@/lib/auth";
 import { getProvider, GENERATOR_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
@@ -11,12 +12,12 @@ function parseJsonSafe(raw: string): unknown {
     .replace(/```(?:json)?/gi, "")
     .replace(/```/g, "")
     .trim();
-  const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+  const jsonMatch = objectSpan(cleaned);
   if (!jsonMatch) throw new Error("Failed to parse AI response as JSON");
   try {
-    return JSON.parse(jsonMatch[0]);
+    return JSON.parse(jsonMatch);
   } catch {
-    let repaired = jsonMatch[0].replace(/,\s*([}\]])/g, "$1").replace(/,\s*$/, "");
+    let repaired = jsonMatch.replace(/,\s*([}\]])/g, "$1").replace(/,\s*$/, "");
     const opens = (repaired.match(/\[/g) || []).length - (repaired.match(/\]/g) || []).length;
     const braces = (repaired.match(/\{/g) || []).length - (repaired.match(/\}/g) || []).length;
     for (let i = 0; i < opens; i++) repaired += "]";
@@ -39,9 +40,9 @@ export async function POST(req: Request) {
   }
 
   if ([brief, jd, resumeText].some(value => typeof value === "string" && value.length > 80000)) return Response.json({ error: "Interview materials are too long." }, { status: 413 });
-  const limited = await generationAllowance(user);
+  const { personal, limited } = await admitGeneration(user,"generation");
   if (limited) return limited;
-  const provider = getProvider(GENERATOR_MODEL);
+  const provider = personal ?? getProvider(GENERATOR_MODEL);
   const messages = buildGeneratorPrompt(brief || "Create a spoken interview based on the supplied job description.", durationMinutes, language, jd, resumeText);
 
   const encoder = new TextEncoder();
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
         try { controller.close(); } catch { /* already closed */ }
       };
 
-      const MAX_RETRIES = 2;
+      const MAX_RETRIES = provider.id === "local-trial" ? 0 : 2;
 
       const collectLlmContent = async (streamToClient: boolean) => {
         let inThink = false;

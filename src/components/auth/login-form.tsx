@@ -1,7 +1,9 @@
 "use client";
 
+import { focusEditField } from "@/lib/focus-edit-field";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import SmokyBackground from "./smoky-background";
@@ -58,11 +60,15 @@ function LoginFormInner() {
   const [guestName, setGuestName] = useState("");
   const [guestLoading, setGuestLoading] = useState(false);
 
+  function markDashboardArrival() {
+    try { sessionStorage.setItem("antifirm.arrival", "1"); } catch {}
+  }
   const handleGuestSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     const nameToUse = guestName.trim() || "Guest";
     setGuestLoading(true);
     localStorage.setItem("guestName", nameToUse);
+    markDashboardArrival();
     await signIn("guest", {
       callbackUrl,
       guestName: nameToUse,
@@ -90,6 +96,7 @@ function LoginFormInner() {
     if (res?.error) {
       setFormError("Invalid email or password. Please try again.");
     } else if (res?.ok) {
+      markDashboardArrival();
       window.location.href = res.url || "/dashboard";
     }
   };
@@ -113,7 +120,7 @@ function LoginFormInner() {
             <div className="relative z-10">
               <div className="text-center mb-6">
                 <h1 className="mb-2">
-                  <img src="/antifirm-wordmark.svg" alt="AntiFirm." width="224" height="60" className="mx-auto h-auto w-48 sm:w-56" />
+                  <Image unoptimized priority src="/antifirm-wordmark.svg" alt="AntiFirm." width={224} height={60} className="mx-auto h-auto w-48 sm:w-56" />
                 </h1>
                 <p className="text-sm text-zinc-400 leading-relaxed font-sans">
                   Sign in to access your AI &amp; Human interview workspace
@@ -137,6 +144,7 @@ function LoginFormInner() {
                   type="button"
                   onClick={() => {
                     if (typeof window !== "undefined") localStorage.removeItem("guestName");
+                    markDashboardArrival();
                     signIn("google", { callbackUrl });
                   }}
                   className="w-full h-11 sm:h-12 bg-black/80 hover:bg-zinc-900/90 border border-white/15 hover:border-white/30 text-white rounded-xl px-4 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2.5 shadow-md shadow-black/60 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
@@ -147,7 +155,7 @@ function LoginFormInner() {
 
                 <div className="flex items-center gap-3 my-0.5">
                   <div className="h-px flex-1 bg-white/10" />
-                  <span className="text-[11px] text-zinc-500 font-medium">
+                  <span className="text-[11px] text-zinc-400 font-medium">
                     or continue with email
                   </span>
                   <div className="h-px flex-1 bg-white/10" />
@@ -181,7 +189,7 @@ function LoginFormInner() {
                         setFormError("");
                       }}
                       placeholder="you@example.com"
-                      className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 text-base sm:text-sm text-white placeholder:text-zinc-600 backdrop-blur-sm outline-none transition-all"
+                      className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 text-base sm:text-sm text-white placeholder:text-zinc-400 backdrop-blur-sm outline-none transition-all"
                       required
                     />
                   </div>
@@ -205,13 +213,13 @@ function LoginFormInner() {
                           setFormError("");
                         }}
                         placeholder="••••••••"
-                        className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 pr-10 text-base sm:text-sm text-white placeholder:text-zinc-600 backdrop-blur-sm outline-none transition-all"
+                        className="w-full h-11 sm:h-12 bg-black/80 border border-white/15 focus:border-white/40 focus:ring-1 focus:ring-white/20 rounded-xl px-3.5 pr-10 text-base sm:text-sm text-white placeholder:text-zinc-400 backdrop-blur-sm outline-none transition-all"
                         required
                       />
                       <button
                         type="button"
                         onClick={() => setShowPass((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white transition-colors cursor-pointer"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors cursor-pointer"
                         aria-label={showPass ? "Hide password" : "Show password"}
                       >
                         <EyeIcon open={showPass} />
@@ -223,7 +231,7 @@ function LoginFormInner() {
                     id="btn-email-signin"
                     type="submit"
                     disabled={emailLoading}
-                    className="w-full h-11 sm:h-12 bg-[#002fa6] hover:bg-[#1646bd] border border-blue-500/35 text-white rounded-xl px-6 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-blue-950/60 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full h-11 sm:h-12 bg-royal hover:bg-royal-hover border border-royal-edge/35 text-white rounded-xl px-6 transition-all duration-300 font-medium text-sm flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-blue-950/60 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {emailLoading && (
                       <span className="inline-block w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -234,7 +242,7 @@ function LoginFormInner() {
 
                 <div className="flex items-center gap-3 my-0.5">
                   <div className="h-px flex-1 bg-white/10" />
-                  <span className="text-[11px] text-zinc-500 font-medium">or</span>
+                  <span className="text-[11px] text-zinc-400 font-medium">or</span>
                   <div className="h-px flex-1 bg-white/10" />
                 </div>
 
@@ -253,11 +261,11 @@ function LoginFormInner() {
                       <input
                         id="guest-name"
                         type="text"
-                        autoFocus
+                        ref={focusEditField}
                         value={guestName}
                         onChange={(e) => setGuestName(e.target.value)}
                         placeholder="Enter your name or alias"
-                        className="w-full h-10 bg-black/80 border border-white/15 focus:border-white/40 rounded-xl px-3 text-base sm:text-sm text-white placeholder:text-zinc-600 outline-none transition-colors"
+                        className="w-full h-10 bg-black/80 border border-white/15 focus:border-white/40 rounded-xl px-3 text-base sm:text-sm text-white placeholder:text-zinc-400 outline-none transition-colors"
                       />
                     </div>
                     <div className="flex gap-2">
@@ -289,11 +297,11 @@ function LoginFormInner() {
                 )}
               </div>
 
-              <p className="text-zinc-500 text-xs text-center mt-5">
+              <p className="text-zinc-400 text-xs text-center mt-5">
                 Don&apos;t have an account?{" "}
                 <Link
                   href="/register"
-                  className="text-blue-400 hover:text-blue-300 hover:underline underline-offset-2 font-medium"
+                  className="text-link-night hover:text-white hover:underline underline-offset-2 font-medium"
                 >
                   Sign up
                 </Link>

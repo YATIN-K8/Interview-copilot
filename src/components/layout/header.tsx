@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceSearch } from "./workspace-search";
 import { useAppLocale } from "@/components/app-locale-provider";
 import { trpc } from "@/lib/trpc/client";
 import { ChevronDown, Compass, Plus, Settings } from "lucide-react";
@@ -49,7 +50,7 @@ function OrgSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button className="flex items-center gap-1 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-muted outline-none">
-          <span className="truncate max-w-[160px]">{currentOrg.name}</span>
+          <span className="truncate max-w-[62px] min-[355px]:max-w-[78px] sm:max-w-[160px]">{currentOrg.name}</span>
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         </button>
       </DropdownMenuTrigger>
@@ -105,11 +106,11 @@ function ProjectSwitcher() {
 
   return (
     <>
-      <span className="mx-1 text-muted-foreground/50 text-sm">/</span>
+      <span className="mx-1 text-muted-foreground text-sm">/</span>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-1 rounded-md px-1.5 py-1 text-sm transition-colors hover:bg-muted outline-none">
-            <span className="truncate max-w-[160px]">
+            <span className="truncate max-w-[62px] min-[355px]:max-w-[78px] sm:max-w-[160px]">
               {currentProject.name}
             </span>
             <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
@@ -189,7 +190,28 @@ export function Header({ sidebarToggle }: { sidebarToggle?: React.ReactNode }) {
 
   const breadcrumbs: { label: React.ReactNode; href: string }[] = [];
 
-  if (isOrgLevelPage) {
+  if (pathname === "/training/settings") {
+    breadcrumbs.push({label:"Account Settings",href:"/account"},{label:"Practice preferences",href:pathname});
+  } else if (segments[0] === "training") {
+    const practicePages: Record<string,string> = {
+      questions:"Question Bank", bookmarks:"Saved", settings:"Preferences",
+      analytics:"Analytics", history:"History", new:"Mock Interviews", results:"Results"
+    };
+    breadcrumbs.push({label:"Practice",href:"/training/dashboard"});
+    const label = practicePages[segments[segments.length - 1]];
+    if (label) breadcrumbs.push({label,href:pathname});
+  } else if (segments[0] === "human-interview") {
+    // Intermediate room, report and role paths have no index pages.
+    breadcrumbs.push({ label: "Hiring projects", href: "/human-interview/projects" });
+    const current = {
+      projects: segments[2] === "new" ? "New hiring project" : "Role",
+      interview: "Interview room",
+      report: "Interview report",
+    }[segments[1]];
+    if (current && segments.length > 2) {
+      breadcrumbs.push({ label: current, href: pathname });
+    }
+  } else if (isOrgLevelPage) {
     // For org-level pages, always start with "Organizations"
     if (segments[0] === "org") {
       breadcrumbs.push({
@@ -247,8 +269,8 @@ export function Header({ sidebarToggle }: { sidebarToggle?: React.ReactNode }) {
   }
 
   return (
-    <header className="flex h-14 items-center border-b bg-background px-4">
-      <div className="flex items-center gap-1">
+    <header className="flex h-14 shrink-0 items-center border-b bg-background px-2 sm:px-4">
+      <div className="flex min-w-0 items-center gap-1">
         {sidebarToggle}
 
         {!isOrgLevelPage ? (
@@ -261,20 +283,20 @@ export function Header({ sidebarToggle }: { sidebarToggle?: React.ReactNode }) {
         ) : null}
 
         {breadcrumbs.length > 0 && (
-          <nav className="flex items-center text-sm">
+          <nav className="hidden min-w-0 items-center text-sm md:flex">
             {breadcrumbs.map((crumb, i) => (
               <React.Fragment key={i}>
                 {(i > 0 ||
                   !isOrgLevelPage ||
                   segments[0] === "usage") && (
-                  <span className="mx-1 text-muted-foreground/50 text-sm">
+                  <span className="mx-1 text-muted-foreground text-sm">
                     /
                   </span>
                 )}
                 {i < breadcrumbs.length - 1 ? (
                   <Link
                     href={crumb.href}
-                    className="px-1.5 text-foreground hover:text-foreground/80 transition-colors truncate max-w-[160px]"
+                    className="px-1.5 text-foreground hover:text-foreground/80 transition-colors truncate max-w-[62px] min-[355px]:max-w-[78px] sm:max-w-[160px]"
                   >
                     {crumb.label}
                   </Link>
@@ -288,9 +310,10 @@ export function Header({ sidebarToggle }: { sidebarToggle?: React.ReactNode }) {
           </nav>
         )}
       </div>
-      <div className="ml-auto relative" style={{ zIndex: 10002 }}>
+      <div className="ml-auto flex shrink-0 items-center gap-1"><WorkspaceSearch />
+      <div className="relative shrink-0" style={{ zIndex: 10002 }}>
         <TourHeaderButton />
-      </div>
+      </div></div>
     </header>
   );
 }

@@ -1,3 +1,4 @@
+import {admitGeneration} from "@/lib/ai/personal";
 import {
   FOLLOW_UP_DEPTH_TURNS,
   authedInterview,
@@ -13,7 +14,7 @@ import { extractJson } from "@/lib/ai/extract-json";
 import { buildPrepFollowUpPrompt } from "@/lib/ai/prompts/prep";
 import { getProvider, REPORT_MODEL } from "@/lib/ai/registry";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { generationAllowance } from "@/lib/usage-admission";
+
 
 type RawFollowUp = {
   shouldContinue?: boolean;
@@ -128,13 +129,13 @@ export async function POST(req: Request) {
       });
     }
 
-    const limited = await generationAllowance(user);
+    const {personal,limited} = await admitGeneration(user,"practice");
     if (limited) return limited;
 
     const remainingAfterThis = Math.max(0, maxTurns - completedTurns - 1);
     const initialFeedback = (attempt.feedback ?? {}) as { summary?: string };
 
-    const provider = getProvider(REPORT_MODEL);
+    const provider = personal ?? getProvider(REPORT_MODEL);
     const messages = buildPrepFollowUpPrompt({
       interview: {
         title: interview.title,

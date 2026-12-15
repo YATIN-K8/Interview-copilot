@@ -108,6 +108,7 @@ export type VoiceSaveOps = {
     sessionId: string,
     now: string,
   ) => Promise<ActivitySegment[]>;
+  finish: (sessionId: string, end: string, duration: number, closeAt: string) => Promise<{ won: boolean; abandoned: boolean }>;
   loadMessageTimestamps: (sessionId: string) => Promise<string[]>;
   loadSessionForProgress: (sessionId: string) => Promise<ProgressSession | null>;
   updateSession: (
@@ -134,7 +135,7 @@ export type VoiceSaveOps = {
 export async function handleVoiceSave(
   payload: VoiceSavePayload,
   ops: VoiceSaveOps,
-): Promise<{ status: number; body: { ok?: boolean; error?: string } }> {
+): Promise<{ status: number; body: { ok?: boolean; error?: string; abandoned?: boolean } }> {
   const { sessionId, messages, complete, currentQuestionIndex } = payload;
 
   if (!sessionId) {
@@ -150,6 +151,7 @@ export async function handleVoiceSave(
       return { status: 404, body: { error: "Session not found" } };
     }
     const status = session?.status ?? progress?.status;
+    if (status === "ABANDONED") return { status: 200, body: { ok: true, abandoned: true } };
     if (status && status !== "IN_PROGRESS") return { status: 200, body: { ok: true } };
 
     if (!complete && ops.saveProgress) {
@@ -182,12 +184,9 @@ export async function handleVoiceSave(
         );
       }
 
-      await ops.updateSession(sessionId, {
-        status: "COMPLETED" as const,
-        completedAt: now.toISOString(),
-        totalDurationSeconds: duration,
-      });
-
+      const result = await ops.finish(sessionId, now.toISOString(), duration, cappedNow);
+      if (result.abandoned) return { status: 200, body: { ok: true, abandoned: true } };
+      if (!result.won) return { status: 200, body: { ok: true } };
       ops.log.info(`Session ${sessionId} marked COMPLETED (${duration}s)`);
 
       const interview = session.interview;

@@ -639,7 +639,7 @@ export function SessionsTable({
                           }
                           onCheckedChange={toggleSelectAll}
                         />
-                        <span
+                        <button type="button"
                           className="group inline-flex cursor-pointer items-center gap-1 select-none whitespace-nowrap hover:text-foreground"
                           onClick={() => handleSort(frozenSortKey)}
                         >
@@ -653,7 +653,7 @@ export function SessionsTable({
                           ) : (
                             <ArrowUpDown className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-40" />
                           )}
-                        </span>
+                        </button>
                       </div>
                     </TableHead>
 
@@ -701,12 +701,12 @@ export function SessionsTable({
                                     className="h-3.5 w-3.5 shrink-0 cursor-grab touch-none text-muted-foreground/50 active:cursor-grabbing"
                                     onPointerDown={(e) => handleGripPointerDown(col.key, e)}
                                   />
-                                  <span
+                                  <button type="button"
                                     className="flex-1 cursor-pointer select-none text-left"
                                     onClick={() => { if (!draggingCol) toggleColumn(col.key); }}
                                   >
                                     {col.label}
-                                  </span>
+                                  </button>
                                   {visibleColumns.has(col.key) && (
                                     <Check className="h-4 w-4 shrink-0 text-primary" />
                                   )}
@@ -735,16 +735,12 @@ export function SessionsTable({
                       {/* Frozen left: checkbox + first column value */}
                       <TableCell className="sticky left-0 z-10 bg-background shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                         <div className="flex items-center gap-3">
-                          <div
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Checkbox
+                            <Checkbox aria-label="Select row" onClick={(event) => event.stopPropagation()}
                               checked={selectedIds.has(session.id)}
                               onCheckedChange={() =>
                                 toggleSelect(session.id)
                               }
                             />
-                          </div>
                           <span className="font-medium">
                             {getFrozenCellContent(session)}
                           </span>

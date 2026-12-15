@@ -10,7 +10,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing sessionId" }, { status: 400 });
     }
 
-    if (!hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
+    if (!await hasCandidateSession(sessionId)) return NextResponse.json({ error: "Interview access required" }, { status: 403 });
     const { data: session } = await supabaseAdmin
       .from("sessions")
       .select("activitySegments")

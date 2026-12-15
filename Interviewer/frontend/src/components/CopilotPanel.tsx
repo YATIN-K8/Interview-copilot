@@ -1,15 +1,21 @@
+import { useSidePanel } from './meeting-controls'
 /**
- * CopilotPanel — AI Copilot sidebar for the interview room.
+ * CopilotPanel â€” AI Copilot sidebar for the interview room.
  * Displays section tabs, AI-generated follow-up suggestions, and flag controls.
  */
 
 import type { SuggestedQuestion, TranscriptEntry } from '../types'
 import TranscriptPanel from './TranscriptPanel'
 import { Flag, ChevronUp, ChevronDown, MessageSquare, Lightbulb, Users, Send, User } from 'lucide-react'
-import { useState, useRef, useEffect } from 'react'
-import { useChat } from '@livekit/components-react'
+import { useState } from 'react'
+import { useChat, useMaybeRoomContext } from '@livekit/components-react'
 
 function LiveKitChatBox() {
+  const room = useMaybeRoomContext()
+  return room ? <ConnectedChat /> : <p>Chat will be available when the room connects.</p>
+}
+
+function ConnectedChat() {
   const { chatMessages, send, isSending } = useChat()
   const [msg, setMsg] = useState('')
 
@@ -38,7 +44,7 @@ function LiveKitChatBox() {
             return (
               <div key={i} style={{ display: 'flex', gap: 10, flexDirection: isLocal ? 'row-reverse' : 'row' }}>
                 <div style={{
-                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
+                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? 'var(--royal)' : 'rgba(50,98,217, 0.3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', color: isLocal ? '#fff' : '#e2e8f0',
                   flexShrink: 0, marginTop: 2
                 }}>
@@ -50,7 +56,7 @@ function LiveKitChatBox() {
                     <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{timeStr}</span>
                   </div>
                   <div style={{
-                    background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
+                    background: isLocal ? 'var(--royal)' : 'rgba(50,98,217, 0.3)',
                     color: isLocal ? '#fff' : '#e2e8f0',
                     padding: '8px 12px', borderRadius: 12, fontSize: 13,
                     borderTopRightRadius: isLocal ? 2 : 12, borderTopLeftRadius: !isLocal ? 2 : 12,
@@ -115,42 +121,13 @@ export default function CopilotPanel({
   transcript, interimText, currentSpeaker, candidateName, transcriptEndRef,
   activeTab, onTabChange
 }: CopilotPanelProps) {
-  const [width, setWidth] = useState(544)
-  const isResizing = useRef(false)
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    isResizing.current = true
-    e.preventDefault()
-  }
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing.current) return
-      const newWidth = window.innerWidth - e.clientX
-      const maxW = window.innerWidth * 0.35
-      setWidth(Math.max(300, Math.min(newWidth, maxW)))
-    }
-    const handleMouseUp = () => {
-      isResizing.current = false
-    }
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [])
+  const { width, resizeHandle } = useSidePanel(544)
 
   return (
     <div className={`ir-copilot-panel ${collapsed ? 'collapsed' : ''}`} style={collapsed ? undefined : { width, flex: `0 0 ${width}px` }}>
       {/* Resizer Handle */}
       {!collapsed && (
-        <div 
-          onMouseDown={handleMouseDown}
-          style={{
-            position: 'absolute', top: 0, bottom: 0, left: -4, width: 8, cursor: 'col-resize', zIndex: 10
-          }}
-        />
+        resizeHandle
       )}
       <div className="ir-copilot-header">
         <span className="ir-copilot-title">Interview Copilot</span>
@@ -227,10 +204,10 @@ export default function CopilotPanel({
                   </div>
                 ) : suggestions.length > 0 ? (
                   suggestions.map((s, idx) => (
-                    <div key={idx} className="ir-copilot-suggestion" onClick={() => onUseSuggestion(s.question)}>
-                      <div className="sg-type">Follow Up · Priority {s.priority}</div>
-                      <div className="sg-text">"{s.question}"</div>
-                    </div>
+                    <button type="button" style={{display:"block",width:"100%",textAlign:"left",font:"inherit"}} key={idx} className="ir-copilot-suggestion" onClick={() => onUseSuggestion(s.question)}>
+                      <span style={{display:"block"}} className="sg-type">Follow Up Â· Priority {s.priority}</span>
+                      <span style={{display:"block"}} className="sg-text">"{s.question}"</span>
+                    </button>
                   ))
                 ) : (
                   <div style={{ textAlign: 'center', padding: 20, color: '#475569', fontSize: 12 }}>

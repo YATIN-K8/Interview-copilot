@@ -126,25 +126,25 @@ export default function ReportPanel({ candidateId }: ReportPanelProps) {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <tbody>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '8px 0', color: 'var(--text-muted)' }}>Name</td>
+                  <th scope="row" style={{ padding: '8px 0', color: 'var(--text-muted)', fontWeight: 'inherit', textAlign: 'left' }}>Name</th>
                   <td style={{ padding: '8px 0', fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right' }}>
                     {report.candidate_name}
                   </td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '8px 0', color: 'var(--text-muted)' }}>Email</td>
+                  <th scope="row" style={{ padding: '8px 0', color: 'var(--text-muted)', fontWeight: 'inherit', textAlign: 'left' }}>Email</th>
                   <td style={{ padding: '8px 0', color: 'var(--text-secondary)', textAlign: 'right' }}>
                     {report.candidate_email || 'N/A'}
                   </td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '8px 0', color: 'var(--text-muted)' }}>Applied Role</td>
+                  <th scope="row" style={{ padding: '8px 0', color: 'var(--text-muted)', fontWeight: 'inherit', textAlign: 'left' }}>Applied Role</th>
                   <td style={{ padding: '8px 0', fontWeight: 600, color: 'var(--text-primary)', textAlign: 'right' }}>
                     {report.role_title}
                   </td>
                 </tr>
                 <tr style={{ borderBottom: '1px solid var(--border)' }}>
-                  <td style={{ padding: '8px 0', color: 'var(--text-muted)' }}>Company</td>
+                  <th scope="row" style={{ padding: '8px 0', color: 'var(--text-muted)', fontWeight: 'inherit', textAlign: 'left' }}>Company</th>
                   <td style={{ padding: '8px 0', color: 'var(--text-secondary)', textAlign: 'right' }}>
                     {report.company_name} ({report.project_name})
                   </td>

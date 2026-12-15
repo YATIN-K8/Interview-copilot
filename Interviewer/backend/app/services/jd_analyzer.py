@@ -11,7 +11,6 @@ Uses the async OpenAI client so it never blocks the FastAPI event loop.
 
 import json
 import logging
-import asyncio
 from functools import lru_cache
 
 from openai import AsyncOpenAI

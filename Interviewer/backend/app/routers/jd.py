@@ -37,7 +37,7 @@ async def analyze_jd_endpoint(req: JDAnalyzeRequest):
         return await analyze_jd(req.jd_text, req.role_title)
     except Exception as e:
         logger.error("JD analysis failed: %s", e)
-        raise HTTPException(status_code=500, detail=f"JD analysis failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="JD analysis failed") from e
 
 
 @router.post("/parse-file")
@@ -53,7 +53,10 @@ async def parse_jd_file(file: UploadFile = File(...)):
         )
         
     try:
-        content = await file.read()
+        limit = 10 * 1024 * 1024
+        content = await file.read(limit + 1)
+        if len(content) > limit:
+            raise HTTPException(status_code=413, detail="Job description exceeds 10 MB")
         if suffix == ".txt":
             try:
                 text = content.decode("utf-8")
@@ -67,16 +70,18 @@ async def parse_jd_file(file: UploadFile = File(...)):
             raise ValueError("The uploaded document is empty or text could not be extracted.")
             
         return {"text": text}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error("Failed to parse JD file: %s", e)
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Unable to process the job description") from e
 
 
 # ─── Projects ─────────────────────────────────────────────────────────────────
 
 @router.post("/projects", response_model=ProjectResponse, status_code=201)
 async def create_project(body: ProjectCreate, db: AsyncSession = Depends(get_db)):
-    project = Project(name=body.name, company=body.company, headcount=body.headcount)
+    project = Project(owner_id=db.info["owner_id"], name=body.name, company=body.company, headcount=body.headcount)
     db.add(project)
     await db.commit()
     await db.refresh(project)
@@ -120,7 +125,7 @@ async def create_role(
     try:
         jd_result = await analyze_jd(body.jd_text, body.title)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"JD analysis failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="JD analysis failed") from e
 
     weights = body.weights or {
         "Skill Relevance": 30.0,

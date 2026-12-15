@@ -7,7 +7,7 @@ import InterviewRoom from './pages/InterviewRoom'
 import CandidateJoin from './pages/CandidateJoin'
 import { MeetingProvider } from './contexts/MeetingContext'
 
-import { Home, FilePlus, Sparkles } from 'lucide-react'
+import { Home, FilePlus } from 'lucide-react'
 
 const NAV = [
   { icon: <Home size={16} />, label: 'Dashboard', path: '/' },
@@ -20,9 +20,8 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <div className="sidebar-logo">
-        <div className="logo-icon"><Sparkles size={18} strokeWidth={2.5} /></div>
         <div>
-          <div className="logo-text">Antifirm</div>
+          <img src="/antifirm-wordmark.svg" width={120} height={32} alt="Antifirm" />
           <div className="logo-sub">AI Interviewer</div>
         </div>
       </div>

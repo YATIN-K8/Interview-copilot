@@ -159,17 +159,17 @@ export default function CreateProject() {
             <div className="card-title" style={{ marginBottom: 20 }}>Project Details</div>
             <div className="grid-2">
               <div className="form-group">
-                <label className="form-label">Project Name</label>
+                <label htmlFor="project-name" className="form-label">Project Name</label>
                 <input id="project-name" className="form-input" placeholder="e.g. ML Platform Team Q3 2026"
                   value={project.name} onChange={e => setProject(p => ({ ...p, name: e.target.value }))} />
               </div>
               <div className="form-group">
-                <label className="form-label">Company</label>
+                <label htmlFor="company-name" className="form-label">Company</label>
                 <input id="company-name" className="form-input" placeholder="e.g. Antifirm"
                   value={project.company} onChange={e => setProject(p => ({ ...p, company: e.target.value }))} />
               </div>
               <div className="form-group">
-                <label className="form-label">Headcount</label>
+                <label htmlFor="headcount" className="form-label">Headcount</label>
                 <input id="headcount" className="form-input" type="number" min={1}
                   value={project.headcount} onChange={e => setProject(p => ({ ...p, headcount: +e.target.value }))} />
               </div>
@@ -179,13 +179,13 @@ export default function CreateProject() {
           <div className="card">
             <div className="card-title" style={{ marginBottom: 20 }}>Role & Job Description</div>
             <div className="form-group">
-              <label className="form-label">Role Title</label>
+              <label htmlFor="role-title" className="form-label">Role Title</label>
               <input id="role-title" className="form-input" placeholder="e.g. Senior ML Engineer"
                 value={role.title} onChange={e => setRole(r => ({ ...r, title: e.target.value }))} />
             </div>
             <div className="form-group">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                <label className="form-label" style={{ marginBottom: 0 }}>Job Description / Requirements</label>
+                <label htmlFor={inputMethod === "file" ? "jd-file-picker" : textInputMode === "single" ? "jd-text" : "requirement-0"} className="form-label" style={{ marginBottom: 0 }}>Job Description / Requirements</label>
                 <div style={{ display: 'flex', gap: 4, background: 'var(--bg-base)', padding: 3, borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
                   <button
                     type="button"
@@ -279,7 +279,7 @@ export default function CreateProject() {
                           <textarea
                             className="form-textarea"
                             style={{ minHeight: 80, flex: 1, padding: '12px' }}
-                            placeholder={`Requirement ${i + 1}`}
+                            id={"requirement-" + i} aria-label={"Requirement " + (i+1)} placeholder={`Requirement ${i + 1}`}
                             value={req}
                             onChange={(e) => updateMultipleRequirement(i, e.target.value)}
                           />
@@ -307,7 +307,14 @@ export default function CreateProject() {
                 </div>
               ) : (
                 <div className="fade-in">
-                  <div 
+                  <div role="button" tabIndex={0}
+                aria-label="Upload job description"
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
                     className={`upload-zone ${dragActive ? 'drag-over' : ''}`}
                     onDragEnter={handleDrag}
                     onDragOver={handleDrag}

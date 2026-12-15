@@ -4,6 +4,7 @@ import tailwindcssAnimate from "tailwindcss-animate";
 const config: Config = {
   darkMode: ["class"],
   content: [
+    "./src/training/**/*.{ts,tsx}",
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
@@ -42,6 +43,14 @@ const config: Config = {
         ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
+        link: "hsl(var(--link))",
+        "link-night": "hsl(var(--link-night))",
+        royal: "hsl(var(--royal))",
+        "royal-hover": "hsl(var(--royal-hover))",
+        "royal-edge": "hsl(var(--royal-edge))",
+        "royal-icon": "hsl(var(--royal-icon))",
+        indicator: "hsl(var(--indicator))",
+        selected: "hsl(var(--selected))",
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

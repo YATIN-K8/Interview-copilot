@@ -1,5 +1,35 @@
 type ScoreEntry = { score?: number | string | null } | null | undefined;
 
+// Capture gaps at generation time so later edits to the rubric cannot change a saved report.
+export function unscoredCriteria(criteria: unknown, evaluations: unknown): string[] {
+  if (!Array.isArray(criteria)) return [];
+  const missing = new Map<string, string>();
+  const labels = new Map<string, string>();
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, " ").replace(/[.]$/, "");
+  for (const item of criteria) {
+    const name = typeof item?.name === "string" ? item.name.trim() : "";
+    if (!name) continue;
+    const key = normalize(name);
+    missing.set(key, name);
+    // The model sometimes repeats the entire "name: description" prompt label.
+    if (typeof item.description === "string") {
+      labels.set(normalize(name + ": " + item.description.trim()), key);
+    }
+  }
+  if (Array.isArray(evaluations)) {
+    for (const item of evaluations) {
+      if (typeof item?.name !== "string") continue;
+      if (typeof item.score !== "number" && typeof item.score !== "string") continue;
+      const score = Number(item.score);
+      if (score >= 1 && score <= 10) {
+        const key = normalize(item.name);
+        missing.delete(missing.has(key) ? key : labels.get(key) ?? key);
+      }
+    }
+  }
+  return [...missing.values()];
+}
+
 export type SessionScoreInsights =
   | {
       questionEvaluations?: ScoreEntry[] | null;

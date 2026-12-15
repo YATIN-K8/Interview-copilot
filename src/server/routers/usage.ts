@@ -1,5 +1,6 @@
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { router, protectedProcedure } from "../trpc";
+import { router, protectedProcedure, filterAccessibleProjectIds } from "../trpc";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 const periodEnum = z.enum([
@@ -16,22 +17,15 @@ const filterInput = z.object({
   organizationId: z.string().optional(),
   period: periodEnum.optional(),
   projectId: z.string().optional(),
-  tzOffset: z.number().optional(),
+  tzOffset: z.number().int().min(-840).max(840).optional(),
 });
 
-function toLocalDate(iso: string, tzOffset = 0): string {
-  const ms = new Date(iso).getTime() - tzOffset * 60_000;
-  return new Date(ms).toISOString().slice(0, 10);
-}
-
 async function resolveOrgId(userId: string, orgId?: string) {
-  if (orgId) return orgId;
-  const { data } = await supabaseAdmin
-    .from("organization_members")
-    .select("workspaceId")
-    .eq("userId", userId)
-    .limit(1)
-    .single();
+  let query = supabaseAdmin.from("organization_members").select("workspaceId").eq("userId", userId);
+  if (orgId) query = query.eq("workspaceId", orgId);
+  const { data, error } = await query.limit(1).maybeSingle();
+  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  if (orgId && !data) throw new TRPCError({ code: "FORBIDDEN" });
   return data?.workspaceId ?? undefined;
 }
 
@@ -63,22 +57,14 @@ function resolveCalendarPeriod(period: Period | undefined): { start: Date; end: 
   }
 }
 
-async function getProjectIds(orgId: string, projectId?: string): Promise<string[]> {
-  if (projectId) return [projectId];
-  const { data } = await supabaseAdmin
-    .from("projects")
-    .select("id")
-    .eq("organizationId", orgId);
-  return (data ?? []).map((p) => p.id);
-}
-
-async function getInterviewIds(projectIds: string[]): Promise<string[]> {
-  if (projectIds.length === 0) return [];
-  const { data } = await supabaseAdmin
-    .from("interviews")
-    .select("id")
-    .in("projectId", projectIds);
-  return (data ?? []).map((i) => i.id);
+async function getProjectIds(userId: string, orgId: string, projectId?: string) {
+  let query = supabaseAdmin.from("projects").select("id").eq("organizationId", orgId);
+  if (projectId) query = query.eq("id", projectId);
+  const { data, error } = await query;
+  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  const ids = await filterAccessibleProjectIds(supabaseAdmin, (data ?? []).map(p => p.id), userId);
+  if (projectId && !ids.length) throw new TRPCError({ code: "FORBIDDEN" });
+  return ids;
 }
 
 export const usageRouter = router({
@@ -90,118 +76,18 @@ export const usageRouter = router({
 
       const range = resolveCalendarPeriod(input.period);
 
-      // --- Templates ---
-      let templatesUsed = 0;
-      if (orgId) {
-        const pIds = await getProjectIds(orgId, input.projectId);
-        if (pIds.length > 0) {
-          const { count } = await supabaseAdmin
-            .from("interviews")
-            .select("id", { count: "exact", head: true })
-            .in("projectId", pIds)
-            .gte("createdAt", range.start.toISOString())
-            .lte("createdAt", range.end.toISOString());
-          templatesUsed = count ?? 0;
-        }
-      }
-
-      // --- Session Time ---
-      let sessionSecondsUsed = 0;
-      if (orgId) {
-        const pIds = await getProjectIds(orgId, input.projectId);
-        const iIds = await getInterviewIds(pIds);
-        if (iIds.length > 0) {
-          const { data: sessions } = await supabaseAdmin
-            .from("sessions")
-            .select("totalDurationSeconds")
-            .in("interviewId", iIds)
-            .gte("createdAt", range.start.toISOString())
-            .lte("createdAt", range.end.toISOString());
-          sessionSecondsUsed = (sessions ?? []).reduce(
-            (sum, s) => sum + ((s.totalDurationSeconds as number) ?? 0),
-            0,
-          );
-        }
-      }
-
-      // --- Seats ---
-      let seatsUsed = 1;
-      if (orgId) {
-        const { count } = await supabaseAdmin
-          .from("organization_members")
-          .select("id", { count: "exact", head: true })
-          .eq("workspaceId", orgId);
-        seatsUsed = count ?? 1;
-      }
-
-      // --- Daily breakdowns ---
-      const days: string[] = [];
-      const d = new Date(range.start);
-      while (d <= range.end) {
-        days.push(d.toISOString().slice(0, 10));
-        d.setDate(d.getDate() + 1);
-      }
-
-      const tz = input.tzOffset ?? 0;
-
-      // Sessions per day (duration)
-      const sessionsByDay: Record<string, number> = {};
-      if (orgId) {
-        const pIds = await getProjectIds(orgId, input.projectId);
-        const iIds = await getInterviewIds(pIds);
-        if (iIds.length > 0) {
-          const { data: allSessions } = await supabaseAdmin
-            .from("sessions")
-            .select("totalDurationSeconds, createdAt")
-            .in("interviewId", iIds)
-            .gte("createdAt", range.start.toISOString())
-            .lte("createdAt", range.end.toISOString());
-          for (const s of allSessions ?? []) {
-            const day = toLocalDate(s.createdAt as string, tz);
-            sessionsByDay[day] = (sessionsByDay[day] ?? 0) + ((s.totalDurationSeconds as number) ?? 0);
-          }
-        }
-      }
-
-      // Templates created per day
-      const templatesByDay: Record<string, number> = {};
-      if (orgId) {
-        const pIds = await getProjectIds(orgId, input.projectId);
-        if (pIds.length > 0) {
-          const { data: allInterviews } = await supabaseAdmin
-            .from("interviews")
-            .select("createdAt")
-            .in("projectId", pIds)
-            .gte("createdAt", range.start.toISOString())
-            .lte("createdAt", range.end.toISOString());
-          for (const iv of allInterviews ?? []) {
-            const day = toLocalDate(iv.createdAt as string, tz);
-            templatesByDay[day] = (templatesByDay[day] ?? 0) + 1;
-          }
-        }
-      }
-
-      const daily = days.map((day) => ({
-        date: day,
-        aiTokens: 0,
-        sessionMinutes: Math.round((sessionsByDay[day] ?? 0) / 60),
-        templates: templatesByDay[day] ?? 0,
-      }));
-
-      return {
-        periodStart: range.start.toISOString(),
-        periodEnd: range.end.toISOString(),
-        templates: {
-          used: templatesUsed,
-        },
-        sessionTime: {
-          usedSeconds: sessionSecondsUsed,
-        },
-        seats: {
-          used: seatsUsed,
-        },
-        daily,
+      const { data, error } = await supabaseAdmin.rpc("workspace_usage", {
+        actor: userId, target_org: orgId ?? null, target_project: input.projectId ?? null,
+        period_start: range.start.toISOString(), period_end: range.end.toISOString(),
+        offset_minutes: input.tzOffset ?? 0,
+      });
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      if (!data) throw new TRPCError({ code: "FORBIDDEN" });
+      const usage = data as {
+        templates: { used: number }; sessionTime: { usedSeconds: number }; seats: { used: number };
+        daily: { date: string; aiTokens: number; sessionMinutes: number; templates: number }[];
       };
+      return { ...usage, periodStart: range.start.toISOString(), periodEnd: range.end.toISOString() };
     }),
 
   tokenTransactions: protectedProcedure
@@ -219,34 +105,22 @@ export const usageRouter = router({
 
       const range = resolveCalendarPeriod(input.period);
 
-      const pIds = await getProjectIds(orgId, input.projectId);
-      const iIds = await getInterviewIds(pIds);
-      if (iIds.length === 0) return [];
+      const pIds = await getProjectIds(userId, orgId, input.projectId);
+      if (pIds.length === 0) return [];
 
-      const { data: sessions } = await supabaseAdmin
+      const { data: sessions, error } = await supabaseAdmin
         .from("sessions")
-        .select("id, interviewId, participantName, participantEmail, totalDurationSeconds, status, createdAt")
-        .in("interviewId", iIds)
+        .select("id, interview:interviews!inner(title,projectId), participantName, participantEmail, totalDurationSeconds, status, createdAt")
+        .in("interview.projectId", pIds)
         .gte("createdAt", range.start.toISOString())
         .lte("createdAt", range.end.toISOString())
         .order("createdAt", { ascending: false })
         .limit(200);
 
-      const uniqueIvIds = Array.from(new Set((sessions ?? []).map((s) => s.interviewId as string)));
-      const ivTitleMap: Record<string, string> = {};
-      if (uniqueIvIds.length > 0) {
-        const { data: ivs } = await supabaseAdmin
-          .from("interviews")
-          .select("id, title")
-          .in("id", uniqueIvIds);
-        for (const iv of ivs ?? []) {
-          ivTitleMap[iv.id as string] = iv.title as string;
-        }
-      }
-
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       return (sessions ?? []).map((s) => ({
         id: s.id as string,
-        interviewTitle: ivTitleMap[s.interviewId as string] ?? "Unknown",
+        interviewTitle: (s.interview as unknown as { title: string }).title ?? "Unknown",
         participant: (s.participantName as string) || (s.participantEmail as string) || "Anonymous",
         durationSeconds: (s.totalDurationSeconds as number) ?? 0,
         status: s.status as string,
@@ -263,40 +137,19 @@ export const usageRouter = router({
 
       const range = resolveCalendarPeriod(input.period);
 
-      const pIds = await getProjectIds(orgId, input.projectId);
+      const pIds = await getProjectIds(userId, orgId, input.projectId);
       if (pIds.length === 0) return [];
 
-      const { data: projects } = await supabaseAdmin
-        .from("projects")
-        .select("id, name")
-        .in("id", pIds);
-      const projNameMap: Record<string, string> = {};
-      for (const p of projects ?? []) {
-        projNameMap[p.id as string] = p.name as string;
-      }
-
-      const { data: interviews } = await supabaseAdmin
+      const { data: interviews, error } = await supabaseAdmin
         .from("interviews")
-        .select("id, title, projectId, chatEnabled, voiceEnabled, videoEnabled, createdAt")
+        .select("id, title, project:projects(name), sessions(count), chatEnabled, voiceEnabled, videoEnabled, createdAt")
         .in("projectId", pIds)
         .gte("createdAt", range.start.toISOString())
         .lte("createdAt", range.end.toISOString())
         .order("createdAt", { ascending: false })
         .limit(200);
 
-      const ivIds = (interviews ?? []).map((i) => i.id as string);
-      const sessionCounts: Record<string, number> = {};
-      if (ivIds.length > 0) {
-        const { data: sessions } = await supabaseAdmin
-          .from("sessions")
-          .select("interviewId")
-          .in("interviewId", ivIds);
-        for (const s of sessions ?? []) {
-          const key = s.interviewId as string;
-          sessionCounts[key] = (sessionCounts[key] ?? 0) + 1;
-        }
-      }
-
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       return (interviews ?? []).map((iv) => {
         const channels: string[] = [];
         if (iv.chatEnabled) channels.push("Chat");
@@ -305,9 +158,9 @@ export const usageRouter = router({
         return {
           id: iv.id as string,
           title: iv.title as string,
-          projectName: projNameMap[iv.projectId as string] ?? "Unknown",
+          projectName: (iv.project as unknown as { name: string } | null)?.name ?? "Unknown",
           channels: channels.length > 0 ? channels : ["Chat"],
-          sessionCount: sessionCounts[iv.id as string] ?? 0,
+          sessionCount: iv.sessions?.[0]?.count ?? 0,
           createdAt: iv.createdAt as string,
         };
       });

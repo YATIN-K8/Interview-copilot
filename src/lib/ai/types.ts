@@ -13,6 +13,7 @@ export interface GenerationParams {
   temperature?: number;
   maxTokens?: number;
   stream?: boolean;
+  json?: boolean;
 }
 
 export interface LLMResponse {

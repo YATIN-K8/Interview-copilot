@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 type FunctionalRelayEvent =
   | { type: "ready"; delay?: number; sessionId?: string }
   | { type: "close"; delay?: number; code?: number; reason?: string }
-  | { type: "json"; delay?: number; message: Record<string, unknown> };
+  | { type: "json"; delay?: number; holdUntilRelease?: boolean; message: Record<string, unknown> };
 
 type FunctionalScenario = Record<string, { events: FunctionalRelayEvent[] }>;
 
@@ -127,7 +127,7 @@ const functionalScenarios: Record<FunctionalScenarioId, FunctionalScenario> = {
         { type: "json", delay: 320, message: { type: "interrupt" } },
         {
           type: "json",
-          delay: 1_000,
+          holdUntilRelease: true,
           message: {
             type: "tts_text",
             data: {
@@ -135,7 +135,7 @@ const functionalScenarios: Record<FunctionalScenarioId, FunctionalScenario> = {
             },
           },
         },
-        { type: "json", delay: 1_050, message: { type: "tts_ended" } },
+        { type: "json", holdUntilRelease: true, message: { type: "tts_ended" } },
       ],
     },
     "/ws/openai-voice": {
@@ -145,7 +145,7 @@ const functionalScenarios: Record<FunctionalScenarioId, FunctionalScenario> = {
 };
 
 function installFunctionalRelayMocks(scenario: FunctionalScenario) {
-  const normalizePath = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
+  const normalizePath = (pathname: string) => pathname.replace(/(?<!\/)\/+$/, "") || "/";
   const relayPaths = new Set(["/ws/voice", "/ws/openai-voice"]);
 
   window.__functionalRelayConnections = [];
@@ -203,6 +203,14 @@ function installFunctionalRelayMocks(scenario: FunctionalScenario) {
       if (parsed?.type === "init" && !this.scheduled) {
         this.scheduled = true;
         for (const event of this.events) {
+          // The browser test releases the reply after checking the pending UI.
+          // CI scheduling should not decide whether the reply beats the assertion.
+          if (event.type === "json" && event.holdUntilRelease) {
+            window.addEventListener("functional-release-reply", () => {
+              if (this.readyState !== 3) this.onmessage?.({ data: JSON.stringify(event.message) });
+            }, { once: true });
+            continue;
+          }
           setTimeout(() => {
             if (this.readyState === 3) return;
 

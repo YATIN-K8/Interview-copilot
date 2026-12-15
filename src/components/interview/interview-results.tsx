@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { CodeBlock } from "@/components/code-editor/code-block";
 import { useOrg } from "@/components/org-provider";
 import { SessionRow, SessionsTable } from "@/components/session/sessions-table";
@@ -52,7 +53,6 @@ import {
   UserCheck,
   Users,
   Volume2,
-  X,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 interface QuestionEvaluation {
@@ -399,6 +399,7 @@ function SessionDetail({
     | {
       keyInsights?: string[];
       notableQuotes?: string[];
+      unscoredCriteria?: string[];
       criteriaEvaluations?: {
         name: string;
         score: number;
@@ -423,6 +424,7 @@ function SessionDetail({
   const keyInsights = Array.isArray(insightsData)
     ? insightsData
     : (insightsData?.keyInsights ?? []);
+  const unscored = Array.isArray(insightsData) ? [] : (insightsData?.unscoredCriteria ?? []);
   const criteriaEvaluations = Array.isArray(insightsData)
     ? []
     : (insightsData?.criteriaEvaluations ?? []);
@@ -634,15 +636,15 @@ function SessionDetail({
                                 r="42"
                                 fill="none"
                                 stroke={
-                                  parseFloat(avgQuestionScore) >= 7
+                                  Number.parseFloat(avgQuestionScore) >= 7
                                     ? "hsl(142, 60%, 45%)"
-                                    : parseFloat(avgQuestionScore) >= 4
+                                    : Number.parseFloat(avgQuestionScore) >= 4
                                       ? "hsl(24, 80%, 55%)"
                                       : "hsl(var(--destructive))"
                                 }
                                 strokeWidth="8"
                                 strokeLinecap="round"
-                                strokeDasharray={`${parseFloat(avgQuestionScore) * 10 * 2.64} 264`}
+                                strokeDasharray={`${Number.parseFloat(avgQuestionScore) * 10 * 2.64} 264`}
                               />
                             </svg>
                             <span className="text-2xl font-bold">
@@ -793,7 +795,7 @@ function SessionDetail({
             )}
 
             {/* Assessment Scores */}
-            {criteriaEvaluations.length > 0 && (
+            {(criteriaEvaluations.length > 0 || unscored.length > 0) && (
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -802,6 +804,11 @@ function SessionDetail({
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
+                  {unscored.length > 0 && (
+                    <p className="text-sm text-muted-foreground break-words">
+                      <strong>Unscored criteria</strong> — {unscored.join(", ")}. Review the transcript before making a decision.
+                    </p>
+                  )}
                   {criteriaEvaluations.map((ce, i) => (
                     <div key={i} className="space-y-1.5">
                       <div className="flex items-center justify-between">
@@ -1532,24 +1539,17 @@ function SessionDetail({
 
       {/* Lightbox overlay for whiteboard drawings */}
       {lightboxImg && (
-        <div
-          className="!m-0 fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm"
-          onClick={() => setLightboxImg(null)}
-        >
-          <button
-            className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white transition-colors hover:bg-white/20"
-            onClick={() => setLightboxImg(null)}
-          >
-            <X className="h-5 w-5" />
-          </button>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lightboxImg.src}
-            alt={lightboxImg.alt}
-            className="max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+        <Dialog open onOpenChange={(open) => { if (!open) setLightboxImg(null); }}>
+          <DialogContent aria-describedby={undefined} className="w-fit max-w-[90vw] border-none bg-black p-0 text-white">
+            <DialogTitle className="sr-only">{lightboxImg.alt || "Screenshot"}</DialogTitle>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightboxImg.src}
+              alt={lightboxImg.alt}
+              className="max-h-[90vh] max-w-[90vw] rounded-lg shadow-2xl"
+            />
+          </DialogContent>
+        </Dialog>
       )}
     </div>
   );

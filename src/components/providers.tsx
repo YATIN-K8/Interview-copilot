@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SessionProvider } from "next-auth/react";
+import { SessionProvider, useSession } from "next-auth/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { trpc } from "@/lib/trpc/client";
@@ -18,6 +18,18 @@ function getBaseUrl() {
 }
 
 export function Providers({ children }: { children: React.ReactNode }) {
+  return <SessionProvider><SessionCache>{children}</SessionCache></SessionProvider>;
+}
+
+function SessionCache({ children }: { children: React.ReactNode }) {
+  const { data, status } = useSession();
+  // Mount forms once the account scope is known so session hydration cannot erase input.
+  const accountId = (data?.user as { id?: string } | undefined)?.id;
+  if (status === "loading" && !accountId) return null;
+  return <AccountProviders key={accountId ?? "signed-out"}>{children}</AccountProviders>;
+}
+
+function AccountProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const [trpcClient] = useState(() =>
     trpc.createClient({
@@ -31,7 +43,6 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <SessionProvider>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
@@ -51,6 +62,5 @@ export function Providers({ children }: { children: React.ReactNode }) {
           </AuthProvider>
         </QueryClientProvider>
       </trpc.Provider>
-    </SessionProvider>
   );
 }

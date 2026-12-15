@@ -1,5 +1,6 @@
+import { admitGeneration } from "@/lib/ai/personal";
 import { serverTrpc } from "@/lib/trpc/server";
-import { currentHost, prepareMeet, hostResponse, syncMeetReport } from "@/lib/human-meet";
+import { currentHost, prepareMeet, hostResponse, syncMeetReport, MeetInterviewEndedError } from "@/lib/human-meet";
 import { getAuthUser } from "@/lib/auth";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
@@ -21,7 +22,7 @@ import {
   listEvents,
 } from "@/lib/interviewer-db";
 import { analyzeJD, generateCopilotQuestions, evaluateInterview } from "@/lib/interviewer-ai";
-import { generationAllowance, reserveUsage } from "@/lib/usage-admission";
+import { reserveLiveStart } from "@/lib/ai/live";
 
 // POST /api/interviewer/interview?action=start
 // POST /api/interviewer/interview?action=quick-launch
@@ -87,8 +88,18 @@ export async function POST(req: NextRequest) {
   const user = await getAuthUser();
   const userId = user?.id;
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const pilotOwner = process.env.MEET_PILOT_OWNER_EMAIL?.trim().toLowerCase();
+  if (pilotOwner && user.email?.toLowerCase() !== pilotOwner) {
+    return NextResponse.json({ error: "This workspace is private." }, { status: 403 });
+  }
+  const ownerStart = Boolean(pilotOwner) && userId === process.env.MEET_PILOT_OWNER_ID?.trim();
 
   try {
+    if (action && ["suggest","flag","complete","event"].includes(action)) {
+      const target = searchParams.get("interview_id");
+      if (!target || !await canAccessHumanInterview(await getInterview(target),userId))
+        return NextResponse.json({error:"Interview unavailable"},{status:404});
+    }
     if (action === "saved-report") {
       const { candidate_id } = await req.json();
       const interview = await getInterviewByCandidate(candidate_id);
@@ -106,8 +117,8 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Interview unavailable" }, { status: 403 });
       if (action === "open-meet" && !existing?.meet_room_slug)
         return NextResponse.json({ error: "This interview has no linked Meet room." }, { status: 404 });
-      if (!existing) {
-        const delay = await reserveUsage(userId, "starts");
+      if (!existing && !ownerStart) {
+        const delay = await reserveLiveStart(userId);
         if (delay) return NextResponse.json({ error: "Interview start allowance reached." }, { status: 429, headers: { "Retry-After": String(delay) } });
       }
       const interview = existing ?? await upsertInterview({
@@ -135,8 +146,8 @@ export async function POST(req: NextRequest) {
         const api = await serverTrpc();
         const source = await api.interview.getById({ id: antifirm_interview_id });
         const brief = [source.title, source.description, source.objective].filter(Boolean).join("\n");
-        if (!await humanReportForSource(source.id, userId)) {
-          const delay = await reserveUsage(userId, "starts");
+        if (!ownerStart && !await humanReportForSource(source.id, userId)) {
+          const delay = await reserveLiveStart(userId);
           if (delay) return NextResponse.json({ error: "Interview start allowance reached." }, { status: 429, headers: { "Retry-After": String(delay) } });
         }
         const room = await reserveHumanInterview(source.id, userId, source.title, brief);
@@ -155,7 +166,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Provide a stable UUID in Idempotency-Key for manual quick launch." }, { status: 400 });
       }
       const existingLaunch = await getManualHumanInterview(userId, launch.data);
-      const startDelay = existingLaunch ? 0 : await reserveUsage(userId, "starts");
+      const startDelay = existingLaunch || ownerStart ? 0 : await reserveLiveStart(userId);
       if (startDelay) return NextResponse.json({ error: "Interview start allowance reached." }, { status: 429, headers: { "Retry-After": String(startDelay) } });
 
       let rubric: Record<string, unknown> = {
@@ -171,10 +182,10 @@ export async function POST(req: NextRequest) {
       };
 
       if (!existingLaunch && typeof job_description === "string" && job_description.trim().length >= 20) {
-        const limited = await generationAllowance(user);
+        const { personal, limited } = await admitGeneration(user);
         if (limited) return limited;
         try {
-          const analyzed = await analyzeJD(
+          const analyzed = await analyzeJD(personal,
             job_description,
             role_title ?? interview_title ?? "Role",
           );
@@ -219,7 +230,7 @@ export async function POST(req: NextRequest) {
       const body = await req.json();
       if (typeof body.transcript === "string" && body.transcript.length > 40000)
         return NextResponse.json({ error: "Transcript is too long." }, { status: 413 });
-      const limited = await generationAllowance(user);
+      const { personal, limited } = await admitGeneration(user,"copilot");
       if (limited) return limited;
       const interview = await getInterview(interviewId);
       if (!interview) return NextResponse.json({ error: "Interview not found" }, { status: 404 });
@@ -230,7 +241,7 @@ export async function POST(req: NextRequest) {
       const role = await getRole(candidate.role_id);
       if (!role) return NextResponse.json({ error: "Role not found" }, { status: 404 });
 
-      const suggestions = await generateCopilotQuestions(
+      const suggestions = await generateCopilotQuestions(personal,
         body.current_section ?? "common_core",
         role.role_category,
         { ...role.rubric, jd_text: role.jd_raw },
@@ -281,11 +292,11 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(saved);
       }
 
-      const limited = await generationAllowance(user);
+      const { personal, limited } = await admitGeneration(user,"report");
       if (limited) return limited;
 
       // Score the interview
-      const evaluation = await evaluateInterview(
+      const evaluation = await evaluateInterview(personal,
         { ...role.rubric, jd_text: role.jd_raw },
         (candidate.parsed_resume ?? {}) as Record<string, unknown>,
         (interview.interviewer_flags as unknown[]) ?? [],
@@ -354,6 +365,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "Unknown action" }, { status: 400 });
   } catch (e: unknown) {
+    if (e instanceof MeetInterviewEndedError) {
+      return NextResponse.json({ error: e.message, code: "MEET_INTERVIEW_ENDED" }, { status: 409 });
+    }
     return NextResponse.json({ error: String(e) }, { status: 500 });
   }
 }

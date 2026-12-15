@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { WebSocket } from "ws";
 
-type RelayTicket = { sessionId: string; ownerId?: string; scopeId?: string };
+type RelayTicket = { sessionId: string; ownerId?: string; scopeId?: string; personal?: {speech:boolean} };
 export type ChargeVoiceTurn = () => Promise<void>;
 const noCharge: ChargeVoiceTurn = async () => {};
 
@@ -88,6 +88,8 @@ export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): P
 
   return async () => {
     if (performance.now() >= end) { expire(); throw new Error("Interview ended"); }
+    // Personal model requests are charged by the app after checking the active binding.
+    if (ticket.personal?.speech) return;
     try {
       const response = await supabase("rpc/reserve_interview_usage", {
         method: "POST", body: JSON.stringify({

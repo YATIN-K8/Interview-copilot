@@ -423,7 +423,7 @@ export function QuestionCard({
           {dragProps && (
             <div
               className="mt-0.5 shrink-0 cursor-grab active:cursor-grabbing"
-              onMouseDown={(e) => e.stopPropagation()}
+              aria-hidden="true"
             >
               <GripVertical className="h-4 w-4 text-muted-foreground/40 transition-colors group-hover:text-muted-foreground" />
             </div>
@@ -431,7 +431,15 @@ export function QuestionCard({
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
             {index + 1}
           </span>
-          <div className="flex-1 cursor-pointer" onClick={onStartEdit}>
+          <div className="flex-1 cursor-pointer" role="button" tabIndex={0}
+            onClick={onStartEdit}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onStartEdit();
+              }
+            }}>
             <p className="font-medium">
               {data.text || (
                 <span className="italic text-muted-foreground">

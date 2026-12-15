@@ -52,7 +52,7 @@ export default function RoleDetail() {
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [roleId])
+  useEffect(() => { void load() }, [roleId])
 
   async function handleAddCandidate(e: React.FormEvent) {
     e.preventDefault()
@@ -61,7 +61,7 @@ export default function RoleDetail() {
     setShowAdd(false)
     setAddForm({ name: '', email: '', source: 'manual' })
     setUploadStatus('Candidate added. Now upload their resume below.')
-    load()
+    await load()
   }
 
   async function handleFileUpload(file: File, candidateId?: string) {
@@ -71,13 +71,13 @@ export default function RoleDetail() {
     try {
       const result = await apiClient.uploadResume(cid, file)
       setUploadStatus(`✓ Parsed: ${result.total_claims} claims found (${result.claims_with_evidence} with evidence). Click "Score" to compute Fit Score.`)
-      load()
+      await load()
     } catch { setUploadStatus('Upload failed.') }
   }
 
   async function handleScore(candidateId: string) {
     setScoring(candidateId)
-    try { await apiClient.scoreCandidate(candidateId); load() } catch (_) {}
+    try { await apiClient.scoreCandidate(candidateId); await load() } catch (_) {}
     setScoring(null)
   }
 
@@ -100,17 +100,17 @@ export default function RoleDetail() {
           <form onSubmit={handleAddCandidate}>
             <div className="grid-3">
               <div className="form-group">
-                <label className="form-label">Name</label>
+                <label htmlFor="cand-name" className="form-label">Name</label>
                 <input id="cand-name" className="form-input" required placeholder="Full Name"
                   value={addForm.name} onChange={e => setAddForm(f => ({ ...f, name: e.target.value }))} />
               </div>
               <div className="form-group">
-                <label className="form-label">Email (optional)</label>
+                <label htmlFor="cand-email" className="form-label">Email (optional)</label>
                 <input id="cand-email" className="form-input" placeholder="email@example.com"
                   value={addForm.email} onChange={e => setAddForm(f => ({ ...f, email: e.target.value }))} />
               </div>
               <div className="form-group">
-                <label className="form-label">Source</label>
+                <label htmlFor="cand-source" className="form-label">Source</label>
                 <select id="cand-source" className="form-select"
                   value={addForm.source} onChange={e => setAddForm(f => ({ ...f, source: e.target.value }))}>
                   <option value="manual">Manual Upload</option>
@@ -130,7 +130,14 @@ export default function RoleDetail() {
             {uploadStatus}
           </div>
         )}
-        <div
+        <div role="button" tabIndex={0}
+                aria-label="Upload resume"
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
           id="upload-zone"
           className={`upload-zone ${dragOver ? 'drag-over' : ''}`}
           onClick={() => fileRef.current?.click()}
@@ -139,7 +146,7 @@ export default function RoleDetail() {
           onDrop={e => {
             e.preventDefault(); setDragOver(false)
             const file = e.dataTransfer.files[0]
-            if (file) handleFileUpload(file)
+            if (file) void handleFileUpload(file)
           }}
         >
           <div className="upload-icon"><UploadCloud size={32} opacity={0.6} /></div>
@@ -147,7 +154,7 @@ export default function RoleDetail() {
           <div className="upload-hint">PDF or DOCX · Max 10MB · Add candidate first to assign</div>
         </div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.doc" style={{ display: 'none' }}
-          onChange={e => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }} />
+          onChange={e => { const f = e.target.files?.[0]; if (f) void handleFileUpload(f) }} />
       </div>
 
       {/* Candidates table */}

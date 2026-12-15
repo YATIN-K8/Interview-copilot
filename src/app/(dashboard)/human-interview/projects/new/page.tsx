@@ -128,7 +128,7 @@ export default function CreateProjectPage() {
                 </div>
               ))}
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1.5">Headcount</label>
+                <label htmlFor="headcount" className="block text-sm font-medium text-foreground mb-1.5">Headcount</label>
                 <input id="headcount" type="number" min={1} className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" value={project.headcount} onChange={(e) => setProject((p) => ({ ...p, headcount: +e.target.value }))} />
               </div>
             </div>
@@ -138,7 +138,7 @@ export default function CreateProjectPage() {
           <div className="rounded-2xl border border-border bg-card p-6">
             <h2 className="text-base font-semibold mb-5">Role & Job Description</h2>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-foreground mb-1.5">Role Title</label>
+              <label htmlFor="role-title" className="block text-sm font-medium text-foreground mb-1.5">Role Title</label>
               <input id="role-title" className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" placeholder="e.g. Senior ML Engineer" value={role.title} onChange={(e) => setRole((r) => ({ ...r, title: e.target.value }))} />
             </div>
 
@@ -157,7 +157,14 @@ export default function CreateProjectPage() {
                 placeholder="Paste the full job description here. AI will extract must-haves, skills, and scoring rubric..."
                 value={role.jd_text} onChange={(e) => setRole((r) => ({ ...r, jd_text: e.target.value }))} />
             ) : (
-              <div
+              <div role="button" tabIndex={0}
+                aria-label="Upload job description"
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+                    event.preventDefault()
+                    event.currentTarget.click()
+                  }
+                }}
                 className="border-2 border-dashed border-border rounded-xl p-10 flex flex-col items-center justify-center cursor-pointer hover:border-primary/40 transition-colors"
                 onClick={() => document.getElementById("jd-file-picker")?.click()}
               >

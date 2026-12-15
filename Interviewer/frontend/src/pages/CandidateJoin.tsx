@@ -1,12 +1,13 @@
+import { useVideoTiles, useSidePanel } from '../components/meeting-controls'
 /**
  * CandidateJoin — The page candidates open when they receive the interview link.
  * Uses LiveKit for native WebRTC video — no iframes.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { apiClient } from '../api/client'
-import { Sparkles, Mic, Video, VideoOff, MicOff, Loader2, PhoneOff, MessageSquare, Send, X, User, Pin, PinOff, MonitorUp } from 'lucide-react'
+import { Mic, Video, VideoOff, MicOff, Loader2, PhoneOff, MessageSquare, Send, X, User, MonitorUp } from 'lucide-react'
 import {
   LiveKitRoom,
   VideoTrack,
@@ -42,32 +43,7 @@ function CandidateVideoGrid() {
   const isSingle = cameraTracks.length === 1 && screenShareTracks.length === 0
   const totalTracks = cameraTracks.length + screenShareTracks.length
 
-  const [pinnedId, setPinnedId] = useState<string | null>(null)
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
-  const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 })
-  const [isDragging, setIsDragging] = useState(false)
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true)
-    dragStart.current = { x: e.clientX, y: e.clientY, offsetX: dragOffset.x, offsetY: dragOffset.y }
-  }
-
-  useEffect(() => {
-    if (!isDragging) return
-    const handleMouseMove = (e: MouseEvent) => {
-      setDragOffset({
-        x: dragStart.current.offsetX + (e.clientX - dragStart.current.x),
-        y: dragStart.current.offsetY + (e.clientY - dragStart.current.y)
-      })
-    }
-    const handleMouseUp = () => setIsDragging(false)
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isDragging])
+  const { pinnedId, dragOffset, isDragging, handlePointerDown, pinButton } = useVideoTiles()
 
   const actualPinnedId = pinnedId || (totalTracks > 1 ? (screenShareTracks[0]?.participant?.identity || cameraTracks.find(t => t.participant?.identity !== localParticipant?.identity)?.participant?.identity || null) : null)
 
@@ -93,12 +69,12 @@ function CandidateVideoGrid() {
           return (
             <div key={id} 
               className={`ws-meeting-tile ${isPinned ? 'pinned' : isUnpinned ? 'unpinned' : ''}`}
-              onMouseDown={isUnpinned ? handleMouseDown : undefined}
+              onPointerDown={isUnpinned ? handlePointerDown : undefined}
               style={{
                 position: actualPinnedId ? 'absolute' : 'relative',
                 background: '#111113', overflow: 'hidden',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0,
-                transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
+                touchAction: isUnpinned ? "none" : undefined, transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
                 cursor: isUnpinned ? (isDragging ? 'grabbing' : 'grab') : 'default',
             }}>
               {hasTrack ? (
@@ -130,16 +106,7 @@ function CandidateVideoGrid() {
                 {isLocal ? `${p?.name || 'You'} (You)` : (p?.name || 'Interviewer')}
               </div>
               {/* Pin button */}
-              <button 
-                className="pin-button"
-                onMouseDown={e => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setPinnedId(pinnedId === id ? null : id)
-                }}
-              >
-                {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-              </button>
+              {pinButton(id, !!isUnpinned)}
             </div>
           )
         })}
@@ -155,12 +122,12 @@ function CandidateVideoGrid() {
           return (
             <div key={id} 
               className={`ws-meeting-tile ${isPinned ? 'pinned' : isUnpinned ? 'unpinned' : ''}`}
-              onMouseDown={isUnpinned ? handleMouseDown : undefined}
+              onPointerDown={isUnpinned ? handlePointerDown : undefined}
               style={{
                 position: actualPinnedId ? 'absolute' : 'relative',
                 background: '#111113', overflow: 'hidden',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0,
-                transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
+                touchAction: isUnpinned ? "none" : undefined, transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
                 cursor: isUnpinned ? (isDragging ? 'grabbing' : 'grab') : 'default',
             }}>
               {hasTrack && (
@@ -171,16 +138,7 @@ function CandidateVideoGrid() {
               <div className="ws-meeting-label">
                 {p?.name || 'Screen Share'}
               </div>
-              <button 
-                className="pin-button"
-                onMouseDown={e => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setPinnedId(pinnedId === id ? null : id)
-                }}
-              >
-                {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-              </button>
+              {pinButton(id, !!isUnpinned)}
             </div>
           )
         })}
@@ -199,31 +157,7 @@ function CandidateVideoGrid() {
 function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) {
   const { chatMessages, send, isSending } = useChat()
   const [msg, setMsg] = useState('')
-  const [width, setWidth] = useState(320)
-  const isResizing = useRef(false)
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    isResizing.current = true
-    e.preventDefault()
-  }
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing.current) return
-      const newWidth = window.innerWidth - e.clientX
-      const maxW = window.innerWidth * 0.35
-      setWidth(Math.max(300, Math.min(newWidth, maxW)))
-    }
-    const handleMouseUp = () => {
-      isResizing.current = false
-    }
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [])
+  const { width, resizeHandle } = useSidePanel(320)
 
   const handleSend = async () => {
     if (!msg.trim() || isSending) return
@@ -242,12 +176,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
       position: 'relative'
     }}>
       {/* Resizer Handle */}
-      <div 
-        onMouseDown={handleMouseDown}
-        style={{
-          position: 'absolute', top: 0, bottom: 0, left: -4, width: 8, cursor: 'col-resize', zIndex: 10
-        }}
-      />
+      {resizeHandle}
       <div style={{
         padding: '16px', borderBottom: '1px solid #33333C',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between'
@@ -272,7 +201,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
             return (
               <div key={i} style={{ display: 'flex', gap: 10, flexDirection: isLocal ? 'row-reverse' : 'row' }}>
                 <div style={{
-                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
+                  width: 28, height: 28, borderRadius: '50%', background: isLocal ? 'var(--royal)' : 'rgba(50,98,217, 0.3)',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', color: isLocal ? '#fff' : '#e2e8f0',
                   flexShrink: 0, marginTop: 2
                 }}>
@@ -284,7 +213,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
                     <span style={{ fontSize: 10, color: '#64748b' }}>{timeStr}</span>
                   </div>
                   <div style={{
-                    background: isLocal ? '#9ab4f7' : 'rgba(160, 154, 247, 0.3)',
+                    background: isLocal ? 'var(--royal)' : 'rgba(50,98,217, 0.3)',
                     color: isLocal ? '#fff' : '#e2e8f0',
                     padding: '8px 12px', borderRadius: 12, fontSize: 13,
                     borderTopRightRadius: isLocal ? 2 : 12, borderTopLeftRadius: !isLocal ? 2 : 12,
@@ -310,7 +239,7 @@ function CandidateChat({ isOpen, onClose }: { isOpen: boolean, onClose: () => vo
             style={{ flex: 1, background: 'none', border: 'none', color: '#e2e8f0', fontSize: 13, outline: 'none' }} 
           />
           <button onClick={handleSend} disabled={isSending || !msg.trim()} style={{ 
-            background: msg.trim() ? '#9ab4f7' : 'transparent', border: 'none', 
+            background: msg.trim() ? 'var(--royal)' : 'transparent', border: 'none', 
             color: msg.trim() ? 'white' : '#475569', cursor: msg.trim() ? 'pointer' : 'default', 
             display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32, height: 32, borderRadius: '50%',
             transition: 'all 0.2s'
@@ -407,8 +336,8 @@ function CandidateControls({ onLeave, chatOpen, setChatOpen }: { onLeave: () => 
 
       <button onClick={() => setChatOpen(!chatOpen)} style={{
         width: 44, height: 44, borderRadius: '50%', border: 'none', cursor: 'pointer',
-        background: chatOpen ? 'rgba(160,154,247,0.2)' : 'rgba(255,255,255,0.08)',
-        color: chatOpen ? '#9ab4f7' : '#e2e8f0',
+        background: chatOpen ? 'rgba(50,98,217,0.2)' : 'rgba(255,255,255,0.08)',
+        color: chatOpen ? 'var(--accent-light)' : '#e2e8f0',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         transition: 'all 0.2s',
       }}>
@@ -472,15 +401,8 @@ export default function CandidateJoin() {
         padding: '14px 24px', borderBottom: '1px solid rgba(255,255,255,0.06)',
         background: 'rgba(255,255,255,0.02)', flexShrink: 0
       }}>
-        <div style={{
-          width: 32, height: 32, borderRadius: 8,
-          background: 'linear-gradient(135deg, #9ab4f7, #6f93ef)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center'
-        }}>
-          <Sparkles size={16} color="white" />
-        </div>
         <div>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#e2e8f0' }}>Antifirm Interview</div>
+          <img src="/antifirm-wordmark.svg" width={120} height={32} alt="Antifirm" />
           <div style={{ fontSize: 11, color: '#64748b' }}>Secure video session</div>
         </div>
         {status === 'joined' && (
@@ -531,7 +453,7 @@ export default function CandidateJoin() {
           }}>
             <div style={{
               width: 64, height: 64, borderRadius: '50%', margin: '0 auto 20px',
-              background: 'linear-gradient(135deg, #9ab4f7, #6f93ef)',
+              background: 'linear-gradient(135deg, var(--royal), #0039bd)',
               display: 'flex', alignItems: 'center', justifyContent: 'center'
             }}>
               <Video size={28} color="white" />
@@ -546,7 +468,7 @@ export default function CandidateJoin() {
             </p>
 
             {status === 'loading' ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: '#9ab4f7' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, color: 'var(--accent-light)' }}>
                 <Loader2 size={18} style={{ animation: 'spin 1s linear infinite' }} />
                 <span style={{ fontSize: 13 }}>Connecting...</span>
               </div>
@@ -564,7 +486,6 @@ export default function CandidateJoin() {
                   value={candidateName}
                   onChange={e => setCandidateName(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleJoin()}
-                  autoFocus
                   style={{
                     width: '100%', padding: '12px 16px', fontSize: 14,
                     background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
@@ -577,7 +498,7 @@ export default function CandidateJoin() {
                   disabled={!candidateName.trim()}
                   style={{
                     width: '100%', padding: '12px 0', fontSize: 14, fontWeight: 700,
-                    background: candidateName.trim() ? 'linear-gradient(135deg, #9ab4f7, #6f93ef)' : 'rgba(255,255,255,0.05)',
+                    background: candidateName.trim() ? 'linear-gradient(135deg, var(--royal), #0039bd)' : 'rgba(255,255,255,0.05)',
                     color: candidateName.trim() ? 'white' : '#475569',
                     border: 'none', borderRadius: 10,
                     cursor: candidateName.trim() ? 'pointer' : 'not-allowed',

@@ -21,10 +21,10 @@ function ChatBox() {
         {chatMessages.length===0?(<div style={{margin:"auto",color:"hsl(var(--muted-foreground))",fontSize:13,textAlign:"center"}}>No messages yet.<br/>The candidate will see messages you send here.</div>):(
           chatMessages.map((c,i)=>{const t=new Date(c.timestamp).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});return(
             <div key={i} style={{display:"flex",gap:8,flexDirection:c.from.isLocal?"row-reverse":"row"}}>
-              <div style={{width:26,height:26,borderRadius:"50%",background:c.from.isLocal?"#9ab4f7":"rgba(160,154,247,0.3)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><User size={13}/></div>
+              <div style={{width:26,height:26,borderRadius:"50%",background:c.from.isLocal?"hsl(var(--royal))":"hsl(var(--royal-icon) / 0.3)",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><User size={13}/></div>
               <div style={{display:"flex",flexDirection:"column",alignItems:c.from.isLocal?"flex-end":"flex-start",maxWidth:"75%"}}>
                 <div style={{display:"flex",gap:6,marginBottom:3}}><span style={{fontSize:11,fontWeight:600,color:"hsl(var(--foreground))"}}>{c.from.isLocal?"You":c.from.name}</span><span style={{fontSize:10,color:"hsl(var(--muted-foreground))"}}>{t}</span></div>
-                <div style={{background:c.from.isLocal?"#9ab4f7":"rgba(160,154,247,0.2)",color:c.from.isLocal?"#fff":"hsl(var(--foreground))",padding:"7px 11px",borderRadius:10,fontSize:13,lineHeight:1.4,wordBreak:"break-word"}}>{c.message}</div>
+                <div style={{background:c.from.isLocal?"hsl(var(--royal))":"hsl(var(--royal-icon) / 0.2)",color:c.from.isLocal?"#fff":"hsl(var(--foreground))",padding:"7px 11px",borderRadius:10,fontSize:13,lineHeight:1.4,wordBreak:"break-word"}}>{c.message}</div>
               </div>
             </div>
           );})
@@ -34,7 +34,7 @@ function ChatBox() {
       <div style={{padding:"10px 14px",borderTop:"1px solid hsl(var(--foreground) / 0.07)"}}>
         <div style={{display:"flex",background:"hsl(var(--foreground) / 0.04)",borderRadius:20,padding:"4px 4px 4px 14px",alignItems:"center",border:"1px solid hsl(var(--foreground) / 0.09)"}}>
           <input type="text" placeholder="Send a message to candidate..." value={msg} onChange={e=>setMsg(e.target.value)} onKeyDown={e=>e.key==="Enter"&&handleSend()} style={{flex:1,background:"none",border:"none",color:"hsl(var(--foreground))",fontSize:13,outline:"none"}}/>
-          <button onClick={handleSend} disabled={isSendingChat||!msg.trim()} style={{background:msg.trim()?"#9ab4f7":"transparent",border:"none",color:msg.trim()?"white":"hsl(var(--muted-foreground))",cursor:msg.trim()&&!isSendingChat?"pointer":"default",display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,borderRadius:"50%",transition:"all 0.2s"}}><Send size={13}/></button>
+          <button onClick={handleSend} disabled={isSendingChat||!msg.trim()} style={{background:msg.trim()?"hsl(var(--royal))":"transparent",border:"none",color:msg.trim()?"white":"hsl(var(--muted-foreground))",cursor:msg.trim()&&!isSendingChat?"pointer":"default",display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,borderRadius:"50%",transition:"all 0.2s"}}><Send size={13}/></button>
         </div>
       </div>
     </div>
@@ -55,14 +55,21 @@ export default function CopilotPanel({ collapsed, onToggleCollapse, suggestions,
   const [width, setWidth] = useState(420);
   const resizing = useRef(false);
   useEffect(() => {
-    const mm = (e: MouseEvent) => { if (!resizing.current) return; setWidth(()=>Math.max(280,Math.min(window.innerWidth*0.38,window.innerWidth-e.clientX))); };
+    const mm = (e: PointerEvent) => { if (!resizing.current) return; setWidth(()=>Math.max(280,Math.min(window.innerWidth*0.38,window.innerWidth-e.clientX))); };
     const mu = () => { resizing.current=false; };
-    window.addEventListener("mousemove",mm); window.addEventListener("mouseup",mu);
-    return ()=>{ window.removeEventListener("mousemove",mm); window.removeEventListener("mouseup",mu); };
+    window.addEventListener("pointermove",mm); window.addEventListener("pointerup",mu); window.addEventListener("pointercancel", mu);
+    return ()=>{ window.removeEventListener("pointermove",mm); window.removeEventListener("pointerup",mu); window.removeEventListener("pointercancel", mu); };
   }, []);
   return (
     <div className={`ir-copilot-panel ${collapsed?"collapsed":""}`} style={collapsed?undefined:{width,flex:`0 0 ${width}px`}}>
-      {!collapsed&&<div onMouseDown={()=>{resizing.current=true;}} style={{position:"absolute",top:0,bottom:0,left:-4,width:8,cursor:"col-resize",zIndex:10}}/>}
+      {!collapsed&&<div role="separator" aria-label="Resize side panel" aria-orientation="vertical"
+          aria-valuenow={width} aria-valuemin={280} aria-valuemax={Math.max(width, typeof window === "undefined" ? width : Math.floor(window.innerWidth * 0.38))}
+          tabIndex={0} onKeyDown={event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return
+            event.preventDefault()
+            const delta = event.key === "ArrowLeft" ? 16 : -16
+            setWidth(previous => Math.max(280, Math.min(Math.max(previous, window.innerWidth * 0.38), previous + delta)))
+          }} onPointerDown={()=>{resizing.current=true;}} style={{position:"absolute",top:0,bottom:0,left:-4,width:8,touchAction: "none", cursor:"col-resize",zIndex:10}}/>}
       <div className="ir-copilot-header">
         <span className="ir-copilot-title">Interview Copilot</span>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
@@ -82,7 +89,7 @@ export default function CopilotPanel({ collapsed, onToggleCollapse, suggestions,
               width: 6,
               height: 6,
               borderRadius: "50%",
-              background: activeSpeaker === "candidate" ? "#10b981" : activeSpeaker === "interviewer" ? "#638bf1" : "hsl(var(--muted-foreground))",
+              background: activeSpeaker === "candidate" ? "#10b981" : activeSpeaker === "interviewer" ? "hsl(var(--indicator))" : "hsl(var(--muted-foreground))",
               boxShadow: activeSpeaker !== "idle" ? "0 0 8px currentColor" : "none"
             }} />
             <span>{activeSpeaker === "candidate" ? `${candidateName}` : activeSpeaker === "interviewer" ? "Interviewer" : "Auto Diarizer Active"}</span>
@@ -122,7 +129,7 @@ export default function CopilotPanel({ collapsed, onToggleCollapse, suggestions,
               <div role="region" aria-live="polite" aria-label="AI Copilot Suggestions" style={{flex:1,overflowY:"auto",padding:"4px 0",scrollbarWidth:"thin"}}>
                 {loadingSuggestions?(<div style={{textAlign:"center",padding:20}}><div className="spinner" style={{width:20,height:20,margin:"0 auto 8px"}}/><div style={{fontSize:12,color:"hsl(var(--muted-foreground))"}}>Analyzing transcript...</div></div>):suggestions.length>0?(
                   suggestions.map((s)=>(
-                    <button type="button" aria-pressed={selectedQuestion===s.question} style={{width:"100%",textAlign:"left",borderColor:selectedQuestion===s.question?"#9ab4f7":undefined}} key={s.question} className="ir-copilot-suggestion" onClick={()=>onUseSuggestion(s.question)}>
+                    <button type="button" aria-pressed={selectedQuestion===s.question} style={{width:"100%",textAlign:"left",borderColor:selectedQuestion===s.question?"hsl(var(--indicator))":undefined}} key={s.question} className="ir-copilot-suggestion" onClick={()=>onUseSuggestion(s.question)}>
                       <div className="sg-type">Follow Up · Priority {s.priority}</div>
                       <div className="sg-text">{s.question}</div>
                     </button>

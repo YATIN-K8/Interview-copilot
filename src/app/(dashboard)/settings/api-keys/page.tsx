@@ -156,7 +156,7 @@ export default function ApiKeysSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end">
             <div className="space-y-2 flex-1">
               <Label htmlFor="keyName">{isZh ? "名称" : "Name"}</Label>
               <Input
@@ -253,7 +253,7 @@ export default function ApiKeysSettingsPage() {
               </Link>
             </div>
           ) : (
-            <Table>
+            <Table className="detail-table">
               <TableHeader>
                 <TableRow>
                   <TableHead>{isZh ? "名称" : "Name"}</TableHead>
@@ -268,23 +268,23 @@ export default function ApiKeysSettingsPage() {
                 {keys.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell className="font-medium">{row.name}</TableCell>
-                    <TableCell className="font-mono text-sm text-muted-foreground">
+                    <TableCell data-label="Key" className="font-mono text-sm text-muted-foreground">
                       {maskApiKey(row.key)}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       {row.isActive ? (
                         <Badge variant="default">{isZh ? "有效" : "Active"}</Badge>
                       ) : (
                         <Badge variant="secondary">{isZh ? "已撤销" : "Revoked"}</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                    <TableCell data-label="Last used" className="text-muted-foreground text-sm whitespace-nowrap">
                       {formatDate(row.lastUsedAt, locale, isZh ? "从未" : "Never")}
                     </TableCell>
-                    <TableCell className="text-muted-foreground text-sm whitespace-nowrap">
+                    <TableCell data-label="Created" className="text-muted-foreground text-sm whitespace-nowrap">
                       {formatDate(row.createdAt, locale, "—")}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Actions">
                       <div className="flex justify-end gap-1">
                         <Button
                           variant="ghost"

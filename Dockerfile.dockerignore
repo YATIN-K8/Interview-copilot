@@ -1,0 +1,11 @@
+**
+!deploy/
+!deploy/relay/
+!deploy/relay/package.json
+!deploy/relay/package-lock.json
+!server/
+!server/*.ts
+!src/
+!src/lib/
+!src/lib/**/*.ts
+!src/lib/*.ts

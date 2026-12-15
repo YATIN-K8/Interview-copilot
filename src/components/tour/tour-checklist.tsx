@@ -9,9 +9,11 @@ import { TOUR_STEPS, TOUR_EDIT_URL_KEY, type TourStep } from "./tour-steps";
 import { readStoredValue } from "@/lib/migrated-storage";
 
 function getStepNavUrl(step: TourStep): string | null {
-  if (step.page.startsWith("/edit/")) {
+  if (step.page === "/edit") {
     try {
-      return readStoredValue(TOUR_EDIT_URL_KEY);
+      const path = readStoredValue(TOUR_EDIT_URL_KEY);
+      const editor = path?.match(/^\/interviews\/[a-zA-Z0-9-]+\/edit(?:\/|$)/)?.[0].replace(/\/$/, "");
+      return editor ? editor + "?launch=choose" : null;
     } catch {
       return null;
     }
@@ -72,6 +74,17 @@ export function TourChecklist({ open, onClose }: TourChecklistProps) {
   const handleContinue = () => {
     onClose();
     const step = TOUR_STEPS[tour.stepIndex];
+    if (step?.page === "/edit" && !document.querySelector(step.selector)) {
+      const url = getStepNavUrl(step);
+      if (url) {
+        tour.goToStep(TOUR_STEPS.findIndex(item => item.id === "choose-ai"));
+        window.location.assign(url);
+        return;
+      }
+      tour.goToStep(0);
+      router.push("/dashboard");
+      return;
+    }
     if (step && !pathname.includes(step.page)) {
       const url = getStepNavUrl(step);
       if (url) router.push(url);

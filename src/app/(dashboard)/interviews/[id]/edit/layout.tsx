@@ -90,7 +90,7 @@ export default function EditInterviewLayout({
   const id = params.id as string;
   const basePath = `/interviews/${id}/edit`;
 
-  const interview = trpc.interview.getById.useQuery({ id });
+  const interview = trpc.interview.getById.useQuery({ id }, { staleTime: 10_000 });
   const utils = trpc.useUtils();
 
   const updateMutation = trpc.interview.update.useMutation({
@@ -200,12 +200,16 @@ export default function EditInterviewLayout({
               <Badge
                 variant="outline"
                 className="cursor-pointer gap-1 border-border bg-background text-foreground hover:bg-muted"
-                onClick={() => {
-                  navigator.clipboard.writeText(
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    `${window.location.origin}/i/${(data as any).publicSlug}`,
-                  );
-                  toast({ title: t("interviewEdit.linkCopied") });
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      `${window.location.origin}/i/${(data as any).publicSlug}`,
+                    );
+                    toast({ title: t("interviewEdit.linkCopied") });
+                  } catch {
+                    toast({ title: "Could not copy link", variant: "destructive" });
+                  }
                 }}
               >
                 <Link2 className="h-3 w-3" />
@@ -282,6 +286,7 @@ export default function EditInterviewLayout({
         onClose={() => setModeModalOpen(false)}
         interviewId={id}
         interviewTitle={data.title}
+        interviewType={data.interviewType}
         publicSlug={data.isActive && !data.requireInvite ? data.publicSlug : null}
         voiceEnabled={!!data.voiceEnabled}
         chatEnabled={!!data.chatEnabled}

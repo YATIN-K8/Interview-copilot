@@ -1,4 +1,5 @@
 "use client";
+import { tileMoveHandler } from "@/lib/tile-move";
 import {   useEffect, useState, useRef } from "react";
 import { useMeeting, ChatMessage } from "./MeetingProvider";
 import { type TrackReference,
@@ -95,17 +96,17 @@ function VideoGrid() {
 
   useEffect(() => {
     if (!dragging) return;
-    const mm = (e: MouseEvent) =>
+    const mm = (e: PointerEvent) =>
       setDragOffset({
         x: dragStart.current.ox + (e.clientX - dragStart.current.x),
         y: dragStart.current.oy + (e.clientY - dragStart.current.y),
       });
     const mu = () => setDragging(false);
-    window.addEventListener("mousemove", mm);
-    window.addEventListener("mouseup", mu);
+    window.addEventListener("pointermove", mm);
+    window.addEventListener("pointerup", mu); window.addEventListener("pointercancel", mu);
     return () => {
-      window.removeEventListener("mousemove", mm);
-      window.removeEventListener("mouseup", mu);
+      window.removeEventListener("pointermove", mm);
+      window.removeEventListener("pointerup", mu); window.removeEventListener("pointercancel", mu);
     };
   }, [dragging]);
 
@@ -141,6 +142,24 @@ function VideoGrid() {
         null
       : null);
 
+  function pinButton(id: string, isUnpin: boolean) {
+    return (
+      <button
+        className="pin-button" aria-label={pinnedId === id ? "Unpin participant" : "Pin participant"}
+        aria-keyshortcuts={isUnpin ? "ArrowLeft ArrowRight ArrowUp ArrowDown Home" : undefined}
+        title={isUnpin ? "Move with arrow keys, reset with Home" : undefined}
+        onKeyDown={isUnpin ? tileMoveHandler(setDragOffset) : undefined}
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          setPinnedId(pinnedId === id ? null : id);
+        }}
+      >
+        {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
+      </button>
+    );
+  }
+
   const gridStyle: React.CSSProperties = {
     flex: 1,
     display: "grid",
@@ -173,7 +192,7 @@ function VideoGrid() {
           <div
             key={id}
             className={`ws-meeting-tile ${isPinned ? "pinned" : isUnpin ? "unpinned" : ""}`}
-            onMouseDown={
+            onPointerDown={
               isUnpin
                 ? (e) => {
                     setDragging(true);
@@ -197,6 +216,7 @@ function VideoGrid() {
               transform: isUnpin
                 ? `translate(${dragOffset.x}px,${dragOffset.y}px)`
                 : "none",
+              touchAction: isUnpin ? "none" : undefined,
               cursor: isUnpin ? (dragging ? "grabbing" : "grab") : "default",
             }}
           >
@@ -230,16 +250,7 @@ function VideoGrid() {
                 ? `${p?.name || "You"} (You)`
                 : p?.name || "Participant"}
             </div>
-            <button
-              className="pin-button"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                setPinnedId(pinnedId === id ? null : id);
-              }}
-            >
-              {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-            </button>
+            {pinButton(id, isUnpin)}
           </div>
         ),
       };
@@ -257,7 +268,7 @@ function VideoGrid() {
           <div
             key={id}
             className={`ws-meeting-tile ${isPinned ? "pinned" : isUnpin ? "unpinned" : ""}`}
-            onMouseDown={
+            onPointerDown={
               isUnpin
                 ? (e) => {
                     setDragging(true);
@@ -281,6 +292,7 @@ function VideoGrid() {
               transform: isUnpin
                 ? `translate(${dragOffset.x}px,${dragOffset.y}px)`
                 : "none",
+              touchAction: isUnpin ? "none" : undefined,
               cursor: isUnpin ? (dragging ? "grabbing" : "grab") : "default",
             }}
           >
@@ -295,16 +307,7 @@ function VideoGrid() {
               />
             )}
             <div className="ws-meeting-label">{p?.name || "Screen Share"}</div>
-            <button
-              className="pin-button"
-              onMouseDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                setPinnedId(pinnedId === id ? null : id);
-              }}
-            >
-              {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-            </button>
+            {pinButton(id, isUnpin)}
           </div>
         ),
       };

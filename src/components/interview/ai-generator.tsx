@@ -1,5 +1,6 @@
 "use client";
 
+import { focusEditField } from "@/lib/focus-edit-field";
 import { nextStepForCreatedInterview } from "@/lib/prepare-human-room";
 import dynamic from "next/dynamic";
 import { QUESTION_TYPE_STYLES } from "./question-type-styles";
@@ -322,8 +323,9 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
     streamEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [contentText]);
 
-  const createMutation = trpc.interview.create.useMutation();
-  const createQuestionMutation = trpc.question.create.useMutation();
+  const saveRequest = useRef<{ payload: string; id: string } | null>(null);
+  const createMutation = trpc.interview.saveGenerated.useMutation();
+  const utils = trpc.useUtils();
 
   /** Consume an SSE stream from generate/refine and return parsed data. */
   const consumeStream = async (response: Response): Promise<GeneratedInterview> => {
@@ -539,7 +541,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
 
     setSaving(true);
     try {
-      const interview = await createMutation.mutateAsync({
+      const template = {
         projectId,
         title: result.title,
         description: result.description,
@@ -554,13 +556,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
         followUpDepth,
         antiCheatingEnabled,
         timeLimitMinutes: Number(duration) || undefined,
-      });
-
-      await Promise.all(
-        editableQuestions.map((q, i) =>
-          createQuestionMutation.mutateAsync({
-            interviewId: interview.id,
-            order: i,
+        questions: editableQuestions.map(q => ({
             text: q.text,
             type: q.type as "OPEN_ENDED" | "SINGLE_CHOICE" | "MULTIPLE_CHOICE" | "CODING" | "WHITEBOARD" | "RESEARCH",
             description: q.description ?? undefined,
@@ -569,9 +565,14 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
             options: q.options ?? undefined,
             followUpPrompts: q.followUpPrompts ?? undefined,
             starterCode: q.type === "CODING" && q.starterCode ? q.starterCode : undefined,
-          })
-        )
-      );
+        })),
+      };
+      const payload = JSON.stringify(template);
+      if (saveRequest.current?.payload !== payload) {
+        saveRequest.current = { payload, id: crypto.randomUUID() };
+      }
+      const interview = await createMutation.mutateAsync({ ...template, requestId: saveRequest.current.id });
+      utils.interview.getById.setData({ id: interview.id }, interview);
 
       toast({ title: "Interview created!" });
       router.replace(nextStepForCreatedInterview(interview.id));
@@ -814,22 +815,22 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                             </button>
                           ) : (
                             <div className="space-y-1.5">
-                              <label className="block px-1 text-xs font-medium text-muted-foreground">Paste JD link</label>
+                              <label htmlFor="jd-source-url" className="block px-1 text-xs font-medium text-muted-foreground">Paste JD link</label>
                               <div className="flex items-center gap-1.5 rounded-md border bg-muted/50 px-2 py-1.5">
                                 <Globe className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                                <input
+                                <input id="jd-source-url"
                                   type="text"
                                   placeholder="https://..."
                                   value={jdUrlInput}
                                   onChange={(e) => setJdUrlInput(e.target.value)}
                                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleJdUrl(); } }}
                                   className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/60 outline-none"
-                                  autoFocus
+                                  ref={focusEditField}
                                 />
                                 {jdUrlInput.trim() && (
                                   <button
                                     type="button"
-                                    className="shrink-0 rounded p-0.5 text-primary hover:text-primary/80 transition-colors"
+                                    className="shrink-0 rounded p-0.5 text-primary hover:text-link transition-colors"
                                     onClick={() => handleJdUrl()}
                                   >
                                     <ArrowRight className="h-3.5 w-3.5" />
@@ -914,7 +915,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
               );
             })()}
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="duration">Duration (min)</Label>
               <Input
@@ -929,7 +930,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
             <div className="space-y-2">
               <Label>Language</Label>
               <Select value={language} onValueChange={setLanguage}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Language">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -944,7 +945,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
             <div className="space-y-2">
               <Label>Tone</Label>
               <Select value={aiTone} onValueChange={(v) => setAiTone(v as typeof aiTone)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Tone">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -959,7 +960,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
             <div className="space-y-2">
               <Label>Follow-up Depth</Label>
               <Select value={followUpDepth} onValueChange={(v) => setFollowUpDepth(v as typeof followUpDepth)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Follow-up Depth">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -984,6 +985,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                   </div>
                 </div>
                 <Switch
+                  aria-label="Chat"
                   checked={chatEnabled}
                   onCheckedChange={(v) => {
                     if (!v && !voiceEnabled) return;
@@ -1001,6 +1003,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                   </div>
                 </div>
                 <Switch
+                  aria-label="Voice"
                   checked={voiceEnabled}
                   onCheckedChange={(v) => {
                     if (!v && !chatEnabled) return;
@@ -1019,6 +1022,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                   </div>
                 </div>
                 <Switch
+                  aria-label="Video"
                   checked={videoEnabled}
                   disabled={!voiceEnabled}
                   onCheckedChange={setVideoEnabled}
@@ -1040,6 +1044,7 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                   </div>
                 </div>
                 <Switch
+                  aria-label="Enable anti-cheating"
                   checked={antiCheatingEnabled}
                   onCheckedChange={setAntiCheatingEnabled}
                 />
@@ -1335,16 +1340,16 @@ export function AIGenerator({ projectId }: { projectId?: string } = {}) {
                         </div>
                       ) : (
                         <>
-                          <div
-                            className="flex-1 cursor-pointer"
+                          <button type="button"
+                            className="flex-1 cursor-pointer text-left"
                             onClick={() => {
                               criterionSnapshotRef.current = structuredClone(editableCriteria[i]);
                               setEditingCriterionIndex(i);
                             }}
                           >
-                            <p className="text-sm font-medium">{c.name}</p>
-                            <p className="text-xs text-muted-foreground">{c.description}</p>
-                          </div>
+                            <span className="block text-sm font-medium">{c.name}</span>
+                            <span className="block text-xs text-muted-foreground">{c.description}</span>
+                          </button>
                           <div className="flex flex-col gap-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
                             <button
                               type="button"

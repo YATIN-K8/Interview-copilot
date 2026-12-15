@@ -10,7 +10,7 @@ const b64url = (input: Buffer | string) =>
 
 export async function GET(request: NextRequest) {
   const secret = process.env.API_TOKEN_SECRET;
-  if (!secret) {
+  if (!secret || secret.trim().length < 32 || secret.startsWith("change-me")) {
     return NextResponse.json(
       { error: "API_TOKEN_SECRET not configured" },
       { status: 503 },
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   });
   const email = session?.email;
   const uid = (session?.id as string | undefined) ?? undefined;
-  if (!email) {
+  if (!email || !uid) {
     return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
   }
 

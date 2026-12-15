@@ -34,9 +34,9 @@ export default function MeetingControls({ micOn, cameraOn, isScreenSharing, sttA
           <button className={`ir-ctrl-btn-icon ${showFlag?"active":""}`} onClick={()=>setShowFlag(f=>!f)} title="Flag candidate"><Flag size={18}/></button>
           {flagStatus&&!showFlag&&<div style={{position:"absolute",top:-22,left:"50%",transform:"translateX(-50%)",fontSize:10,color:"#f59e0b",whiteSpace:"nowrap"}}>Flagged!</div>}
           {showFlag&&(
-            <div style={{position:"absolute",bottom:"calc(100% + 10px)",left:"50%",transform:"translateX(-50%)",background:"hsl(var(--card))",border:"1px solid rgba(160,154,247,0.2)",borderRadius:10,padding:6,width:240,zIndex:100,boxShadow:"0 10px 30px rgba(0,0,0,0.5)"}}>
+            <div style={{position:"absolute",bottom:"calc(100% + 10px)",left:"50%",transform:"translateX(-50%)",background:"hsl(var(--card))",border:"1px solid hsl(var(--royal-icon) / 0.2)",borderRadius:10,padding:6,width:240,zIndex:100,boxShadow:"0 10px 30px rgba(0,0,0,0.5)"}}>
               {FLAG_REASONS.map(r=>(
-                <button key={r.value} onClick={()=>{onFlag(r.value);setShowFlag(false);}} style={{display:"flex",alignItems:"center",width:"100%",textAlign:"left",padding:"9px 12px",background:"none",border:"none",color:"hsl(var(--foreground))",fontSize:13,borderRadius:7,cursor:"pointer",gap:8,transition:"all 0.15s"}} onMouseEnter={e=>(e.currentTarget.style.background="rgba(160,154,247,0.15)")} onMouseLeave={e=>(e.currentTarget.style.background="none")}><Flag size={13} style={{opacity:0.6}}/>{r.label}</button>
+                <button key={r.value} onClick={()=>{onFlag(r.value);setShowFlag(false);}} style={{display:"flex",alignItems:"center",width:"100%",textAlign:"left",padding:"9px 12px",background:"none",border:"none",color:"hsl(var(--foreground))",fontSize:13,borderRadius:7,cursor:"pointer",gap:8,transition:"all 0.15s"}} onMouseEnter={e=>(e.currentTarget.style.background="hsl(var(--royal-icon) / 0.15)")} onMouseLeave={e=>(e.currentTarget.style.background="none")}><Flag size={13} style={{opacity:0.6}}/>{r.label}</button>
               ))}
             </div>
           )}

@@ -3,19 +3,20 @@ import { notFound } from "next/navigation";
 import { VoiceFunctionalHarness } from "./voice-functional-harness";
 
 interface VoiceFunctionalPageProps {
-  searchParams?: {
+  searchParams: Promise<{
     language?: string | string[];
     scenario?: string | string[];
-  };
+  }>;
 }
 
-export default function VoiceFunctionalPage({
-  searchParams,
+export default async function VoiceFunctionalPage({
+  searchParams: query,
 }: VoiceFunctionalPageProps) {
   if (process.env.ENABLE_FUNCTIONAL_TEST_PAGES !== "1") {
     notFound();
   }
 
+  const searchParams = await query;
   const languageParam = searchParams?.language;
   const scenarioParam = searchParams?.scenario;
   const language = Array.isArray(languageParam)

@@ -306,7 +306,7 @@ export class RelayConnector<TJsonMessage extends Record<string, unknown>> {
     if (this.destroyed || this.currentIndex < 0) {
       return null;
     }
-    if (this.failoverPromise) return this.failoverPromise;
+    if (this.failoverPromise !== null) return this.failoverPromise;
 
     const from = this.currentTarget;
     const disconnectedIndex = this.currentIndex;

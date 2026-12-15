@@ -342,9 +342,17 @@ function AnswerBankCard({
             "flex flex-wrap items-start gap-2 rounded-md -m-1 p-1",
             !editing && "cursor-pointer",
           )}
-          onClick={toggleExpanded}
         >
-          <div className="min-w-0 flex-1 select-text">
+          <div className="min-w-0 flex-1 select-text"
+            role="button" tabIndex={editing ? -1 : 0} aria-expanded={expanded}
+            onClick={toggleExpanded}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                toggleExpanded();
+              }
+            }}>
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <p className="text-sm font-semibold leading-relaxed">
                 {entry.questionText}
@@ -378,7 +386,6 @@ function AnswerBankCard({
           </div>
           <div
             className="flex shrink-0 items-center gap-1.5"
-            onClick={(event) => event.stopPropagation()}
           >
             {canPractice ? (
               <IconAction
@@ -412,21 +419,20 @@ function AnswerBankCard({
         </div>
 
         {!expanded ? (
-          <p
+          <button type="button"
             className={cn(
-              "text-sm leading-relaxed text-muted-foreground line-clamp-2",
+              "w-full text-left text-sm leading-relaxed text-muted-foreground line-clamp-2",
               !editing && "cursor-pointer",
             )}
             onClick={toggleExpanded}
           >
             {previewText}
-          </p>
+          </button>
         ) : (
           <>
             {editing ? (
               <div
                 className="space-y-2"
-                onClick={(event) => event.stopPropagation()}
               >
                 <RichTextEditor
                   value={draftHtml}
@@ -479,8 +485,6 @@ function AnswerBankCard({
                 {entry.audioUrl ? (
                   <div
                     className="mt-2 flex items-center gap-2"
-                    onClick={(event) => event.stopPropagation()}
-                    onKeyDown={(event) => event.stopPropagation()}
                   >
                     <Mic
                       className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
@@ -488,6 +492,8 @@ function AnswerBankCard({
                     />
                     <audio
                       controls
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => event.stopPropagation()}
                       src={entry.audioUrl}
                       className="h-8 w-full max-w-md"
                       preload="metadata"
@@ -766,7 +772,7 @@ export default function AnswerBankPage() {
           </div>
 
           <Select value={timeRange} onValueChange={setTimeRange}>
-            <SelectTrigger className="w-full sm:w-[160px]">
+            <SelectTrigger aria-label="Date range" className="w-full sm:w-[160px]">
               <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
               <SelectValue />
             </SelectTrigger>
@@ -780,7 +786,7 @@ export default function AnswerBankPage() {
           </Select>
 
           <Select value={interviewFilter} onValueChange={setInterviewFilter}>
-            <SelectTrigger className="w-full sm:w-[200px]">
+            <SelectTrigger aria-label="Interview" className="w-full sm:w-[200px]">
               <Briefcase className="mr-2 h-4 w-4 text-muted-foreground" />
               <SelectValue />
             </SelectTrigger>

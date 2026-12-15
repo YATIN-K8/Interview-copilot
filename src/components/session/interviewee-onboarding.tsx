@@ -1,5 +1,6 @@
 "use client";
 
+import { preloadLocalSpeech } from "@/lib/voice/local-speech";
 import { PreparingScreen } from "@/components/session/preparing-screen";
 import {
   AlertDialog,
@@ -11,7 +12,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { AntifirmLogo } from "@/components/ui/antifirm-logo";
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -513,12 +514,10 @@ function MicCheck({
     getSpeechSynthesisApi()?.cancel();
   }, [getSpeechSynthesisApi]);
 
-  const startListening = useCallback((quiet = false) => {
-    forwardingAudioRef.current = !quiet;
-    if (!quiet) {
-      setPhase("listening");
-      setTranscript("");
-    }
+  const startListening = useCallback(() => {
+    forwardingAudioRef.current = false;
+    setTranscript("");
+    let sentAudio = false;
 
     let lastAsrText = "";
     let handled = false;
@@ -559,6 +558,10 @@ function MicCheck({
             autoGainControl: true,
           },
         });
+        if (handled || relayConnectorRef.current !== connector) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
         micStreamRef.current = stream;
 
         const ctx = new AudioContext({ sampleRate: 16000 });
@@ -581,8 +584,12 @@ function MicCheck({
         `;
         const blob = new Blob([workletCode], { type: "application/javascript" });
         const workletUrl = URL.createObjectURL(blob);
-        await ctx.audioWorklet.addModule(workletUrl);
-        URL.revokeObjectURL(workletUrl);
+        try {
+          await ctx.audioWorklet.addModule(workletUrl);
+        } finally {
+          URL.revokeObjectURL(workletUrl);
+        }
+        if (handled || relayConnectorRef.current !== connector) return;
 
         const source = ctx.createMediaStreamSource(stream);
         const worklet = new AudioWorkletNode(ctx, "mic-processor");
@@ -590,7 +597,7 @@ function MicCheck({
         worklet.connect(ctx.destination);
 
         worklet.port.onmessage = (e) => {
-          if (handled || !forwardingAudioRef.current || !relayConnectorRef.current?.isReady) return;
+          if (handled || !forwardingAudioRef.current || relayConnectorRef.current !== connector || !connector.isReady) return;
           const input = e.data as Float32Array;
           const pcm = new Int16Array(input.length);
           for (let i = 0; i < input.length; i++) {
@@ -601,7 +608,11 @@ function MicCheck({
           for (let i = 0; i < bytes.length; i++) {
             hex += bytes[i].toString(16).padStart(2, "0");
           }
-          relayConnectorRef.current?.sendJson({ type: "audio", data: hex });
+          // The local greeting can finish before the relay and capture worklet connect.
+          if (connector.sendJson({ type: "audio", data: hex }) && !sentAudio) {
+            sentAudio = true;
+            setPhase("listening");
+          }
         };
       } catch {
         finish("");
@@ -694,16 +705,17 @@ function MicCheck({
       return;
     }
 
-    startListening(true);
+    startListening();
     setPhase("playing");
 
     if (!language || /^en(?:-|$)/i.test(language)) {
+      preloadLocalSpeech();
       const audio = new Audio("/hannah-mic-check.wav?v=2");
       audioRef.current = audio;
       audio.onended = () => {
         if (audioRef.current !== audio || !relayConnectorRef.current) return;
         forwardingAudioRef.current = true;
-        setPhase("listening");
+        setPhase("requesting");
       };
       const playbackFailed = () => {
         if (audioRef.current !== audio) return;
@@ -789,7 +801,7 @@ function MicCheck({
         abortRef.current = null;
         if (relayConnectorRef.current) {
           forwardingAudioRef.current = true;
-          setPhase("listening");
+          setPhase("requesting");
         }
         return;
       }
@@ -811,7 +823,7 @@ function MicCheck({
     const beginCapture = () => {
       if (relayConnectorRef.current !== connector) return;
       forwardingAudioRef.current = true;
-      setPhase("listening");
+      setPhase("requesting");
     };
     const speechSynthesisApi = getSpeechSynthesisApi();
     if (!speechSynthesisApi || typeof SpeechSynthesisUtterance === "undefined") {
@@ -825,7 +837,7 @@ function MicCheck({
     utterance.onend = beginCapture;
     utterance.onerror = beginCapture;
     speechSynthesisApi.speak(utterance);
-  }, [getSpeechSynthesisApi, startListening, language]);
+  }, [getSpeechSynthesisApi, language]);
 
   useEffect(() => {
     return () => {
@@ -854,7 +866,7 @@ function MicCheck({
                     key={i}
                     className="w-1.5 animate-pulse rounded-full bg-primary"
                     style={{
-                      height: `${4 + Math.random() * 14}px`,
+                      height: `${4 + Math.round(14 * Math.abs(Math.sin(i * 1.7 + 0.3)))}px`,
                       animationDelay: `${i * 60}ms`,
                     }}
                   />
@@ -897,7 +909,7 @@ function MicCheck({
           {phase === "requesting" && (
             <Button size="sm" disabled className="w-full">
               <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              Requesting access...
+              Connecting microphone...
             </Button>
           )}
           {phase === "playing" && (
@@ -934,7 +946,7 @@ function MicCheck({
             {phase === "idle" && !done &&
               "Click \"Test Microphone\" to hear a message from the voice agent. Then speak your response to confirm the audio works — just like in the actual interview."}
             {phase === "requesting" &&
-              "Granting microphone access..."}
+              "Waiting for microphone access and the voice connection..."}
             {phase === "playing" &&
               "The voice agent is speaking — listen carefully..."}
             {phase === "listening" &&
@@ -1242,8 +1254,7 @@ export function IntervieweeOnboarding({
   const header = (
     <header className="sticky top-0 z-50 flex h-14 items-center border-b bg-card px-4 sm:px-6">
       <div className="flex items-center gap-1">
-        <AntifirmLogo size={28} className="shrink-0" />
-        <span className="font-heading text-base font-bold tracking-[2px]">ANTIFIRM</span>
+        <AntifirmWordmark className="shrink-0" />
       </div>
     </header>
   );

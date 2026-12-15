@@ -103,5 +103,23 @@ export function useInterviewCamera() {
     }
   }, [isLive]);
 
+  // Recover a dropped device once per outage. Persistent failures require a user retry.
+  const recoveryAttempted = useRef(false);
+  useEffect(() => {
+    if (live) {
+      const stable = setTimeout(() => { recoveryAttempted.current = false; }, 5000);
+      return () => clearTimeout(stable);
+    }
+    if (!stream || requesting || recoveryAttempted.current) return;
+    const retry = setTimeout(async () => {
+      if (!mounted.current || isLive() || document.hidden) return;
+      const permission = await navigator.permissions?.query({ name: "camera" as PermissionName }).catch(() => null);
+      if (!mounted.current || permission?.state !== "granted" || owned.current !== stream || isLive()) return;
+      recoveryAttempted.current = true;
+      void enable();
+    }, 1200);
+    return () => clearTimeout(retry);
+  }, [stream, live, requesting, enable, isLive]);
+
   return { stream, live, requesting, error, enable, isLive };
 }

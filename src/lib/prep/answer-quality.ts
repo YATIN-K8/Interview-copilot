@@ -122,7 +122,6 @@ const SCENARIO_DELIVERY_PATTERNS: RegExp[] = [
   /I would (say|start|approach|greet)/i,
   /I('d| will) (tell|ask|offer|say)/i,
   /"[^"]{12,}"/,
-  /「[^」]{10,}」/,
 ];
 
 const POOR_ATTEMPT_FEEDBACK_PATTERNS: RegExp[] = [
@@ -205,6 +204,15 @@ export function isSituationalQuestion(questionText?: string): boolean {
 export function hasScenarioDelivery(answerText: string): boolean {
   const trimmed = answerText.trim();
   if (!trimmed) return false;
+  // Search each closing quote once, even for incomplete speech.
+  let opening = -1;
+  for (let index = 0; index < trimmed.length; index++) {
+    if (trimmed[index] === "「" && opening === -1) opening = index;
+    if (trimmed[index] === "」" && opening !== -1) {
+      if (index - opening > 10) return true;
+      opening = -1;
+    }
+  }
   return SCENARIO_DELIVERY_PATTERNS.some((p) => p.test(trimmed));
 }
 

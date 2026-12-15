@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AntifirmLogo } from "@/components/ui/antifirm-logo";
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import { DocsSearch } from "./docs-search";
 import { ExternalLink } from "lucide-react";
 
@@ -13,13 +13,7 @@ export function DocsHeader() {
           href="/docs"
           className="flex items-center gap-1.5 shrink-0 group"
         >
-          <AntifirmLogo
-            size={30}
-            className="transition-transform duration-300 group-hover:scale-110"
-          />
-          <span className="font-heading text-base font-bold tracking-[1.5px] text-foreground">
-            ANTIFIRM
-          </span>
+          <AntifirmWordmark className="shrink-0" />
         </Link>
 
         <div className="flex-1 max-w-lg mx-auto">
@@ -37,7 +31,7 @@ export function DocsHeader() {
           </Link>
           <Link
             href="/register"
-            className="bg-mk-dark text-foreground-light text-xs font-semibold px-4 py-2 rounded-lg hover:bg-mk-dark/80 transition-all duration-200"
+            className="bg-primary text-white text-xs font-semibold px-4 py-2 rounded-lg hover:bg-primary/90 transition-all duration-200"
           >
             Get Started
           </Link>

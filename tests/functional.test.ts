@@ -44,6 +44,7 @@ const fixtureSession: Record<string, unknown> = {
 const modelInputs: string[] = [];
 
 async function startFixtureServer() {
+  let binding: Record<string, unknown> | undefined;
   fixtureServer = createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
     const chunks: Buffer[] = [];
@@ -89,6 +90,26 @@ data: [DONE]
       json({ id: fixtureSessionId });
     } else if (url.pathname === "/rest/v1/projects") {
       json({ organizationId: fixtureUser });
+    } else if (url.pathname === "/rest/v1/live_ai_bindings") {
+      if (req.method === "POST") {
+        binding = JSON.parse(raw);
+        res.writeHead(201).end();
+      } else json(binding ? [binding] : []);
+    } else if (url.pathname === "/rest/v1/personal_ai_connections" || url.pathname === "/rest/v1/interview_time_exemptions") {
+      json([]);
+    } else if (url.pathname === "/rest/v1/rpc/interview_clock") {
+      json(300000);
+    } else if (url.pathname === "/rest/v1/rpc/finish_interview_once") {
+      const input = JSON.parse(raw);
+      assert.equal(input.p_id, fixtureSessionId);
+      const won = fixtureSession.status === "IN_PROGRESS";
+      if (won) {
+        fixtureSession.status = fixtureMessages.some(row => row.role === "USER" &&
+          row.contentType === "TEXT" && String(row.content).trim()) ? "COMPLETED" : "ABANDONED";
+        fixtureSession.totalDurationSeconds = input.p_duration;
+        fixtureSession.completedAt = input.p_end;
+      }
+      json({ won, status: fixtureSession.status });
     } else if (url.pathname === "/rest/v1/rpc/save_voice_progress") {
       const progress = JSON.parse(raw);
       fixtureMessages.push(...progress.p_messages);
@@ -100,7 +121,8 @@ data: [DONE]
         res.statusCode = 204;
         res.end();
       } else {
-        json({ ...fixtureSession, messages: fixtureMessages });
+        const row = { ...fixtureSession, messages: fixtureMessages };
+        json(req.headers.accept?.includes("vnd.pgrst.object") ? row : [row]);
       }
     } else if (url.pathname === "/rest/v1/messages") {
       if (req.method === "POST") {
@@ -111,6 +133,7 @@ data: [DONE]
         json(fixtureMessages);
       }
     } else {
+      console.warn("Missing test fixture", req.method, url.pathname);
       res.statusCode = 404;
       json({ error: "Fixture endpoint not found" });
     }
@@ -181,6 +204,7 @@ function startAppServer(port: number, fixtureUrl: string): ChildProcess {
       SUPABASE_SERVICE_ROLE_KEY: "fixture-service",
       OPENAI_BASE_URL: fixtureUrl,
       OPENAI_API_KEY: "fixture-model",
+      AI_CONNECTION_KEY: "",
       OPENAI_MODEL: "fixture-model",
       NEXT_PUBLIC_VOICE_RELAY_PRIMARY: "voice",
       NEXT_PUBLIC_VOICE_RELAY_URL: `ws://127.0.0.1:${port}/ws/voice`,
@@ -467,6 +491,7 @@ test("voice interview keeps Thinking visible until the agent response returns", 
     false,
   );
 
+  await page.evaluate(() => window.dispatchEvent(new Event("functional-release-reply")));
   await waitForText(page, "Thanks for explaining that project.", 8_000);
   await waitForCondition(
     async () =>
@@ -556,6 +581,7 @@ test("voice completion shows the farewell, waits for final save, and only then n
 test("invite onboarding opens a voice room and closes it after the third recorded departure", async () => {
   const context = await interviewBrowserContext();
   const page = await context.newPage();
+  await page.route("**/api/auth/session", route => route.fulfill({ json: {} }));
   let departures = 0;
   const sessionId = "a219bd71-2501-4b9b-8c6d-0a5fa95a9aa2";
   const interview = {
@@ -577,7 +603,8 @@ test("invite onboarding opens a voice room and closes it after the third recorde
     const calls = url.pathname.split("/").at(-1)!.split(",");
     const responses = calls.map((call) => {
       let data: unknown;
-      if (call === "candidate.getByToken") {
+      console.info("Invite API", call);
+      if (call === "session.createFromInvite") {
         data = { interview, session: { id: sessionId, status: departures === 3 ? "ABANDONED" : "IN_PROGRESS" } };
       } else if (call === "session.reportAntiCheatingViolation") {
         const payload = route.request().postDataJSON()["0"].json;
@@ -592,9 +619,10 @@ test("invite onboarding opens a voice room and closes it after the third recorde
     await route.fulfill({ json: url.searchParams.has("batch") ? responses : responses[0] });
   });
   await page.route("**/api/voice/save", route => route.fulfill({ json: { ok: true } }));
+  await page.route("**/api/session/clock", route => route.fulfill({ json: { ms: 300000 } }));
   await page.route("**/api/voice/token", route => route.fulfill({ json: { ticket: "fixture" } }));
   await page.route("**/api/voice/tts-s2s**", route => route.fulfill({ status: 503 }));
-  await page.routeWebSocket(/\/ws\/voice$/, (socket) => {
+  await page.routeWebSocket(/(?:\/ws\/voice|localhost:8767\/)$/, (socket) => {
     socket.onMessage((raw) => {
       const message = JSON.parse(raw.toString());
       if (message.type === "mic_test") {
@@ -610,11 +638,44 @@ test("invite onboarding opens a voice room and closes it after the third recorde
     });
   });
   try {
-    await page.goto(`${baseUrl}/i/invite/fixture-invite/session`);
-    await page.getByRole("checkbox").check();
+    await page.goto(`${baseUrl}/i/invite/fixture-invite/session`, { timeout: 90000 });
+    try {
+      await page.getByRole("checkbox").check({ timeout: 60000 });
+    } catch (error) {
+      console.warn("Invite onboarding state", (await page.locator("body").innerText()).slice(0, 500));
+      throw error;
+    }
     await page.getByRole("button", { name: "Next", exact: true }).click();
     assert.equal(await page.getByText("Screen Sharing", { exact: true }).count(), 0);
+    // Reproduce a cold relay. The preliminary permission stream closes before
+    // the actual capture stream opens, even if the prompt has already ended.
+    await page.evaluate(() => {
+      const devices = navigator.mediaDevices;
+      const open = devices.getUserMedia.bind(devices);
+      devices.getUserMedia = async (options) => {
+        if (typeof options?.audio === "object" && options.audio.sampleRate === 16000) {
+          devices.getUserMedia = open;
+          await new Promise<void>(resolve => {
+            window.addEventListener("qa-open-mic", () => resolve(), { once: true });
+            document.body.dataset.micPending = "yes";
+          });
+        }
+        return open(options);
+      };
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function () {
+        if (this.src.includes("hannah-mic-check")) {
+          HTMLMediaElement.prototype.play = play;
+          this.addEventListener("ended", () => { document.body.dataset.greetingEnded = "yes"; });
+        }
+        return play.call(this);
+      };
+    });
     await page.getByRole("button", { name: "Test Microphone" }).click();
+    await page.waitForSelector('body[data-mic-pending="yes"][data-greeting-ended="yes"]');
+    await waitForText(page, "Connecting microphone...");
+    assert.equal(await page.getByText(/Please say "yes"/).count(), 0);
+    await page.evaluate(() => window.dispatchEvent(new Event("qa-open-mic")));
     await page.getByRole("button", { name: "Enter interview" }).click();
     await page.bringToFront();
     await page.getByRole("button", { name: "Start Voice Interview" }).click();

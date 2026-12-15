@@ -1,7 +1,4 @@
-import { createLogger } from "@/lib/logger";
-
-const log = createLogger("ai/extract-json");
-
+import { objectSpan } from "./json-object";
 /**
  * Robustly extract and parse a JSON object from an AI response string.
  *
@@ -18,18 +15,17 @@ export function extractJson<T = Record<string, unknown>>(raw: string): T {
     .replace(/[\u2018\u2019\u201A\u201B\u2032\u2035]/g, "'"); // single
 
   // 2. If the response is wrapped in a markdown code block, extract the inner content
-  const codeBlock = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
-  if (codeBlock) {
-    text = codeBlock[1].trim();
-  }
+  const fence = text.indexOf("```");
+  const end = fence < 0 ? -1 : text.indexOf("```", fence + 3);
+  if (end >= 0) text = text.slice(fence + 3, end).replace(/^json/, "").trim();
 
   // 3. Extract the outermost JSON object
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
+  const jsonMatch = objectSpan(text);
   if (!jsonMatch) {
     throw new Error("No JSON object found in AI response");
   }
 
-  let jsonStr = jsonMatch[0];
+  let jsonStr = jsonMatch;
 
   // 4. Try parsing directly
   try {
@@ -39,13 +35,8 @@ export function extractJson<T = Record<string, unknown>>(raw: string): T {
     jsonStr = sanitiseJsonString(jsonStr);
     try {
       return JSON.parse(jsonStr) as T;
-    } catch (e) {
-      // 6. Last resort: log the problematic content for debugging
-      log.error(
-        "Failed to parse after sanitisation. First 500 chars:",
-        jsonStr.slice(0, 500),
-      );
-      throw e;
+    } catch {
+      throw new Error("AI output was not valid JSON");
     }
   }
 }

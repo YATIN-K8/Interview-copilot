@@ -163,7 +163,7 @@ export default function ProjectSettingsGeneralPage() {
       {isAdmin && (
         <Card className="border-destructive">
           <CardHeader>
-            <CardTitle className="text-destructive">
+            <CardTitle className="text-red-700 dark:text-red-400">
               {isZh ? "危险区域" : "Danger Zone"}
             </CardTitle>
             <CardDescription>
@@ -197,7 +197,7 @@ export default function ProjectSettingsGeneralPage() {
                     {isZh ? "取消" : "Cancel"}
                   </AlertDialogCancel>
                   <AlertDialogAction
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    className="bg-red-700 text-white hover:bg-red-800"
                     onClick={() =>
                       deleteMutation.mutate({ id: currentProject.id })
                     }

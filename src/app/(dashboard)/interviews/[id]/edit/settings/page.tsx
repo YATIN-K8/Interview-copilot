@@ -157,9 +157,13 @@ export default function SettingsTab() {
                     variant="ghost"
                     size="sm"
                     className="h-7 shrink-0 px-2"
-                    onClick={() => {
-                      navigator.clipboard.writeText(shareableUrl);
-                      toast({ title: "Link copied!" });
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(shareableUrl);
+                        toast({ title: "Link copied!" });
+                      } catch {
+                        toast({ title: "Could not copy link", variant: "destructive" });
+                      }
                     }}
                   >
                     <Copy className="mr-1.5 h-3.5 w-3.5" />

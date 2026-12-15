@@ -29,7 +29,7 @@ export default function NewOrgPage() {
 
   const createMutation = trpc.organization.create.useMutation({
     onSuccess: () => {
-      utils.organization.list.invalidate();
+      utils.organization.bootstrap.invalidate();
     },
     onError: (err) => {
       toast({

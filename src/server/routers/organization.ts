@@ -1,3 +1,5 @@
+import type { ProjectInfo } from "@/components/project-provider";
+import type { OrgInfo } from "@/components/org-provider";
 import { nanoid } from "@/lib/id";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -6,6 +8,15 @@ import { assertMinRole, getOrgMembership, protectedProcedure, router } from "../
 const MAX_ORGS_PER_ACCOUNT = 10;
 
 export const organizationRouter = router({
+  bootstrap: protectedProcedure.input(z.object({ preferred: z.string().uuid().nullable() }))
+    .query(async ({ ctx, input }) => {
+      const { data, error } = await ctx.supabase.rpc("workspace_bootstrap", {
+        actor: ctx.user.id, preferred: input.preferred,
+      });
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      return data as { orgs: OrgInfo[]; organizationId: string | null; projects: ProjectInfo[] };
+    }),
+
   orgLimit: protectedProcedure.query(async () => {
     return { limit: MAX_ORGS_PER_ACCOUNT };
   }),

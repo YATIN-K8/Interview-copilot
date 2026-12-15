@@ -153,6 +153,9 @@ export const apiClient = {
     call(`${BASE}/interview?action=quick-launch`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
 
   // ── Meeting (LiveKit) ───────────────────────────────────────────────────────
+  getLegacyInvite: (roomName: string) =>
+    call<{ invite: string }>(`${BASE}/meeting`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ room_name: roomName, participant_name: "Interviewer", is_moderator: true, issueInvite: true }) }),
   getMeetingToken: (roomName: string, participantName: string, isModerator = false) =>
-    call<{ token: string; livekit_url: string }>(`${BASE}/meeting`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room_name: roomName, participant_name: participantName, is_moderator: isModerator }) }),
+    call<{ token: string; livekit_url: string }>(`${BASE}/meeting`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ room_name: roomName, participant_name: participantName, is_moderator: isModerator, invite: isModerator ? undefined : new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? undefined }) }),
 };

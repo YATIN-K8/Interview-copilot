@@ -1,4 +1,4 @@
-import { generationAllowance } from "@/lib/usage-admission";
+import { admitGeneration } from "@/lib/ai/personal";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import {
@@ -109,9 +109,9 @@ export async function POST(req: NextRequest) {
       const role = await getRole(candidate.role_id);
       if (!role?.rubric) return NextResponse.json({ error: "Role rubric not found" }, { status: 422 });
 
-      const limited = await generationAllowance(user);
+      const { personal, limited } = await admitGeneration(user,"resume");
       if (limited) return limited;
-      const result = await computeFitScore(
+      const result = await computeFitScore(personal,
         candidate.parsed_resume as unknown as import("@/lib/interviewer-ai").ParsedResume,
         role.rubric as unknown as import("@/lib/interviewer-ai").JDRubric,
         role.weights
@@ -128,7 +128,7 @@ export async function POST(req: NextRequest) {
       const candidate = await getCandidate(candidateId);
       if (!candidate || !await canAccessCandidate(candidate, user.id)) return NextResponse.json({ error: "Candidate not found" }, { status: 404 });
 
-      const limited = await generationAllowance(user);
+      const { personal, limited } = await admitGeneration(user,"resume");
       if (limited) return limited;
       const formData = await req.formData();
       const file = formData.get("file") as File;
@@ -143,7 +143,7 @@ export async function POST(req: NextRequest) {
       }
 
       const resumeText = await extractTextFromFile(file);
-      const parsed = await parseResumeText(resumeText);
+      const parsed = await parseResumeText(personal, resumeText);
 
       // Keep the original resume in a private bucket.
       const sb = getServiceClient();

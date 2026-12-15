@@ -184,7 +184,7 @@ export async function POST(req: Request) {
   const user = await getAuthUser();
   let usageScope = user?.id;
   if (!usageScope) {
-    if (!sessionId || !hasCandidateSession(sessionId)) {
+    if (!sessionId || !await hasCandidateSession(sessionId)) {
       return NextResponse.json({ error: "Interview access required" }, { status: 401 });
     }
     const { data: session } = await supabaseAdmin.from("sessions")

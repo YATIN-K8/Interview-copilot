@@ -9,6 +9,7 @@ Endpoints:
   GET  /candidates/{id}        — Get full candidate detail
 """
 
+import asyncio
 import logging
 import os
 from pathlib import Path
@@ -77,34 +78,33 @@ async def upload_resume(
             detail=f"Unsupported file type '{ext}'. Upload PDF or DOCX."
         )
 
-    content = await file.read()
+    content = await file.read(MAX_FILE_SIZE_MB * 1024 * 1024 + 1)
     if len(content) > MAX_FILE_SIZE_MB * 1024 * 1024:
         raise HTTPException(status_code=413, detail=f"File too large. Max {MAX_FILE_SIZE_MB}MB.")
+
+    # Parse resume
+    try:
+        parsed = await parse_resume(content, file.filename)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except Exception as e:
+        logger.error("Resume parse failed for candidate %s: %s", candidate_id, e)
+        raise HTTPException(status_code=500, detail="Resume parsing failed") from e
 
     # Save resume (try GCS first, fallback to local)
     settings = get_settings()
     blob_name = f"resumes/{candidate_id}{ext}"
-    gcs_path = upload_file_to_gcs(settings.gcs_bucket_name, blob_name, content)
+    gcs_path = await asyncio.to_thread(upload_file_to_gcs, settings.gcs_bucket_name, blob_name, content)
     
     if gcs_path:
         candidate.resume_gcs_path = gcs_path
     else:
         # Local fallback
         upload_dir = Path("uploads/resumes")
-        upload_dir.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(upload_dir.mkdir, parents=True, exist_ok=True)
         local_path = upload_dir / f"{candidate_id}{ext}"
-        with open(local_path, "wb") as f:
-            f.write(content)
+        await asyncio.to_thread(local_path.write_bytes, content)
         candidate.resume_gcs_path = str(local_path)
-
-    # Parse resume
-    try:
-        parsed = await parse_resume(content, file.filename)
-    except ValueError as e:
-        raise HTTPException(status_code=422, detail=str(e))
-    except Exception as e:
-        logger.error("Resume parse failed for candidate %s: %s", candidate_id, e)
-        raise HTTPException(status_code=500, detail=f"Resume parsing failed: {str(e)}")
 
     # Persist parsed resume (claim graph initialized, no fit score yet)
     candidate.parsed_resume = parsed.model_dump()
@@ -165,7 +165,7 @@ async def score_candidate(candidate_id: str, db: AsyncSession = Depends(get_db))
         )
     except Exception as e:
         logger.error("Fit scoring failed for candidate %s: %s", candidate_id, e)
-        raise HTTPException(status_code=500, detail=f"Scoring failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Scoring failed") from e
 
     # Persist (score is now locked — not recalculated post-interview)
     candidate.fit_score = result.fit_score
@@ -222,7 +222,7 @@ async def verify_candidate(candidate_id: str, db: AsyncSession = Depends(get_db)
         await db.commit()
     except Exception as e:
         logger.error("Verification failed for candidate %s: %s", candidate_id, e)
-        raise HTTPException(status_code=500, detail=f"Verification failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Verification failed") from e
 
     return {"candidate_id": candidate_id, "verification_flags": candidate.verification_flags}
 
@@ -293,13 +293,13 @@ async def download_candidate_resume(candidate_id: str, db: AsyncSession = Depend
         media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
     if path_str.startswith("gs://"):
-        file_bytes = download_file_from_gcs(path_str)
+        file_bytes = await asyncio.to_thread(download_file_from_gcs, path_str)
         if not file_bytes:
             raise HTTPException(status_code=404, detail="Failed to retrieve resume from storage")
         return Response(file_bytes, media_type=media_type)
     else:
         filepath = Path(path_str)
-        if not filepath.exists():
+        if not await asyncio.to_thread(filepath.exists):
             raise HTTPException(status_code=404, detail="Resume file not found")
         return FileResponse(filepath, media_type=media_type)
 

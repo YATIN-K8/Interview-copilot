@@ -316,7 +316,7 @@ function AnswerOutline({ outline }: { outline: string[] }) {
       <ol className="mt-1.5 space-y-1">
         {outline.map((item, index) => (
           <li key={index} className="flex gap-2 text-sm leading-relaxed">
-            <span className="shrink-0 font-semibold text-primary/70">
+            <span className="shrink-0 font-semibold text-link">
               {index + 1}.
             </span>
             <span className="text-foreground/85">{item}</span>

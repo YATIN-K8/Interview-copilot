@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { getAuthUser } from "@/lib/auth";
-import { generationAllowance } from "@/lib/usage-admission";
+import { admitGeneration } from "@/lib/ai/personal";
 import { createLogger } from "@/lib/logger";
 const log = createLogger("api/ai/parse-resume");
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -56,24 +56,28 @@ export async function POST(req: Request) {
   try {
     const user = await getAuthUser();
     if (!user) {
-      return new Response(
-        JSON.stringify({ error: "Unauthorized" }),
-        { status: 401, headers: { "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
     if (!file) {
-      return new Response(
-        JSON.stringify({ error: "No file provided" }),
-        { status: 400, headers: { "Content-Type": "application/json" } },
-      );
+      return new Response(JSON.stringify({ error: "No file provided" }), {
+        status: 400,
+        headers: { "Content-Type": "application/json" },
+      });
     }
     if (file.size > 12 * 1024 * 1024) {
-      return new Response(JSON.stringify({ error: "Resume file is too large" }), {
-        status: 413, headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "Resume file is too large" }),
+        {
+          status: 413,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
 
     // Extract text locally using pdf-parse (preserves emails reliably)
@@ -88,40 +92,50 @@ export async function POST(req: Request) {
       );
     }
     if (resumeText.length > 40000) {
-      return new Response(JSON.stringify({ error: "Resume text is too long to parse" }), {
-        status: 413, headers: { "Content-Type": "application/json" },
-      });
+      return new Response(
+        JSON.stringify({ error: "Resume text is too long to parse" }),
+        {
+          status: 413,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
 
-    const limited = await generationAllowance(user);
+    const { personal, limited } = await admitGeneration(user,"resume");
     if (limited) return limited;
 
-    const { client, model } = getClient();
-
     // Stream the LLM response via SSE
-    const stream = await client.chat.completions.create({
-      model,
-      messages: [
-        {
-          role: "system",
-          content: `${SYSTEM_PROMPT}\n\nThe following is the full text extracted from the candidate's resume. Parse it carefully and extract ALL fields including email and phone:\n\n${resumeText}`,
-        },
-        {
-          role: "user",
-          content: "Parse this resume and return the JSON object with all extracted fields.",
-        },
-      ],
-      temperature: 0.1,
-      max_tokens: 1024,
-      stream: true,
-    });
+    const messages = [
+      {
+        role: "system",
+        content: `${SYSTEM_PROMPT}\n\nThe following is the full text extracted from the candidate's resume. Parse it carefully and extract ALL fields including email and phone:\n\n${resumeText}`,
+      },
+      {
+        role: "user",
+        content:
+          "Parse this resume and return the JSON object with all extracted fields.",
+      },
+    ] satisfies { role: "user" | "system"; content: string }[];
+    const managed = async function* () {
+      const { client, model } = getClient();
+      const stream = await client.chat.completions.create({
+        model,
+        messages,
+        temperature: 0.1,
+        max_tokens: 1024,
+        stream: true,
+      });
 
+      for await (const chunk of stream) yield chunk.choices[0]?.delta?.content;
+    };
+    const stream = personal
+      ? personal.streamResponse({ messages, maxTokens: 1024, temperature: 0.1 })
+      : managed();
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          for await (const chunk of stream) {
-            const token = chunk.choices[0]?.delta?.content;
+          for await (const token of stream) {
             if (token) {
               controller.enqueue(
                 encoder.encode(`data: ${JSON.stringify({ token })}\n\n`),
@@ -151,10 +165,11 @@ export async function POST(req: Request) {
     });
   } catch (err) {
     log.error("Error:", err);
-    const message = err instanceof Error ? err.message : "Internal server error";
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { "Content-Type": "application/json" } },
-    );
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
+    return new Response(JSON.stringify({ error: message }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 }

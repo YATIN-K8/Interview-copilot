@@ -476,24 +476,24 @@ export function QuestionBuilder({
                 </div>
               ) : (
                 <>
-                  <div
-                    className="flex-1 cursor-pointer"
+                  <button type="button"
+                    className="flex-1 cursor-pointer text-left"
                     onClick={() => {
                       criterionSnapshotRef.current = structuredClone(editableCriteria[i]);
                       setEditingCriterionIndex(i);
                     }}
                   >
-                    <p className="text-sm font-medium">
+                    <span className="block text-sm font-medium">
                       {c.name || (
                         <span className="italic text-muted-foreground">
                           Untitled criterion
                         </span>
                       )}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
                       {c.description || "No description"}
-                    </p>
-                  </div>
+                    </span>
+                  </button>
                   <div className="flex flex-col gap-1 shrink-0 opacity-0 transition-opacity group-hover:opacity-100">
                     <button
                       type="button"

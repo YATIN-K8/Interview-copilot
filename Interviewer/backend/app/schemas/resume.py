@@ -58,10 +58,10 @@ class CandidateCreate(BaseModel):
 class CandidateListItem(BaseModel):
     id: str
     name: str
-    email: Optional[str]
-    source: Optional[str]
-    fit_score: Optional[float]
-    fit_score_breakdown: Optional[dict]
+    email: Optional[str] = None
+    source: Optional[str] = None
+    fit_score: Optional[float] = None
+    fit_score_breakdown: Optional[dict] = None
     verification_flags: list
     created_at: str
     resume_uploaded: bool = False

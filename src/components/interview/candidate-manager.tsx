@@ -997,7 +997,7 @@ export function CandidateManager({
                           }
                           onCheckedChange={toggleSelectAll}
                         />
-                        <span
+                        <button type="button"
                           className="inline-flex cursor-pointer items-center gap-1 select-none whitespace-nowrap hover:text-foreground"
                           onClick={() => handleSort("name")}
                         >
@@ -1011,7 +1011,7 @@ export function CandidateManager({
                           ) : (
                             <ArrowUpDown className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-40" />
                           )}
-                        </span>
+                        </button>
                       </div>
                     </TableHead>
                     {/* Dynamic columns (skip name — it's frozen) */}
@@ -1073,14 +1073,14 @@ export function CandidateManager({
                                       handleGripPointerDown(col.key, e)
                                     }
                                   />
-                                  <span
+                                  <button type="button"
                                     className="flex-1 cursor-pointer select-none text-left"
                                     onClick={() => {
                                       if (!draggingCol) toggleColumn(col.key);
                                     }}
                                   >
                                     {col.label}
-                                  </span>
+                                  </button>
                                   {visibleColumns.has(col.key) && (
                                     <Check className="h-4 w-4 shrink-0 text-primary" />
                                   )}
@@ -1236,14 +1236,12 @@ export function CandidateManager({
                         {/* Frozen left: checkbox + name (single cell) */}
                         <TableCell className="sticky left-0 z-10 bg-background shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                           <div className="flex items-center gap-3">
-                            <div onClick={(e) => e.stopPropagation()}>
-                              <Checkbox
+                              <Checkbox aria-label="Select row" onClick={(event) => event.stopPropagation()}
                                 checked={selectedIds.has(compositeId)}
                                 onCheckedChange={() =>
                                   toggleSelect(compositeId)
                                 }
                               />
-                            </div>
                             <span className="font-medium">
                               {row.name || (
                                 <span className="text-muted-foreground">-</span>

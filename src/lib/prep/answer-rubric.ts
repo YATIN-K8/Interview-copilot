@@ -108,7 +108,7 @@ export function inferSuggestedAnswerStructure(
     return "Intro";
   }
   if (
-    /anything else|haven't covered|not covered|would like to share|还有什么|补充|未覆盖|没.*覆盖/.test(
+    /anything else|haven't covered|not covered|would like to share|还有什么|补充|未覆盖|没[^没\r\n\u2028\u2029]*覆盖/.test(
       text,
     )
   ) {

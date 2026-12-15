@@ -117,7 +117,7 @@ export default function MeetingControls({
           {showFlagMenu && (
             <div style={{ 
               position: 'absolute', bottom: 'calc(100% + 14px)', left: '50%', transform: 'translateX(-50%)', 
-              background: '#18181b', border: '1px solid rgba(160, 154, 247, 0.2)', borderRadius: '12px', 
+              background: '#18181b', border: '1px solid rgba(50,98,217, 0.2)', borderRadius: '12px', 
               padding: '6px', width: 260, zIndex: 100, boxShadow: '0 10px 30px rgba(0,0,0,0.5)' 
             }}>
               {FLAG_REASONS.map(r => (
@@ -135,7 +135,7 @@ export default function MeetingControls({
                     transition: 'all 0.2s ease', whiteSpace: 'nowrap'
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(160, 154, 247, 0.15)'
+                    e.currentTarget.style.background = 'rgba(50,98,217, 0.15)'
                     e.currentTarget.style.color = '#fff'
                   }}
                   onMouseLeave={(e) => {

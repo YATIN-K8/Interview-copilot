@@ -23,7 +23,7 @@ export default function Dashboard() {
         setLoading(false)
       }
     }
-    load()
+    void load()
   }, [])
 
   return (

@@ -92,21 +92,17 @@ export async function hasProjectAccess(
   projectId: string,
   userId: string,
 ): Promise<boolean> {
-  const { count } = await supabase
-    .from("project_members")
-    .select("id", { count: "exact", head: true })
-    .eq("projectId", projectId);
+  return (await projectRoleForUser(supabase, projectId, userId)) !== null;
+}
 
-  if ((count ?? 0) === 0) return true;
-
-  const { data } = await supabase
-    .from("project_members")
-    .select("id")
-    .eq("projectId", projectId)
-    .eq("userId", userId)
-    .single();
-
-  return !!data;
+export async function projectRoleForUser(
+  supabase: Context["supabase"], projectId: string, userId: string,
+): Promise<MemberRole | null> {
+  const { data, error } = await supabase.rpc("workspace_project_role", {
+    actor: userId, target: projectId,
+  });
+  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  return data as MemberRole | null;
 }
 
 /**
@@ -144,22 +140,9 @@ export async function filterAccessibleProjectIds(
 ): Promise<string[]> {
   if (projectIds.length === 0) return [];
 
-  const { data: allPm } = await supabase
-    .from("project_members")
-    .select("projectId, userId")
-    .in("projectId", projectIds);
-
-  const pmByProject = new Map<string, Set<string>>();
-  for (const pm of allPm ?? []) {
-    if (!pmByProject.has(pm.projectId)) {
-      pmByProject.set(pm.projectId, new Set());
-    }
-    pmByProject.get(pm.projectId)!.add(pm.userId);
-  }
-
-  return projectIds.filter((pid) => {
-    const members = pmByProject.get(pid);
-    if (!members || members.size === 0) return true;
-    return members.has(userId);
+  const { data, error } = await supabase.rpc("accessible_workspace_project_ids", {
+    actor: userId, targets: projectIds,
   });
+  if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  return data as string[];
 }

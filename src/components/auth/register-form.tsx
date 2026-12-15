@@ -1,7 +1,8 @@
 "use client";
 
 import { useAppLocale } from "@/components/app-locale-provider";
-import { AntifirmLogo } from "@/components/ui/antifirm-logo";
+import SmokyBackground from "./smoky-background";
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import { Button } from "@/components/ui/button";
 import {
     Card,
@@ -86,9 +87,11 @@ export function RegisterForm() {
   };
 
   return (
-    <Card>
+    <div className="dark relative isolate flex min-h-dvh items-center justify-center bg-black p-4 text-white">
+    <SmokyBackground />
+    <Card className="relative z-10 w-full max-w-[420px] rounded-3xl border-white/15 bg-black/90 p-2 text-white shadow-2xl backdrop-blur-2xl">
       <CardHeader className="text-center">
-        <AntifirmLogo size={64} className="mx-auto mb-2" />
+        <AntifirmWordmark className="mx-auto mb-2 h-auto w-48" />
         <CardTitle className="font-heading text-2xl">
           <h1>{t("auth.createAccount")}</h1>
         </CardTitle>
@@ -128,11 +131,12 @@ export function RegisterForm() {
       <CardFooter className="justify-center">
         <p className="text-sm text-muted-foreground">
           {t("auth.haveAccount")}{" "}
-          <Link href="/login" className="text-primary hover:underline">
+          <Link href="/login" className="text-link hover:underline">
             {t("auth.signIn")}
           </Link>
         </p>
       </CardFooter>
     </Card>
+    </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { preloadLocalSpeech, createSpeechPreview } from "@/lib/voice/local-speech";
 import { createLogger } from "@/lib/logger";
 import { getVoiceRelayTicket } from "@/lib/voice/get-relay-ticket";
 import {
@@ -127,6 +128,7 @@ export function useVoice({
 
   const relayConnectorRef = useRef<RelayConnector<Record<string, unknown>> | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
+  const playbackAnalyserRef = useRef<AnalyserNode | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const processorRef = useRef<any>(null);
@@ -142,6 +144,10 @@ export function useVoice({
   const trackedMessagesRef = useRef<TrackedMessage[]>([]);
   const saveQueueRef = useRef(Promise.resolve());
   const retryProgressRef = useRef<(() => Promise<void>) | null>(null);
+  const localTurn = useRef(0);
+  const [speechPreview] = useState(createSpeechPreview);
+  const needsVoice = useRef(false);
+  const rendering = useRef(false);
   const browserSpeechRef = useRef<SpeechSynthesisUtterance | null>(null);
   const integrityPausedRef = useRef(integrityPaused);
   integrityPausedRef.current = integrityPaused;
@@ -242,6 +248,7 @@ export function useVoice({
   );
 
   const cleanup = useCallback(() => {
+    speechPreview.clear();
     clearAsrProcessingTimer();
     stopListening();
     interruptPlayback();
@@ -249,6 +256,7 @@ export function useVoice({
     relayConnectorRef.current = null;
     audioContextRef.current?.close();
     audioContextRef.current = null;
+    playbackAnalyserRef.current = null;
     setState((prev) => ({
       ...prev,
       isConnected: false,
@@ -280,6 +288,8 @@ export function useVoice({
 
   /** Stop all currently playing audio sources and notify recording mixer */
   const interruptPlayback = useCallback(() => {
+    localTurn.current++;
+    rendering.current = needsVoice.current = false;
     clearQueuedAudio();
     if (browserSpeechRef.current) {
       browserSpeechRef.current = null;
@@ -356,6 +366,17 @@ export function useVoice({
     const source = ctx.createBufferSource();
     source.buffer = audioBuffer;
     source.connect(ctx.destination);
+    // A parallel meter keeps the visualizer out of the playback signal path.
+    try {
+      if (!playbackAnalyserRef.current) {
+        const meter = ctx.createAnalyser();
+        meter.fftSize = 1024;
+        playbackAnalyserRef.current = meter;
+      }
+      source.connect(playbackAnalyserRef.current);
+    } catch {
+      playbackAnalyserRef.current = null;
+    }
 
     // Schedule playback sequentially
     const startAt = Math.max(now, playTimeRef.current);
@@ -377,6 +398,7 @@ export function useVoice({
         (s) => s !== source
       );
       if (
+        !rendering.current &&
         audioSourcesRef.current.length === 0 &&
         queuedAudioSamplesRef.current === 0
       ) {
@@ -437,6 +459,7 @@ export function useVoice({
   /** Connect to the voice relay server */
   const connect = useCallback(async () => {
     try {
+      if (/^en(?:-|$)/i.test(interviewContext.language || 'en')) preloadLocalSpeech();
       // Create AudioContext for playback
       if (!audioContextRef.current) {
         audioContextRef.current = new AudioContext({ sampleRate: 24000 });
@@ -596,7 +619,7 @@ export function useVoice({
               const merged = mergeClientAsrInterim(asrBufferRef.current, text);
               asrBufferRef.current = merged;
               const cleaned = cleanPeriodArtifacts(merged);
-              const display = cleaned.replace(/\s+$/, "").replace(/[.!?。！？]+$/, "");
+              const display = cleaned.trimEnd().replace(/(?<![.!?。！？])[.!?。！？]+$/, "");
               setState((s) => ({ ...s, isProcessing: false, userTranscript: display }));
               onTranscript?.(display, false);
             }
@@ -615,7 +638,7 @@ export function useVoice({
             startAsrProcessingTimer(merged);
             if (!stateRef.current.isProcessing) {
               const cleaned = cleanPeriodArtifacts(merged);
-              const display = cleaned.replace(/\s+$/, "").replace(/[.!?。！？]+$/, "");
+              const display = cleaned.trimEnd().replace(/(?<![.!?。！？])[.!?。！？]+$/, "");
               setState((s) => ({ ...s, userTranscript: display }));
               onTranscript?.(display, false);
             }
@@ -687,6 +710,8 @@ export function useVoice({
         }
 
         case "tts_text": {
+          const fallback = needsVoice.current;
+          needsVoice.current = false;
           const text = extractText(msg.data);
           if (text) {
             clearAsrProcessingTimer();
@@ -696,13 +721,38 @@ export function useVoice({
               aiTranscript: chatBufferRef.current,
               lastAssistantUtteranceEndedAt: 0,
               isProcessing: false,
-              isSpeaking: Boolean(msg.data?.browserSpeech) || s.isSpeaking,
+              isSpeaking: fallback || Boolean(msg.data?.browserSpeech) || s.isSpeaking,
             }));
             log.debug(
               `TTS sentence: "${text.slice(0, 80)}..."`
             );
             // Browser speech synthesis — used when Groq relay sends text instead of PCM audio
-            if (msg.data?.browserSpeech && "speechSynthesis" in window) {
+            if (fallback) {
+              const turn = ++localTurn.current;
+              rendering.current = true;
+              const playPart = (pcm: ArrayBuffer) => {
+                if (turn !== localTurn.current) return;
+                onTtsChunk?.(pcm);
+                playAudio(pcm);
+                flushQueuedAudio(true);
+              };
+              void speechPreview.speak(text, playPart).then(pcm => {
+                if (turn !== localTurn.current) return;
+                rendering.current = false;
+                playPart(pcm);
+                const index = currentQuestionIndexRef.current;
+                const intro = text.includes("Could you tell me a little about yourself?") || text.includes("I'm Tiya, your AI interviewer.");
+                const next = interviewContext.questions[intro ? index : index + 1];
+                if (next && !next.options?.length && !next.options?.options?.length) {
+                  speechPreview.prepare(next.text);
+                }
+              }).catch(() => {
+                if (turn !== localTurn.current) return;
+                rendering.current = false;
+                setState(s => ({...s,isSpeaking:false}));
+                onError?.("Local voice unavailable. Check your connection and reload to retry.");
+              });
+            } else if (msg.data?.browserSpeech && "speechSynthesis" in window) {
               const utterance = new SpeechSynthesisUtterance(text);
               utterance.lang = typeof msg.data.language === "string" ? msg.data.language : "en";
               utterance.rate = 0.92;
@@ -865,6 +915,11 @@ export function useVoice({
           break;
 
         case "error": {
+          if (/^(Voice limit reached\.|The interview voice is temporarily unavailable\.)/.test(String(msg.message))) {
+            needsVoice.current = true;
+            preloadLocalSpeech();
+            break;
+          }
           setState((s) => ({ ...s, isProcessing: false }));
           const message = (msg.message as string) || "Relay error";
           if (
@@ -889,11 +944,16 @@ export function useVoice({
     [
       clearAsrProcessingTimer,
       extractText,
+      interviewContext.questions,
+      speechPreview,
+      playAudio,
+      flushQueuedAudio,
       interruptPlayback,
       onAIResponse,
       onError,
       onQuestionChange,
       onTranscript,
+      onTtsChunk,
       saveProgress,
       trackMessage,
       startAsrProcessingTimer,
@@ -926,7 +986,7 @@ export function useVoice({
       processor.onaudioprocess = (event) => {
         if (!isListeningRef.current) return;
         const connector = relayConnectorRef.current;
-        if (!connector?.isReady || browserSpeechRef.current || integrityPausedRef.current || document.hidden) return;
+        if (!connector?.isReady || rendering.current || browserSpeechRef.current || integrityPausedRef.current || document.hidden) return;
 
         const inputData = event.inputBuffer.getChannelData(0);
 
@@ -1080,15 +1140,18 @@ export function useVoice({
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error("Could not save the interview. Try ending it again.");
+    const result = await response.json();
     trackedMessagesRef.current.splice(0, messages.length);
+    return result.abandoned ? "NO_ANSWERS" : undefined;
   }, [sessionId, trackMessage]);
 
   /** Disconnect, save messages, and clean up everything */
   const disconnect = useCallback(async () => {
     setState((s) => ({ ...s, isSaving: true }));
     try {
-      await saveAndComplete();
+      const reason = await saveAndComplete();
       cleanup();
+      return reason;
     } catch (error) {
       setState((s) => ({ ...s, isSaving: false }));
       throw error;
@@ -1108,5 +1171,6 @@ export function useVoice({
     sendWhiteboardUpdate,
     interruptPlayback,
     mediaStreamRef,
+    playbackAnalyserRef,
   };
 }

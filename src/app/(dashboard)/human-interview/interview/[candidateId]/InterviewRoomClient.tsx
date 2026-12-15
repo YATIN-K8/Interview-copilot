@@ -74,6 +74,13 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
     (a, b) => (a.startedAt ?? 0) - (b.startedAt ?? 0)
   );
 
+  // Keep meeting callbacks current without restarting WebRTC on provider state changes.
+  const meeting = useRef({ joinRoom, leaveRoom });
+  const requestSuggestions = useRef<() => void>(() => {});
+  useEffect(() => {
+    meeting.current = { joinRoom, leaveRoom };
+    requestSuggestions.current = () => void triggerCopilot(mergedTranscript);
+  });
   const suggestionRequest = useRef(0);
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const candidateTurns = liveTranscript.filter(turn => turn.speaker === "candidate").length;
@@ -82,32 +89,41 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
   useEffect(() => {
     if (!interview?.id || !candidateTurns || completing) return;
     // An interviewer turn may finish transcribing just after the candidate's response.
-    const timer = setTimeout(() => void triggerCopilot(mergedTranscript), 500);
+    const timer = setTimeout(() => requestSuggestions.current(), 500);
     return () => clearTimeout(timer);
   }, [interview?.id, candidateTurns, precedingTurns, completing]);
 
   // ── Initialise room (only WebRTC + startInterview now — data already prefetched) ──
   useEffect(() => {
+    let active = true;
     const init = async () => {
       try {
         // startInterview ensures DB record exists; candidate data already in state
         const intData = await apiClient.startInterview(candidateId);
-        if (!interview) setInterview(intData);
-        await joinRoom(candidateId, "Interviewer", "interviewer");
-        setLoading(false);
+        if (!active) return;
+        setInterview(previous => previous ?? intData);
+        await meeting.current.joinRoom(candidateId, "Interviewer", "interviewer");
+        if (active) setLoading(false);
 
       } catch (err) {
         console.error(err);
         setLoading(false);
       }
     };
-    init();
+    void init();
+    const connection = meeting.current;
+    const requests = suggestionRequest;
+    return () => {
+      active = false;
+      requests.current++;
+      void connection.leaveRoom();
+    };
   }, [candidateId]);
 
   useEffect(() => {
     if (loading) return;
     timerRef.current = setInterval(() => setElapsed((e) => e + 1), 1000);
-    return () => { leaveRoom(); if (timerRef.current) clearInterval(timerRef.current); };
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [loading]);
 
   useEffect(() => { transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [transcript, interimText]);
@@ -184,8 +200,15 @@ export default function InterviewRoomClient({ candidateId, prefetchedCandidate, 
           <div className="ws-header-title">{interviewTitle}</div>
           <div className="ws-header-candidate">{candidateName}</div>
           <button
-            onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/human-interview/join/${candidateId}`); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
-            style={{ background: copied ? "rgba(160,154,247,0.2)" : "hsl(var(--foreground) / 0.1)", border: `1px solid ${copied ? "rgba(160,154,247,0.4)" : "hsl(var(--foreground) / 0.1)"}`, color: copied ? "#9ab4f7" : "hsl(var(--foreground))", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer", marginLeft: 12, transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
+            onClick={async () => {
+              try {
+                const { invite } = await apiClient.getLegacyInvite(candidateId);
+                await navigator.clipboard.writeText(`${window.location.origin}/human-interview/join/${candidateId}#invite=${invite}`);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+              } catch { setCopied(false); }
+            }}
+            style={{ background: copied ? "hsl(var(--royal-icon) / 0.2)" : "hsl(var(--foreground) / 0.1)", border: `1px solid ${copied ? "hsl(var(--royal-icon) / 0.4)" : "hsl(var(--foreground) / 0.1)"}`, color: copied ? "hsl(var(--link))" : "hsl(var(--foreground))", padding: "4px 10px", borderRadius: 6, fontSize: 11, fontWeight: 600, cursor: "pointer", marginLeft: 12, transition: "all 0.2s", display: "flex", alignItems: "center", gap: 6 }}
           >
             {copied ? <><Check size={13} />Copied</> : <><Link size={13} />Share Invite</>}
           </button>

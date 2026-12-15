@@ -6,13 +6,28 @@ import { test } from "node:test";
 import { WebSocket } from "ws";
 import { issueVoiceRelayTicket } from "../src/lib/voice/server-relay-ticket";
 
-test("Groq relay transcribes, probes, advances in order, and signals completion", { timeout: 20_000 }, async (t) => {
+import { SpeechLimited } from "../server/interview-speech";
+
+test("speech cooldown accepts seconds, dates and missing Retry-After", () => {
+  const now = Date.UTC(2026, 11, 14);
+  assert.equal(new SpeechLimited("limit", "15", now).retryAt, now + 15000);
+  assert.equal(new SpeechLimited("limit", new Date(now + 90000).toUTCString(), now).retryAt, now + 90000);
+  for (const value of [null, "n/a", "0"]) {
+    assert.equal(new SpeechLimited("limit", value, now).retryAt, now + 60000);
+  }
+});
+
+for (const scenario of ["normal", "limited", "recovery"]) {
+const limited = scenario !== "normal";
+const recovers = scenario === "recovery";
+test(recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "Groq stops retrying exhausted speech quota and preserves every text turn" :
+  "Groq relay transcribes, probes, advances in order, and signals completion", { timeout: 20_000 }, async (t) => {
   const decisions = [
     { action: "probe", speech: "Why did retries need idempotency keys?" },
-    { action: "probe", speech: "This probe exceeds the configured limit." },
     { action: "advance", speech: "Thank you. That concludes the interview." },
   ];
   const requests: Array<{ model: string; messages: { role: string; content: string }[] }> = [];
+  let speechRequests = 0;
   let audioRequests = 0;
   const mock = createServer(async (req, res) => {
     const parts: Buffer[] = [];
@@ -20,6 +35,11 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
     const body = Buffer.concat(parts);
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/audio/speech") {
+      speechRequests++;
+      if (limited && speechRequests === 2) {
+        res.writeHead(429, recovers ? { "Retry-After": "1" } : {}).end("{}");
+        return;
+      }
       const speech = JSON.parse(body.toString());
       assert.ok(speech.input.length <= 200);
       const wave = Buffer.alloc(48);
@@ -36,6 +56,8 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
     if (req.url === "/audio/transcriptions") {
       audioRequests += 1;
       assert.ok(body.includes("RIFF"));
+      assert.ok(body.includes('name="temperature"'));
+      assert.ok(body.includes("API"));
       assert.ok(body.includes("whisper-large-v3-turbo"));
       res.end(JSON.stringify({ text: "I added safe retries to the payment worker." }));
       return;
@@ -99,7 +121,7 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
     title: "Payments Platform Engineer", objective: "Assess safe payment retries and observability",
     aiName: "Interviewer", aiTone: "PROFESSIONAL", language: "en", followUpDepth: "LIGHT",
     questions: [
-      { text: "Tell me how you handled a failing payment worker.", order: 0 },
+      { text: "Tell me how you handled a failing payment API worker.", order: 0 },
       { text: "Which signals would you monitor?", options: [{ label: "Latency", value: "latency" }], order: 1 },
     ],
   };
@@ -114,6 +136,7 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
   ws.send(JSON.stringify({ type: "text_input", content: "Doing well, thanks!" }));
   await until(() => events.some(event => event.data?.text === "Good to hear. Could you tell me a little about yourself?"));
   assert.equal(requests.length, 0);
+  if (recovers) await new Promise(resolve => setTimeout(resolve, 1100));
   ws.send(JSON.stringify({ type: "text_input", content: "I work in payments." }));
   await until(() => events.some(event => event.data?.text === context.questions[0].text));
   const pcm = Buffer.alloc(8192);
@@ -130,12 +153,17 @@ test("Groq relay transcribes, probes, advances in order, and signals completion"
   ws.send(JSON.stringify({ type: "text_input", content: "To avoid charging customers twice." }));
   await until(() => events.some(event => event.data?.text === "Which signals would you monitor? Latency"));
   assert.equal(events.find(event => event.type === "question_change")?.questionIndex, 1);
-  assert.equal(events.some(event => event.data?.text?.includes("exceeds") === true), false);
-  assert.ok(requests[1].messages[0].content.includes("Probing allowed: false"));
+  assert.equal(requests.length, 1, "no model request after the follow-up limit");
 
   ws.send(JSON.stringify({ type: "text_input", content: "Payment failures, duplicate charge attempts and retry backlog." }));
   await until(() => events.some(event => event.type === "interview_complete"));
+  assert.equal(requests.length, 2);
+  assert.ok(requests[1].messages.at(-1)?.content.includes("retry backlog"));
   assert.deepEqual(events.slice(-3).map(event => event.type), ["tts_text", "tts_ended", "interview_complete"]);
   assert.equal(events.at(-3)?.data?.browserSpeech, false);
-  assert.equal(spokenTurns, 6);
+  assert.equal(spokenTurns, recovers ? 5 : limited ? 1 : 6);
+  assert.equal(speechRequests, limited && !recovers ? 2 : 6);
+  assert.equal(events.filter(e => e.type === "tts_text").length, 6);
+  assert.equal(events.filter(e => e.type === "error").length, recovers ? 1 : limited ? 5 : 0);
 });
+}

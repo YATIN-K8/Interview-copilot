@@ -3,9 +3,10 @@ Interview Router — /api/v1/interview
 """
 
 import logging
-import os
 from pathlib import Path
-from datetime import datetime
+from app.models.project import utc_timestamp
+import asyncio
+import shutil
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File as FastAPIFile, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,7 +51,7 @@ async def start_interview(body: InterviewCreate, db: AsyncSession = Depends(get_
         interview = Interview(
             candidate_id=body.candidate_id,
             status=InterviewStatus.IN_PROGRESS,
-            scheduled_at=datetime.utcnow(),
+            scheduled_at=utc_timestamp(),
             interviewer_flags=[],
             transcript=""
         )
@@ -59,7 +60,7 @@ async def start_interview(body: InterviewCreate, db: AsyncSession = Depends(get_
         # Re-open or update to IN_PROGRESS
         interview.status = InterviewStatus.IN_PROGRESS
         if not interview.scheduled_at:
-            interview.scheduled_at = datetime.utcnow()
+            interview.scheduled_at = utc_timestamp()
             
     await db.commit()
     await db.refresh(interview)
@@ -194,7 +195,7 @@ async def complete_interview(
     # Update transcript
     interview.transcript = body.transcript
     interview.status = InterviewStatus.COMPLETED
-    interview.completed_at = datetime.utcnow()
+    interview.completed_at = utc_timestamp()
 
     # Evaluate transcript via scoring engine
     try:
@@ -206,7 +207,7 @@ async def complete_interview(
         )
     except Exception as e:
         logger.error("Interview scoring failed: %s", e)
-        raise HTTPException(status_code=500, detail=f"Interview evaluation failed: {e}")
+        raise HTTPException(status_code=500, detail="Interview evaluation failed") from e
 
     # Process and save segment scores
     segment_scores = {}
@@ -278,26 +279,31 @@ async def upload_recording(
     if not interview:
         raise HTTPException(status_code=404, detail="Interview not found")
 
-    content = await file.read()
-    
+    # UploadFile is already spooled to disk. Stream it without a full in-memory copy.
+    size = file.size
     # Try GCS upload first, fallback to local file
     settings = get_settings()
     blob_name = f"recordings/{interview_id}.webm"
-    gcs_path = upload_file_to_gcs(settings.gcs_bucket_name, blob_name, content)
+    gcs_path = await asyncio.to_thread(upload_file_to_gcs, settings.gcs_bucket_name, blob_name, file.file)
     
     if gcs_path:
         interview.recording_gcs_path = gcs_path
     else:
         # Save locally (fallback)
         upload_dir = Path("uploads/recordings")
-        upload_dir.mkdir(parents=True, exist_ok=True)
+        await asyncio.to_thread(upload_dir.mkdir, parents=True, exist_ok=True)
         filepath = upload_dir / f"{interview_id}.webm"
-        with open(filepath, "wb") as f:
-            f.write(content)
+        await file.seek(0)
+
+        def stream_recording():
+            with filepath.open("wb") as target:
+                shutil.copyfileobj(file.file, target, length=1024 * 1024)
+
+        await asyncio.to_thread(stream_recording)
         interview.recording_gcs_path = str(filepath)
         
     await db.commit()
-    return {"status": "uploaded", "path": interview.recording_gcs_path, "size_bytes": len(content)}
+    return {"status": "uploaded", "path": interview.recording_gcs_path, "size_bytes": size}
 
 
 @router.get("/{interview_id}/recording")
@@ -309,13 +315,13 @@ async def get_recording(interview_id: str, db: AsyncSession = Depends(get_db)):
 
     path_str = interview.recording_gcs_path
     if path_str.startswith("gs://"):
-        file_bytes = download_file_from_gcs(path_str)
+        file_bytes = await asyncio.to_thread(download_file_from_gcs, path_str)
         if not file_bytes:
             raise HTTPException(status_code=404, detail="Failed to retrieve recording from storage")
         return Response(file_bytes, media_type="video/webm")
     else:
         filepath = Path(path_str)
-        if not filepath.exists():
+        if not await asyncio.to_thread(filepath.exists):
             raise HTTPException(status_code=404, detail="Recording file not found")
         return FileResponse(filepath, media_type="video/webm")
 
@@ -356,7 +362,7 @@ async def create_interview_event(
         new_flag = {
             "question": body.payload.get("question", "General"),
             "reason": body.payload.get("reason", "other"),
-            "timestamp": body.payload.get("timestamp", datetime.utcnow().isoformat()),
+            "timestamp": body.payload.get("timestamp", utc_timestamp().isoformat()),
             "transcript_snapshot": body.payload.get("transcript_snapshot", "")
         }
         flags.append(new_flag)

@@ -4,23 +4,47 @@
 
 @layer base {
   :root {
+    --royal: 223.012 100% 32.549%;
+    --royal-hover: 222 100% 37%;
+    --royal-edge: 223 79% 41%;
+    --royal-icon: 223 69% 52%;
+    --royal-night: 222.5 75% 12.55%;
+    --link-night: 224 100% 70%;
+    --link: var(--royal);
+    --indicator: var(--royal-edge);
+    --selected: 223 90% 96%;
+  }
+  .dark {
+    --link: var(--link-night);
+    --indicator: 222 78% 57%;
+    --selected: var(--royal-night);
+  }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+  .dashboard-shell main h1 { letter-spacing: -.035em; line-height: 1.18; }
+  .dashboard-shell main h2 { letter-spacing: -.02em; }
+  .dashboard-shell main :where(input, select, textarea) { min-width: 0; max-width: 100%; }
+  @media (max-width: 639px) {
+    .dashboard-shell main h1 { font-size: 1.5rem; }
+    .dashboard-shell main { overflow-wrap: anywhere; }
+  }
+  :root {
     color-scheme: light;
     --background: 0 0% 100%;
     --foreground: 240 5% 10%;
     --card: 0 0% 100%;
     --card-foreground: 240 5% 10%;
-    --primary: 223 100% 33%;
+    --primary: var(--royal);
     --primary-foreground: 0 0% 100%;
     --secondary: 240 5% 96%;
     --secondary-foreground: 240 5% 10%;
     --muted: 240 5% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 240 5% 40%;
     --accent: 223 30% 96%;
-    --accent-foreground: 223 87% 50%;
+    --accent-foreground: var(--royal);
     --destructive: 0 84% 60%;
     --border: 240 5% 90%;
     --input: 240 5% 90%;
-    --ring: 223 87% 79%;
+    --ring: var(--indicator);
     --popover: 0 0% 100%;
     --popover-foreground: 240 5% 10%;
     --destructive-foreground: 0 0% 100%;
@@ -30,23 +54,23 @@
   .dark {
     color-scheme: dark;
     --background: 0 0% 0%;
-    --foreground: 210 40% 90%;
+    --foreground: 240 5% 96%;
     --card: 240 5% 6%;
-    --card-foreground: 210 40% 90%;
-    --primary: 223 88% 67%;
-    --primary-foreground: 0 0% 4%;
+    --card-foreground: 240 5% 96%;
+    --primary: var(--royal);
+    --primary-foreground: 0 0% 100%;
     --secondary: 240 5% 10%;
-    --secondary-foreground: 210 40% 90%;
+    --secondary-foreground: 240 5% 96%;
     --muted: 240 5% 12%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 223 87% 79%;
-    --accent-foreground: 240 5% 4%;
+    --muted-foreground: 240 5% 65%;
+    --accent: 240 5% 12%;
+    --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
-    --border: 240 5% 15%;
-    --input: 240 5% 15%;
-    --ring: 223 87% 79%;
+    --border: 240 4% 16%;
+    --input: 240 4% 16%;
+    --ring: var(--indicator);
     --popover: 240 5% 6%;
-    --popover-foreground: 210 40% 90%;
+    --popover-foreground: 240 5% 96%;
     --destructive-foreground: 0 0% 100%;
   }
 }
@@ -213,7 +237,7 @@ html:not(.dark) .ai-voice-interview {
   translate: -50% -50%;
   background: conic-gradient(
     from 0deg,
-    #09090b, #9ab4f7, #09090b, #9ab4f7, #09090b
+    #09090b, hsl(var(--royal-edge)), #09090b, hsl(var(--royal-edge)), #09090b
   );
   border-radius: 50%;
   animation: ai-spin 2s linear infinite;
@@ -230,4 +254,29 @@ html:not(.dark) .ai-voice-interview {
 @keyframes tour-fade-in {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+/* Red status text needs more contrast on white than a filled control. */
+html:not(.dark) .text-destructive { color: #b91c1c; }
+
+/* Deep blue is a fill. Use its higher-contrast companion on dark surfaces. */
+.dark .text-primary, .dark .hover\:text-primary:hover { color: hsl(var(--link)); }
+.dark .fill-primary { fill: hsl(var(--link)); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .workspace-action:hover {
+    background-image: radial-gradient(240px circle at var(--spot-x, 50%) var(--spot-y, 50%), hsl(var(--link) / .10), transparent);
+  }
+}
+
+/* Keep labels alongside values when there is no room for columns. */
+@media (max-width: 1279px) {
+  .detail-table, .detail-table tbody { display: block; }
+  .detail-table thead { @apply sr-only; }
+  .detail-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr); gap: .625rem; padding: 1rem; }
+  .detail-table tbody td { display: block; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .detail-table tbody td[data-label] { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem; }
+  .detail-table td[data-label]::before { content: attr(data-label); color: hsl(var(--muted-foreground)); font-weight: 500; font-size: .8125rem; }
+  .detail-table td > div, .detail-table td > div > div { min-width: 0; max-width: 100%; }
+  .detail-table td > div { flex-wrap: wrap; }
+  .detail-table td:empty { display: none; }
 }

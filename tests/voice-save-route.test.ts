@@ -116,6 +116,10 @@ function createOps() {
           })),
         );
       },
+      async finish(id: string, end: string, duration: number) {
+        await this.updateSession(id, { status: "COMPLETED", completedAt: end, totalDurationSeconds: duration });
+        return { won: true, abandoned: false };
+      },
       async loadSessionForCompletion(sessionId: string) {
         void sessionId;
         return {
@@ -397,4 +401,32 @@ test("handleVoiceSave surfaces storage failures", async () => {
   const result = await handleVoiceSave({ sessionId: "s4" }, failingOps);
   assert.equal(result.status, 500);
   assert.ok(errorLogs.some((a) => a[1] instanceof Error && a[1].message === "db down"));
+});
+
+test("a greeting alone ends without scoring or completing the interview", async () => {
+  const { ops, updatedSessions, summaryCalls } = createOps();
+  ops.finish = async (id) => {
+    await ops.updateSession(id, { status: "ABANDONED" });
+    return { won: true, abandoned: true };
+  };
+  const result = await handleVoiceSave({
+    sessionId: "empty", complete: true, messages: [{ role: "assistant", content: "Hello" }],
+  }, ops);
+  assert.equal(result.body.abandoned, true);
+  assert.equal(updatedSessions[0].payload.status, "ABANDONED");
+  assert.equal(summaryCalls.length, 0);
+});
+
+test("only the winning Finish schedules a voice summary", async () => {
+  const { ops, summaryCalls } = createOps();
+  let won = true;
+  ops.finish = async () => {
+    const result = { won, abandoned: false };
+    won = false;
+    return result;
+  };
+  const results = await Promise.all([1, 2].map(() =>
+    handleVoiceSave({ sessionId: "race", complete: true }, ops)));
+  assert.deepEqual(results.map(r => r.status), [200, 200]);
+  assert.equal(summaryCalls.length, 1);
 });

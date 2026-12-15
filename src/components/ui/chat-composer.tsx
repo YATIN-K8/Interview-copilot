@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import {
     Popover,
@@ -429,7 +430,7 @@ export function ChatComposer({
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
-            handlePrimary();
+            void handlePrimary().catch(() => toast({ title: "Could not send. Please retry.", variant: "destructive" }));
           }
         }}
         placeholder={

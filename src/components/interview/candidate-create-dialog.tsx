@@ -80,7 +80,7 @@ function MonthYearPicker({
   yearMax: number;
 }) {
   const [pickerYear, setPickerYear] = useState(
-    year ? parseInt(year) : currentYear - 25,
+    year ? Number.parseInt(year) : currentYear - 25,
   );
   const [open, setOpen] = useState(false);
 
@@ -279,7 +279,7 @@ export function CandidateCreateDialog({
       school: form.school.trim() || undefined,
       major: form.major.trim() || undefined,
       graduationYear: form.graduationYear
-        ? parseInt(form.graduationYear, 10)
+        ? Number.parseInt(form.graduationYear, 10)
         : undefined,
       workExperience: form.workExperience || undefined,
       notes: form.notes.trim() || undefined,

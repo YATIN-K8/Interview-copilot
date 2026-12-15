@@ -5,10 +5,10 @@ import Link from "next/link";
 import { InterviewResults } from "@/components/interview/interview-results";
 export const dynamic = "force-dynamic";
 
-export default async function ReportPage({ params }: { params: { id: string } }) {
+export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await getAuthUser();
   if (!user) redirect("/login");
-  const human = await getInterview(params.id);
+  const human = await getInterview((await params).id);
   if (human && await canAccessHumanInterview(human, user.id)) {
     redirect(human.status === "completed"
       ? `/human-interview/report/${human.id}`
@@ -19,7 +19,7 @@ export default async function ReportPage({ params }: { params: { id: string } })
       <Link href="/" className="underline">
         All interviews
       </Link>
-      <InterviewResults interviewId={params.id} />
+      <InterviewResults interviewId={(await params).id} />
     </main>
   );
 }

@@ -25,20 +25,26 @@
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "target": "ES2017"
   },
   "include": [
-    "next-env.d.ts",
     "**/*.ts",
     "**/*.tsx",
+    ".next-ui/types/**/*.ts",
     ".next/types/**/*.ts",
-    "build/next/types/**/*.ts",
-    "build/human-preview/types/**/*.ts",
     "build/cursive-preview/types/**/*.ts",
-    "build/functional-next/types/**/*.ts"
+    "build/functional-next/types/**/*.ts",
+    "build/human-preview/types/**/*.ts",
+    "build/next/types/**/*.ts",
+    "build/review-next/types/**/*.ts",
+    "next-env.d.ts",
+    "build/local-trial-next/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
+    "build/dialogue",
+    "build/functional-next",
     "Interviewer"
   ]
 }

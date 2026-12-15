@@ -86,17 +86,17 @@ function OrgSection({ org, isCurrent }: { org: OrgInfo; isCurrent: boolean }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <h2 className="text-xl font-semibold">{org.name}</h2>
-        <Badge variant="outline" className="text-xs">
+        <Badge variant="outline" className="text-xs whitespace-nowrap">
           {org.role}
         </Badge>
         {isCurrent && (
-          <Badge variant="secondary" className="text-xs">
+          <Badge variant="secondary" className="text-xs whitespace-nowrap">
             {isZh ? "当前" : "Current"}
           </Badge>
         )}
-        <div className="flex-1" />
+        <div className="basis-full sm:flex-1" />
         {isAdmin && (
           <>
             <Link href="/org/settings/members">
@@ -290,7 +290,7 @@ export default function OrganizationsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">
             {isZh ? "组织" : "Organizations"}
@@ -305,12 +305,10 @@ export default function OrganizationsPage() {
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <span tabIndex={0}>
-                  <Button disabled>
+                  <Button type="button" aria-disabled="true" className="cursor-not-allowed opacity-50">
                     <Plus className="mr-2 h-4 w-4" />
                     {isZh ? "新建组织" : "New Organization"}
                   </Button>
-                </span>
               </TooltipTrigger>
               <TooltipContent side="bottom" className="max-w-xs text-center">
                 {isZh

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTheme } from "next-themes";
 import { Check, Copy, Loader2 } from "lucide-react";
-import { AntifirmLogo } from "@/components/ui/antifirm-logo";
+import { AntifirmWordmark } from "@/components/ui/antifirm-logo";
 import { Button } from "@/components/ui/button";
 
 export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, startRoom = false }: {
@@ -14,6 +14,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
   roleTitle?: string;
   startRoom?: boolean;
 }) {
+  const roomMessageOrigin = new URL(meetOrigin).origin;
   const { resolvedTheme } = useTheme();
   const [slug, setSlug] = useState(guestSlug);
   const [title, setTitle] = useState(roleTitle || "Human interview");
@@ -25,6 +26,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
   const invitePath = "/human-interview/join/" + candidateId;
   const [completed, setCompleted] = useState(false);
   const [reportUrl, setReportUrl] = useState("");
+  const [unanswered, setUnanswered] = useState(false);
   const [reportError, setReportError] = useState(false);
   useEffect(() => {
     if (!completed || guestSlug) return;
@@ -38,6 +40,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
       if (!res.ok) throw new Error();
       const result = await res.json();
       if (controller.signal.aborted) return;
+      if (result.state === "unanswered") { setUnanswered(true); return; }
       if (!result.report_url && result.state !== "needs_review") { timer = setTimeout(poll, 3000); return; }
       if (!result.report_url) throw new Error();
       setReportUrl(result.report_url);
@@ -50,10 +53,10 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
     if (resolvedTheme === "light" || resolvedTheme === "dark") {
       frame.current?.contentWindow?.postMessage(
         { type: "interview-theme", theme: resolvedTheme },
-        meetOrigin,
+        roomMessageOrigin,
       );
     }
-  }, [meetOrigin, resolvedTheme]);
+  }, [roomMessageOrigin, resolvedTheme]);
 
   useEffect(syncRoomTheme, [syncRoomTheme]);
 
@@ -75,7 +78,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
-      if (event.origin !== meetOrigin || event.source !== frame.current?.contentWindow ||
+      if (event.origin !== roomMessageOrigin || event.source !== frame.current?.contentWindow ||
           event.data?.type !== "interview-room") return;
       const next = event.data.state;
       if (next === "completed") { setCompleted(true); setStage("left"); }
@@ -83,7 +86,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [meetOrigin]);
+  }, [roomMessageOrigin]);
 
   async function copyInvite() {
     try {
@@ -98,13 +101,12 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
     <header className="flex min-h-16 shrink-0 items-center justify-between gap-3 border-b bg-card px-4 sm:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex items-center gap-1.5">
-          <AntifirmLogo size={32} />
-          <span className="hidden text-sm font-semibold tracking-wide sm:inline">ANTIFIRM</span>
+          <AntifirmWordmark className="w-24 sm:w-[120px]" />
         </div>
         <div className="min-w-0 border-l pl-3">
           <h1 className="truncate text-sm font-semibold sm:text-base">{title}</h1>
           <p className="text-xs text-muted-foreground" aria-live="polite">
-            {completed ? "Interview complete" : stage === "connected" ? "Interview in progress" : stage === "left" ? "Disconnected" : "Interview lobby"}
+            {unanswered ? "Interview unanswered" : completed ? "Interview ended" : stage === "connected" ? "Interview in progress" : stage === "left" ? "Disconnected" : "Interview lobby"}
           </p>
         </div>
       </div>
@@ -120,7 +122,8 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
     </label>}
     {stage === "left" ? <div className="m-auto space-y-4 px-5 text-center">
       <h2 className="text-2xl font-semibold">{completed ? "Interview ended" : "You left the interview"}</h2>
-      {completed && !guestSlug && !reportUrl && !reportError && <p>Preparing your report…</p>}
+      {unanswered && <p>No candidate answers were recorded. There is no score for this session.</p>}
+      {completed && !guestSlug && !unanswered && !reportUrl && !reportError && <p>Preparing your report…</p>}
       <div className="flex justify-center gap-2">
         {!completed && <Button onClick={()=>setStage("lobby")}>Rejoin interview</Button>}
         {!guestSlug && <Button asChild variant="outline"><Link href="/interviews">Back to interviews</Link></Button>}
@@ -129,7 +132,9 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
       <p>{error}</p><Button onClick={()=>setAttempt(i=>i+1)}>Retry</Button>
     </div> : slug ? <iframe ref={frame} title="Interview room" className="min-h-0 w-full flex-1 border-0"
       onLoad={syncRoomTheme}
-      src={meetOrigin + "/" + encodeURIComponent(slug) + "?interview=" + encodeURIComponent(candidateId)}
+      // Invited candidates use the room grant. A silent SSO redirect would replace the lobby.
+      src={meetOrigin + "/" + encodeURIComponent(slug) + "?interview=" + encodeURIComponent(candidateId)
+        + (guestSlug ? "&silentLogin=false" : "")}
       {...(guestSlug ? { credentialless: "" } : {})}
       allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write" allowFullScreen />
     : <div role="status" className="m-auto flex items-center gap-2 text-sm text-muted-foreground">

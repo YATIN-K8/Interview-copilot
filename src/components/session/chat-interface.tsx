@@ -1,5 +1,8 @@
 "use client";
 
+import { focusEditField } from "@/lib/focus-edit-field";
+import { InterviewBrand } from "@/components/ui/antifirm-logo";
+import { useInterviewClock } from "@/hooks/use-interview-clock";
 import { INTERVIEWER_NAME } from "../../lib/ai/interviewer-name";
 import { CodeBlock } from "@/components/code-editor/code-block";
 import {
@@ -74,7 +77,6 @@ const CHAT_NEXT_TRANSITION =
 export function ChatInterface({
   sessionId,
   interview,
-  durationMinutes,
   initialMessages,
   initialQuestionIndex,
   onComplete,
@@ -122,33 +124,9 @@ export function ChatInterface({
   const codeEditorRef = useRef<CodeEditorCanvasRef>(null);
   const aiAbortRef = useRef<AbortController | null>(null);
 
-  // ── Countdown timer (starts after first user message) ───────────
-  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  // ── Countdown timer ───────────
+  const remainingSeconds = useInterviewClock(sessionId, !preview);
   const timerExpiredRef = useRef(false);
-  const timerStartedRef = useRef(false);
-  const initialUserMessageCount = useRef(
-    initialMessages?.filter((m) => m.role === "USER").length ?? 0,
-  );
-
-  useEffect(() => {
-    if (timerStartedRef.current || !durationMinutes) return;
-    const userMessageCount = messages.filter((m) => m.role === "USER").length;
-    if (userMessageCount > initialUserMessageCount.current) {
-      timerStartedRef.current = true;
-      setRemainingSeconds(durationMinutes * 60);
-    }
-  }, [messages, durationMinutes]);
-
-  useEffect(() => {
-    if (remainingSeconds === null || remainingSeconds <= 0) return;
-    const id = setInterval(() => {
-      setRemainingSeconds((prev) => {
-        if (prev === null) return null;
-        return prev <= 1 ? 0 : prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [remainingSeconds]);
 
   // ── Multiple drawings state ───────────────────────────────────
   interface Drawing {
@@ -878,13 +856,7 @@ export function ChatInterface({
         // Save all whiteboard drawings and code snippets before completing
         await Promise.all([saveAllDrawings(), saveAllCodeSnippets()]);
 
-        await fetch(`/api/trpc/session.complete`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ json: { id: sessionId } }),
-        });
-
-        setTimeout(onComplete, 2000);
+        await finishSession();
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -904,6 +876,22 @@ export function ChatInterface({
     setAiTyping(false);
   }, []);
 
+  const finishSession = useCallback(async () => {
+    try {
+      const response = await fetch("/api/trpc/session.complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ json: { id: sessionId } }),
+      });
+      const result = (await response.json()).result?.data?.json;
+      if (!response.ok || !result?.success) throw new Error("Could not finish interview");
+      setFinishDialogOpen(false);
+      onComplete(result.abandoned ? "NO_ANSWERS" : timerExpiredRef.current ? "TIME_LIMIT_EXCEEDED" : undefined);
+    } catch {
+      setFinishDialogOpen(true);
+    }
+  }, [sessionId, onComplete]);
+
   // ── Auto-end when timer expires ──────────────────────────────────
   useEffect(() => {
     if (remainingSeconds !== 0 || timerExpiredRef.current) return;
@@ -911,31 +899,20 @@ export function ChatInterface({
 
     (async () => {
       await Promise.all([saveAllDrawings(), saveAllCodeSnippets()]);
-      await fetch(`/api/trpc/session.complete`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: { id: sessionId } }),
-      });
-      onComplete();
-    })();
-  }, [remainingSeconds, saveAllDrawings, saveAllCodeSnippets, sessionId, onComplete]);
+      await finishSession();
+    })().catch(() => setFinishDialogOpen(true));
+  }, [remainingSeconds, saveAllDrawings, saveAllCodeSnippets, finishSession]);
 
   const handleFinishInterview = useCallback(async () => {
     if (preview || finishing) return;
     setFinishing(true);
     try {
       await Promise.all([saveAllDrawings(), saveAllCodeSnippets()]);
-      await fetch(`/api/trpc/session.complete`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ json: { id: sessionId } }),
-      });
-      setFinishDialogOpen(false);
-      onComplete();
+      await finishSession();
     } finally {
       setFinishing(false);
     }
-  }, [preview, finishing, saveAllDrawings, saveAllCodeSnippets, sessionId, onComplete]);
+  }, [preview, finishing, saveAllDrawings, saveAllCodeSnippets, finishSession]);
 
   async function handleQuestionTransition(direction: "next" | "previous") {
     if (preview || sending || aiTyping) return;
@@ -1063,12 +1040,20 @@ export function ChatInterface({
       if (!sendRes.ok) {
         const body = await sendRes.json().catch(() => ({}));
         const errMsg = body?.error?.json?.message ?? body?.error?.message ?? "";
-        if (errMsg.includes("session time has been reached") || (body?.error?.json?.data?.code === "FORBIDDEN" && errMsg.includes("time"))) {
-          setSending(false);
-          onComplete("TIME_LIMIT_EXCEEDED");
+        const code = body?.error?.json?.data?.code ?? body?.error?.data?.code;
+        setMessages(messages);
+        if (errMsg.includes("session time has been reached") ||
+            (code === "FORBIDDEN" && errMsg === "Interview unavailable or ended")) {
+          if (timerExpiredRef.current) return;
+          timerExpiredRef.current = true;
+          try {
+            await Promise.all([saveAllDrawings(), saveAllCodeSnippets()]);
+            await finishSession();
+          } catch {
+            setFinishDialogOpen(true);
+          }
           return;
         }
-        setMessages(messages);
         setInput(userMessage.content);
         return;
       }
@@ -1109,7 +1094,7 @@ export function ChatInterface({
         >
           {editingSnippetId === s.id ? (
             <input
-              autoFocus
+              ref={focusEditField}
               defaultValue={s.label}
               className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
               onBlur={(e) => renameCodeSnippet(s.id, e.target.value)}
@@ -1214,7 +1199,7 @@ export function ChatInterface({
         )}
       >
         <Clock className="h-3.5 w-3.5" />
-        <span>{formatTime(remainingSeconds)} left</span>
+        <span>{remainingSeconds <= 15 ? "Ending in " : remainingSeconds <= 60 ? "Last minute - " : ""}{formatTime(remainingSeconds)} left</span>
       </div>
     ) : null;
 
@@ -1225,8 +1210,9 @@ export function ChatInterface({
           fullWidth ? "px-3 md:px-6" : "mx-auto w-full max-w-3xl px-4",
         )}
       >
-        <div className="flex items-center justify-between">
-          <div className="mr-2 min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2 sm:gap-4">
+          <InterviewBrand />
+          <div className="min-w-0 flex-1 sm:border-l sm:pl-4">
             <h1 className="truncate text-sm font-semibold md:text-base">
               {interview.title}
             </h1>
@@ -1473,7 +1459,7 @@ export function ChatInterface({
                     >
                       {editingDrawingId === d.id ? (
                         <input
-                          autoFocus
+                          ref={focusEditField}
                           defaultValue={d.label}
                           className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
                           onBlur={(e) => renameDrawing(d.id, e.target.value)}
@@ -1607,7 +1593,7 @@ export function ChatInterface({
                       >
                         {editingDrawingId === d.id ? (
                           <input
-                            autoFocus
+                            ref={focusEditField}
                             defaultValue={d.label}
                             className="w-20 rounded bg-transparent px-2 py-1 text-xs outline-none ring-1 ring-primary"
                             onBlur={(e) => renameDrawing(d.id, e.target.value)}

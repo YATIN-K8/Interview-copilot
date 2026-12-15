@@ -516,7 +516,7 @@ export function PracticeSessionsDashboard({
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-full xl:w-[160px]">
+          <SelectTrigger aria-label="Date range" className="w-full xl:w-[160px]">
             <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -536,7 +536,7 @@ export function PracticeSessionsDashboard({
             setPage(0);
           }}
         >
-          <SelectTrigger className="w-full xl:w-[160px]">
+          <SelectTrigger aria-label="Practice status" className="w-full xl:w-[160px]">
             <CircleDot className="mr-2 h-4 w-4 text-muted-foreground" />
             <SelectValue />
           </SelectTrigger>
@@ -613,7 +613,7 @@ export function PracticeSessionsDashboard({
                               onCheckedChange={toggleSelectAll}
                             />
                           ) : null}
-                          <span
+                          <button type="button"
                             className="group inline-flex cursor-pointer select-none items-center gap-1 whitespace-nowrap hover:text-foreground"
                             onClick={() => handleSort("interview")}
                           >
@@ -627,7 +627,7 @@ export function PracticeSessionsDashboard({
                             ) : (
                               <ArrowUpDown className="h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-40" />
                             )}
-                          </span>
+                          </button>
                         </div>
                       </TableHead>
                     ) : null}

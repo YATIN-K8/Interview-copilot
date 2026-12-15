@@ -10,6 +10,23 @@ import {
     overlapsPriorCoachFeedback,
 } from "../src/lib/prep/answer-quality";
 import { PREP_SUGGESTED_ANSWER_EMPTY_HINT } from "../src/lib/prep/ui-copy";
+import { stripVerifyMarkers } from "../src/lib/prep/sanitize-hint";
+import { parseHintLayers } from "../src/lib/prep/hint-layers";
+
+test("streaming hints keep incomplete markers and remove only completed verification notes", () => {
+    assert.equal(stripVerifyMarkers("Result [VERIFY: waiting"), "Result [VERIFY: waiting");
+    assert.equal(stripVerifyMarkers("Result [VERIFY: fact] [verify: data] here"), "Result here");
+    assert.equal(stripVerifyMarkers("Result [VERIFY:] here"), "Result [VERIFY:] here");
+    assert.deepEqual(parseHintLayers("OUTLINE:\n- First\n\n  ANSWER: Done"), {
+        outline: ["First"], answer: "Done",
+    });
+});
+
+test("scenario delivery distinguishes a full quote from incomplete fragments", () => {
+    assert.equal(hasScenarioDelivery("「1234567890」"), true);
+    assert.equal(hasScenarioDelivery("「123」「123」"), false);
+    assert.equal(hasScenarioDelivery("「".repeat(24000)), false);
+});
 
 const situationalQuestion =
   "假设一位顾客走进柜台，表现得很犹豫，说「我只是随便看看」，您会怎么与她沟通并挖掘需求？";

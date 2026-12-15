@@ -29,8 +29,8 @@ export default function OrgSettingsLayout({
   ];
 
   return (
-    <div className="flex gap-8">
-      <nav className="w-48 shrink-0 space-y-1">
+    <div className="flex flex-col gap-5 md:flex-row md:gap-8">
+      <nav className="flex flex-wrap gap-2 md:block md:w-48 md:shrink-0 md:space-y-1">
         {orgSettingsNav.map((item) => {
           const isActive = item.exact
             ? pathname === item.href

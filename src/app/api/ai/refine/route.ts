@@ -1,17 +1,19 @@
+import { objectSpan } from "@/lib/ai/json-object";
+import { admitGeneration } from "@/lib/ai/personal";
 import { getAuthUser } from "@/lib/auth";
-import { generationAllowance } from "@/lib/usage-admission";
+
 import { getProvider, GENERATOR_MODEL } from "@/lib/ai/registry";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("api/ai/refine");
 import { buildImprovePrompt } from "@/lib/ai/prompts/generator";
 function parseJsonSafe(raw: string): unknown {
-  const jsonMatch = raw.match(/\{[\s\S]*\}/);
+  const jsonMatch = objectSpan(raw);
   if (!jsonMatch) throw new Error("Failed to parse AI response as JSON");
   try {
-    return JSON.parse(jsonMatch[0]);
+    return JSON.parse(jsonMatch);
   } catch {
-    let repaired = jsonMatch[0].replace(/,\s*$/, "");
+    let repaired = jsonMatch.replace(/,\s*$/, "");
     const opens = (repaired.match(/\[/g) || []).length - (repaired.match(/\]/g) || []).length;
     const braces = (repaired.match(/\{/g) || []).length - (repaired.match(/\}/g) || []).length;
     for (let i = 0; i < opens; i++) repaired += "]";
@@ -31,10 +33,10 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: "Interview and feedback are required" }), { status: 400 });
   }
 
-  const limited = await generationAllowance(user);
+  const { personal, limited } = await admitGeneration(user);
   if (limited) return limited;
 
-  const provider = getProvider(GENERATOR_MODEL);
+  const provider = personal ?? getProvider(GENERATOR_MODEL);
   const messages = buildImprovePrompt(interview, feedback, language, jobDescription, resumeText);
 
   const encoder = new TextEncoder();

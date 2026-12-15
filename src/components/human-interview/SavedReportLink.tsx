@@ -20,7 +20,7 @@ export function SavedReportLink({ sourceId }: { sourceId: string }) {
         if (controller.signal.aborted) return;
         setReportId(report_id);
         setStatus(state);
-        if (report_id || !state || state === "needs_review") return;
+        if (report_id || !state || state === "unanswered" || state === "needs_review") return;
       } catch {
         if (controller.signal.aborted) return;
       }
@@ -32,5 +32,6 @@ export function SavedReportLink({ sourceId }: { sourceId: string }) {
   return reportId ? <Button variant="outline" asChild>
     <Link href={`/human-interview/report/${reportId}`}>Open human interview report</Link>
   </Button> : status === "preparing" ? <p role="status">Transcript saved. Preparing your report…</p>
+    : status === "unanswered" ? <p role="status">No candidate answers were recorded. This session is unscored.</p>
     : status === "needs_review" ? <p role="status">Transcript saved. The report needs manual review.</p> : null;
 }

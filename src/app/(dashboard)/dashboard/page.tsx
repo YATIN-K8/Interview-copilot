@@ -9,6 +9,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc/client";
 import {
+  AudioLines,
+  GraduationCap,
+  Video,
   ArrowRight,
   ClipboardList,
   Link2,
@@ -21,7 +24,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useAuth } from "@/components/auth-provider";
+import { useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -46,14 +50,15 @@ function formatShortDate(dateStr: string): string {
 
 function formatDuration(seconds: number): string {
   if (seconds < 60) return `${seconds}s`;
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.round((seconds % 3600) / 60);
+  const minutes = Math.round(seconds / 60);
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
   if (hrs > 0) return `${hrs}h ${mins}m`;
   return `${mins}m`;
 }
 
 const CHART_COLORS = {
-  primary: "hsl(var(--primary))",
+  primary: "hsl(var(--link))",
   orange: "hsl(24, 80%, 55%)",
   green: "hsl(142, 60%, 45%)",
   muted: "hsl(var(--muted-foreground))",
@@ -64,7 +69,8 @@ const PIE_COLORS = [
   CHART_COLORS.orange,
   CHART_COLORS.green,
   CHART_COLORS.muted,
-  "hsl(262, 50%, 55%)",
+  "hsl(195, 65%, 48%)",
+  "hsl(345, 65%, 58%)",
 ];
 
 const TOOLTIP_STYLE = {
@@ -81,28 +87,41 @@ const TOOLTIP_STYLE = {
 
 export default function DashboardPage() {
   const router = useRouter();
+  const { user, profile } = useAuth();
+  const [arrival, setArrival] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("antifirm.arrival")) {
+        sessionStorage.removeItem("antifirm.arrival");
+        setArrival(true);
+      }
+    } catch {}
+  }, []);
+  const firstName = (profile?.name || user?.user_metadata?.full_name || "").trim().split(/\s+/)[0];
   const { currentOrg, isLoading: orgLoading } = useOrg();
   const { currentProject, isLoading: projectLoading } = useProject();
   const { locale, t } = useAppLocale();
   const projectId = currentProject?.id;
   const canLoadDashboard = !orgLoading && (!currentOrg || !projectLoading);
   const [creatingNew, setCreatingNew] = useState(false);
-  const { data, isLoading } = trpc.interview.dashboardStats.useQuery(
+  const stats = trpc.interview.dashboardStats.useQuery(
     { projectId: projectId ?? undefined },
     { enabled: canLoadDashboard },
   );
+  const { data } = stats;
+  const isLoading = !canLoadDashboard || stats.isLoading;
   const interviews = trpc.interview.list.useQuery(
     { limit: 5, projectId: projectId ?? undefined },
     { enabled: canLoadDashboard },
   );
 
   return (
-    <div className="space-y-8">
+    <div className="mx-auto max-w-7xl space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">{t("dashboard.title")}</h1>
-          <p className="text-muted-foreground">{t("dashboard.subtitle")}</p>
+          <h1 className="text-3xl font-bold">{arrival ? (firstName ? "Hello, "+firstName+"." : "Hello.") : t("dashboard.title")}</h1>
+          <p className="text-muted-foreground">{arrival ? "What would you like to work on today?" : t("dashboard.subtitle")}</p>
         </div>
         <Button
           data-tour="new-interview"
@@ -121,8 +140,17 @@ export default function DashboardPage() {
         </Button>
       </div>
 
-      {/* Row 1: Summary stat cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {stats.isError && !data ? (
+        <Card role="alert" className="p-6">
+          <h2 className="font-semibold">Activity couldn’t load</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Check your connection and try again.</p>
+          <Button className="mt-4" variant="outline" disabled={stats.isFetching} onClick={() => void stats.refetch()}>
+            {stats.isFetching ? "Retrying…" : "Try again"}
+          </Button>
+        </Card>
+      ) : (
+      <>{/* Row 1: Summary stat cards */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatsCard
           title={t("dashboard.totalInterviews")}
           value={data?.totalInterviews}
@@ -149,7 +177,32 @@ export default function DashboardPage() {
         />
       </div>
 
-      {/* Row 2: Daily Sessions + Session Hours */}
+      {data && data.totalSessions === 0 ? (
+        <section aria-label="Get started">
+          <h2 className="text-xl font-semibold">Choose how to start</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Your activity and scores will appear here after your first session.</p>
+          <div className="mt-4 grid gap-3 min-[900px]:grid-cols-3">
+            {[
+              { title: "AI interview", detail: "Turn a job description into questions and invite candidates to a voice interview.", href: "/interviews/new", icon: AudioLines },
+              { title: "Human interview", detail: "Set up a hiring project for live video interviews with private follow-ups.", href: "/human-interview/projects", icon: Video },
+              { title: "Practice", detail: "Choose a role, try a question and get feedback on your answer.", href: "/training/questions", icon: GraduationCap },
+            ].map(({ title, detail, href, icon: Icon }) => (
+              <Link key={href} href={href} onPointerMove={event => {
+                if (event.pointerType !== "mouse") return;
+                const card = event.currentTarget;
+                const bounds = card.getBoundingClientRect();
+                card.style.setProperty("--spot-x", (event.clientX - bounds.left) + "px");
+                card.style.setProperty("--spot-y", (event.clientY - bounds.top) + "px");
+              }} className="workspace-action group relative rounded-2xl border bg-card p-4 text-card-foreground shadow-sm xl:p-6 transition-colors hover:border-ring/70">
+                <span className="mb-3 flex size-10 items-center justify-center rounded-lg bg-muted text-primary"><Icon className="size-5" /></span>
+                <ArrowRight className="absolute right-4 top-7 size-4 xl:right-6 xl:top-9 text-muted-foreground transition-transform motion-safe:group-hover:translate-x-1" />
+                <h3 className="font-semibold">{title}</h3><p className="mt-1 text-sm leading-5 text-muted-foreground">{detail}</p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : (<>
+
       <div className="grid gap-4 md:grid-cols-2">
         <DailyChart
           title={t("dashboard.dailySessions")}
@@ -187,7 +240,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Row 4: Breakdowns */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         <PieCard
           title={t("dashboard.sessionStatus")}
           centerLabel={t("dashboard.totalSessionsLabel")}
@@ -246,10 +299,11 @@ export default function DashboardPage() {
         />
       </div>
 
+      </>)}
       {/* Row 5: Recent Completed Sessions */}
       {(data?.recentSessions.length ?? 0) > 0 && (
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap gap-2 items-center justify-between space-y-0">
             <CardTitle>{t("dashboard.recentSessions")}</CardTitle>
             <Link href="/candidates">
               <Button variant="ghost" size="sm">
@@ -263,14 +317,14 @@ export default function DashboardPage() {
                 <Link
                   key={s.id}
                   href={`/interviews/${s.interviewId}/results?session=${s.id}`}
-                  className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition-colors hover:bg-muted/50"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                       {s.name.charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm font-medium">{s.name}</p>
+                      <p className="break-words [overflow-wrap:anywhere] text-sm font-medium">{s.name}</p>
                       <p className="text-xs text-muted-foreground">
                         {new Date(s.date).toLocaleDateString(
                           locale === "zh" ? "zh-CN" : "en-US",
@@ -279,7 +333,7 @@ export default function DashboardPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4 text-sm">
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-sm">
                     {s.score !== null && <ScoreBadge score={s.score} />}
                     <span className="text-muted-foreground">
                       {t("dashboard.messagesShort", { count: s.messages })}
@@ -297,8 +351,15 @@ export default function DashboardPage() {
       )}
 
       {/* Row 6: Recent Interviews */}
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+      </>
+      )}
+      {interviews.isError && !interviews.data ? (
+        <Card role="alert" className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <p className="text-sm">Recent interviews couldn’t load.</p>
+          <Button variant="outline" disabled={interviews.isFetching} onClick={() => void interviews.refetch()}>Retry interviews</Button>
+        </Card>
+      ) : interviews.data?.interviews.length !== 0 && <Card>
+        <CardHeader className="flex flex-row flex-wrap gap-2 items-center justify-between space-y-0">
           <CardTitle>{t("dashboard.recentInterviews")}</CardTitle>
           <Link href="/interviews">
             <Button variant="ghost" size="sm">
@@ -313,32 +374,16 @@ export default function DashboardPage() {
                 <Skeleton key={i} className="h-16 w-full" />
               ))}
             </div>
-          ) : interviews.data?.interviews.length === 0 ? (
-            <div className="py-12 text-center">
-              <MessageSquare className="mx-auto h-12 w-12 text-muted-foreground/50" />
-              <h3 className="mt-4 text-lg font-semibold">
-                {t("dashboard.noInterviews")}
-              </h3>
-              <p className="text-sm text-muted-foreground">
-                {t("dashboard.createFirstInterview")}
-              </p>
-              <Link href="/interviews/new" className="mt-4 inline-block">
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t("dashboard.createInterview")}
-                </Button>
-              </Link>
-            </div>
           ) : (
             <div className="space-y-2">
               {interviews.data?.interviews.map((interview) => (
                 <Link
                   key={interview.id}
                   href={`/interviews/${interview.id}/edit`}
-                  className="flex items-center justify-between rounded-lg border p-4 transition-colors hover:bg-muted/50"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4 transition-colors hover:bg-muted/50"
                 >
                   <div>
-                    <p className="font-medium">{interview.title}</p>
+                    <p className="font-medium [overflow-wrap:anywhere]">{interview.title}</p>
                     <p className="text-sm text-muted-foreground">
                       {interview._count.questions}{" "}
                       {t("dashboard.questions").toLowerCase()} &middot;{" "}
@@ -346,7 +391,7 @@ export default function DashboardPage() {
                       {t("sidebar.sessions").toLowerCase()}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {interview.publicSlug &&
                     interview.isActive &&
                     !interview.requireInvite ? (
@@ -380,7 +425,7 @@ export default function DashboardPage() {
             </div>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }
@@ -402,8 +447,8 @@ function StatsCard({
 }) {
   return (
     <Card>
-      <CardContent className="flex items-center gap-4 p-6">
-        <div className="rounded-lg bg-primary/10 p-3">
+      <CardContent className="flex flex-col items-start gap-3 p-4 xl:flex-row xl:items-center xl:gap-4 xl:p-6">
+        <div className="rounded-lg bg-muted p-2.5">
           <Icon className="h-5 w-5 text-primary" />
         </div>
         <div>
@@ -411,7 +456,7 @@ function StatsCard({
           {loading ? (
             <Skeleton className="mt-1 h-7 w-16" />
           ) : (
-            <p className="text-2xl font-bold">{value ?? 0}</p>
+            <p className="break-words text-xl sm:text-2xl font-bold tabular-nums">{value ?? 0}</p>
           )}
         </div>
       </CardContent>
@@ -456,10 +501,11 @@ function DailyChart({
                 <XAxis
                   dataKey="date"
                   tickFormatter={formatShortDate}
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                   axisLine={false}
                   tickLine={false}
-                  interval={Math.max(0, Math.floor(data.length / 10) - 1)}
+                  interval="preserveStartEnd"
+                  minTickGap={16}
                 />
                 <YAxis
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
@@ -526,10 +572,11 @@ function DailyDoubleChart({
                 <XAxis
                   dataKey="date"
                   tickFormatter={formatShortDate}
-                  tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
+                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
                   axisLine={false}
                   tickLine={false}
-                  interval={Math.max(0, Math.floor(data.length / 10) - 1)}
+                  interval="preserveStartEnd"
+                  minTickGap={16}
                 />
                 <YAxis
                   tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
@@ -739,7 +786,7 @@ function ScoreBadge({ score }: { score: number }) {
 function StatusBadge({ status }: { status: string }) {
   const styles: Record<string, string> = {
     COMPLETED: "bg-green-500/10 text-green-700 dark:text-green-400",
-    IN_PROGRESS: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
+    IN_PROGRESS: "bg-selected text-link",
     NOT_STARTED: "bg-muted text-muted-foreground",
   };
   const labels: Record<string, string> = {

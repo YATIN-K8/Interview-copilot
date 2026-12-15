@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 
-export default function InterviewSlugRedirect({
+export default async function InterviewSlugRedirect({
   params,
   searchParams,
 }: {
-  params: { slug: string };
-  searchParams?: Record<string, string | string[] | undefined>;
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const query = searchParams
-    ? "?" + new URLSearchParams(searchParams as Record<string, string>).toString()
+  const query = (await searchParams)
+    ? "?" + new URLSearchParams(await searchParams as Record<string, string>).toString()
     : "";
-  redirect(`/i/${params.slug}${query}`);
+  redirect(`/i/${(await params).slug}${query}`);
 }

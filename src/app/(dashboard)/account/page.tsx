@@ -1,8 +1,8 @@
 "use client";
+import Link from "next/link";
 
 import { useAppLocale } from "@/components/app-locale-provider";
 import { useAuth } from "@/components/auth-provider";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -333,19 +333,14 @@ export default function AccountPage() {
       <div>
         <h1 className="text-3xl font-bold">{t("account.title")}</h1>
         <p className="text-muted-foreground">{t("account.subtitle")}</p>
+        <Button asChild variant="outline" className="mt-4">
+          <Link href="/settings/ai">AI models and provider keys</Link>
+        </Button>
+        <Button asChild variant="outline" className="mt-4 sm:ml-2">
+          <Link href="/training/settings">Practice preferences</Link>
+        </Button>
       </div>
 
-      <section>
-        <h2 className="mb-2 text-base font-semibold">{t("common.language")}</h2>
-        <Card>
-          <CardContent className="flex items-center justify-between gap-4 py-4">
-            <p className="text-sm text-muted-foreground">
-              {t("common.language")}
-            </p>
-            <LanguageSwitcher />
-          </CardContent>
-        </Card>
-      </section>
 
       <div className="space-y-8">
         {/* Email */}
@@ -532,7 +527,7 @@ export default function AccountPage() {
 
         {/* Danger Zone */}
         <section>
-          <h2 className="text-base font-semibold mb-2 text-destructive">
+          <h2 className="text-base font-semibold mb-2 text-red-700 dark:text-red-400">
             {t("account.deleteStep")}
           </h2>
           <Card className="border-destructive/40">
@@ -561,7 +556,7 @@ export default function AccountPage() {
               {deleteStep === "confirm" && (
                 <>
                   <div className="rounded-md bg-destructive/10 p-3">
-                    <p className="text-sm font-medium text-destructive">
+                    <p className="text-sm font-medium text-red-700 dark:text-red-400">
                       {t("account.deleteConfirmTitle")}
                     </p>
                     <p className="text-xs text-muted-foreground mt-1">

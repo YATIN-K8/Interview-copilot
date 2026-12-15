@@ -1,3 +1,4 @@
+import { useVideoTiles } from './meeting-controls'
 /**
  * MeetingPanel — Native WebRTC video via LiveKit SDK.
  *
@@ -17,8 +18,7 @@ import {
   useLocalParticipant,
 } from '@livekit/components-react'
 import { Track, RoomEvent } from 'livekit-client'
-import { Video, VideoOff, Mic, MicOff, Users, Pin, PinOff } from 'lucide-react'
-import { useState, useRef } from 'react'
+import { Video, VideoOff, Mic, MicOff, Users } from 'lucide-react'
 
 /* ─── Inner component: renders actual video tiles ─── */
 function VideoGrid() {
@@ -50,32 +50,7 @@ function VideoGrid() {
     t => t.source === Track.Source.ScreenShare
   )
 
-  const [pinnedId, setPinnedId] = useState<string | null>(null)
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
-  const dragStart = useRef({ x: 0, y: 0, offsetX: 0, offsetY: 0 })
-  const [isDragging, setIsDragging] = useState(false)
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    setIsDragging(true)
-    dragStart.current = { x: e.clientX, y: e.clientY, offsetX: dragOffset.x, offsetY: dragOffset.y }
-  }
-
-  useEffect(() => {
-    if (!isDragging) return
-    const handleMouseMove = (e: MouseEvent) => {
-      setDragOffset({
-        x: dragStart.current.offsetX + (e.clientX - dragStart.current.x),
-        y: dragStart.current.offsetY + (e.clientY - dragStart.current.y)
-      })
-    }
-    const handleMouseUp = () => setIsDragging(false)
-    window.addEventListener('mousemove', handleMouseMove)
-    window.addEventListener('mouseup', handleMouseUp)
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      window.removeEventListener('mouseup', handleMouseUp)
-    }
-  }, [isDragging])
+  const { pinnedId, dragOffset, isDragging, handlePointerDown, pinButton } = useVideoTiles()
 
   if (cameraTracks.length === 0) {
     return (
@@ -120,7 +95,7 @@ function VideoGrid() {
             <div
               key={id}
               className={`ws-meeting-tile ${isPinned ? 'pinned' : isUnpinned ? 'unpinned' : ''}`}
-              onMouseDown={isUnpinned ? handleMouseDown : undefined}
+              onPointerDown={isUnpinned ? handlePointerDown : undefined}
               style={{
                 position: actualPinnedId ? 'absolute' : 'relative',
                 background: '#111113',
@@ -129,7 +104,7 @@ function VideoGrid() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 minHeight: 0,
-                transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
+                touchAction: isUnpinned ? "none" : undefined, transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
                 cursor: isUnpinned ? (isDragging ? 'grabbing' : 'grab') : 'default',
               }}
             >
@@ -164,16 +139,7 @@ function VideoGrid() {
               </div>
               
               {/* Pin button */}
-              <button 
-                className="pin-button"
-                onMouseDown={e => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setPinnedId(pinnedId === id ? null : id)
-                }}
-              >
-                {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-              </button>
+              {pinButton(id, !!isUnpinned)}
             </div>
           )
         })}
@@ -190,7 +156,7 @@ function VideoGrid() {
             <div
               key={id}
               className={`ws-meeting-tile ${isPinned ? 'pinned' : isUnpinned ? 'unpinned' : ''}`}
-              onMouseDown={isUnpinned ? handleMouseDown : undefined}
+              onPointerDown={isUnpinned ? handlePointerDown : undefined}
               style={{
                 position: actualPinnedId ? 'absolute' : 'relative',
                 background: '#111113',
@@ -199,7 +165,7 @@ function VideoGrid() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 minHeight: 0,
-                transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
+                touchAction: isUnpinned ? "none" : undefined, transform: isUnpinned ? `translate(${dragOffset.x}px, ${dragOffset.y}px)` : 'none',
                 cursor: isUnpinned ? (isDragging ? 'grabbing' : 'grab') : 'default',
               }}
             >
@@ -217,16 +183,7 @@ function VideoGrid() {
                 {participant?.name || 'Screen Share'}
               </div>
               
-              <button 
-                className="pin-button"
-                onMouseDown={e => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setPinnedId(pinnedId === id ? null : id)
-                }}
-              >
-                {pinnedId === id ? <PinOff size={14} /> : <Pin size={14} />}
-              </button>
+              {pinButton(id, !!isUnpinned)}
             </div>
           )
         })}

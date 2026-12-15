@@ -1,7 +1,8 @@
+import type { ProjectInfo } from "@/components/project-provider";
 import { z } from "zod";
 import { router, protectedProcedure } from "../trpc";
 import { TRPCError } from "@trpc/server";
-import { getOrgMembership, assertMinRole, filterAccessibleProjectIds } from "../trpc";
+import { getOrgMembership, assertMinRole, hasProjectAccess } from "../trpc";
 
 export const projectRouter = router({
   list: protectedProcedure
@@ -16,36 +17,11 @@ export const projectRouter = router({
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 
-      const { data: allProjects } = await ctx.supabase
-        .from("projects")
-        .select("*, interviews(id, sessions(id))")
-        .eq("organizationId", input.organizationId)
-        .order("createdAt", { ascending: true });
-
-      const allProjIds = (allProjects ?? []).map((p) => p.id as string);
-      const accessibleIds = await filterAccessibleProjectIds(
-        ctx.supabase,
-        allProjIds,
-        ctx.user.id,
-      );
-      const accessibleSet = new Set(accessibleIds);
-      const projects = (allProjects ?? []).filter((p) => accessibleSet.has(p.id));
-
-      return projects.map((p) => {
-        const interviews = (p.interviews ?? []) as { id: string; sessions: { id: string }[] }[];
-        const sessionCount = interviews.reduce(
-          (sum, iv) => sum + (iv.sessions?.length ?? 0),
-          0,
-        );
-        return {
-          ...p,
-          _count: {
-            interviews: interviews.length,
-            sessions: sessionCount,
-          },
-          interviews: undefined,
-        };
+      const { data, error } = await ctx.supabase.rpc("workspace_projects", {
+        actor: ctx.user.id, target_org: input.organizationId,
       });
+      if (error) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      return data as ProjectInfo[];
     }),
 
   getById: protectedProcedure
@@ -66,7 +42,7 @@ export const projectRouter = router({
         project.organizationId,
         ctx.user.id,
       );
-      if (!membership) {
+      if (!membership || !(await hasProjectAccess(ctx.supabase, input.id, ctx.user.id))) {
         throw new TRPCError({ code: "FORBIDDEN" });
       }
 

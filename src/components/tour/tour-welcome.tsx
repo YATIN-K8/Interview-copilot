@@ -15,7 +15,7 @@ export function TourWelcome() {
 
   return createPortal(
     <div className="fixed inset-0 z-[10010] flex items-center justify-center">
-      <div
+      <button type="button" aria-label="Dismiss welcome"
         className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
         onClick={tour.dismissWelcome}
       />

@@ -24,11 +24,15 @@ export interface OrgInfo {
 }
 
 interface OrgContextValue {
+  initialProjects?: import("./project-provider").ProjectInfo[];
+  bootstrapTime?: number;
   orgs: OrgInfo[];
   currentOrg: OrgInfo | null;
   setCurrentOrg: (orgId: string) => void;
   isLoading: boolean;
 }
+
+const EMPTY_ORGS: OrgInfo[] = [];
 
 const OrgContext = createContext<OrgContextValue>({
   orgs: [],
@@ -39,17 +43,18 @@ const OrgContext = createContext<OrgContextValue>({
 
 export function OrgProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
-  const { data: orgs = [], isLoading } = trpc.organization.list.useQuery(
-    undefined,
-    { staleTime: 30_000, enabled: !!user && !authLoading },
-  );
-
   const [selectedOrgId, setSelectedOrgId] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       return readStoredValue(STORAGE_KEY);
     }
     return null;
   });
+
+  const [preferred] = useState(() => selectedOrgId && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(selectedOrgId) ? selectedOrgId : null);
+  const { data, isLoading, dataUpdatedAt } = trpc.organization.bootstrap.useQuery(
+    { preferred }, { staleTime: 30_000, enabled: !!user && !authLoading },
+  );
+  const orgs = data?.orgs ?? EMPTY_ORGS;
 
   const currentOrg = useMemo(() => {
     if (orgs.length === 0) return null;
@@ -72,12 +77,14 @@ export function OrgProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<OrgContextValue>(
     () => ({
-      orgs: orgs as OrgInfo[],
+      initialProjects: data?.organizationId === currentOrg?.id ? data?.projects : undefined,
+      bootstrapTime: dataUpdatedAt,
+      orgs,
       currentOrg: currentOrg as OrgInfo | null,
       setCurrentOrg,
       isLoading,
     }),
-    [orgs, currentOrg, setCurrentOrg, isLoading],
+    [orgs, currentOrg, setCurrentOrg, isLoading, data, dataUpdatedAt],
   );
 
   return <OrgContext.Provider value={value}>{children}</OrgContext.Provider>;

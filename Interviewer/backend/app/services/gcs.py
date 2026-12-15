@@ -1,3 +1,4 @@
+from typing import BinaryIO
 import os
 import logging
 from google.cloud import storage
@@ -13,7 +14,7 @@ def get_gcs_client():
         logger.warning(f"Failed to initialize GCS client with ADC: {e}")
         return None
 
-def upload_file_to_gcs(bucket_name: str, destination_blob_name: str, content: bytes) -> str | None:
+def upload_file_to_gcs(bucket_name: str, destination_blob_name: str, content: bytes | BinaryIO) -> str | None:
     """
     Uploads a file's bytes to Google Cloud Storage.
     Returns the gcs path (gs://bucket/blob) if successful, else None.
@@ -32,7 +33,10 @@ def upload_file_to_gcs(bucket_name: str, destination_blob_name: str, content: by
         bucket = client.bucket(bucket_name)
         # Ensure bucket exists (optional, usually bucket is pre-provisioned on GCP)
         blob = bucket.blob(destination_blob_name)
-        blob.upload_from_string(content)
+        if isinstance(content, bytes):
+            blob.upload_from_string(content)
+        else:
+            blob.upload_from_file(content, rewind=True)
         gcs_path = f"gs://{bucket_name}/{destination_blob_name}"
         logger.info(f"Successfully uploaded file to GCS: {gcs_path}")
         return gcs_path

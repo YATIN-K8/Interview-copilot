@@ -63,6 +63,7 @@ export function WebRtcAudioDiarizer({
       let audioCtx: AudioContext | null = null;
       let mediaRecorder: MediaRecorder | null = null;
       let isRecording = false;
+      let frame = 0;
       let lastSpeechAt = 0;
       let silenceTimer: NodeJS.Timeout | null = null;
 
@@ -148,22 +149,21 @@ export function WebRtcAudioDiarizer({
             }
           }
 
-          requestAnimationFrame(checkAudio);
+          frame = requestAnimationFrame(checkAudio);
         };
 
-        requestAnimationFrame(checkAudio);
+        frame = requestAnimationFrame(checkAudio);
       } catch (e) {
         console.error(`[WebRtcDiarizer] AudioContext init error for ${speaker}:`, e);
       }
 
       return () => {
+        cancelAnimationFrame(frame);
         if (silenceTimer) clearTimeout(silenceTimer);
         try {
           if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
         } catch {}
-        try {
-          audioCtx?.close();
-        } catch {}
+        void audioCtx?.close().catch(() => undefined);
       };
     },
     [onSegment, setActiveSpeaker]

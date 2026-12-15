@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { canAccessHumanInterview, getInterviewByCandidate } from "@/lib/interviewer-db";
 import { z } from "zod";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { AccessToken } from "livekit-server-sdk";
 
 // POST /api/interviewer/meeting/token
 
 export async function POST(req: NextRequest) {
-  const input = z.object({room_name: z.string().uuid(), participant_name: z.string().trim().min(1).max(120), is_moderator: z.boolean().default(false)}).safeParse(await req.json().catch(() => null));
+  const input = z.object({room_name: z.string().uuid(), participant_name: z.string().trim().min(1).max(120), is_moderator: z.boolean().default(false), invite: z.string().max(96).optional(), issueInvite: z.boolean().optional()}).safeParse(await req.json().catch(() => null));
   if (!input.success) return NextResponse.json({ error: "Invalid interview room" }, { status: 400 });
   const { room_name, participant_name, is_moderator } = input.data;
   const user = is_moderator ? await getAuthUser() : null;
@@ -30,6 +31,21 @@ export async function POST(req: NextRequest) {
       { error: "LiveKit credentials not configured. Set LIVEKIT_API_KEY and LIVEKIT_API_SECRET in .env.local" },
       { status: 501 }
     );
+  }
+
+  // Bind legacy invitations to a single interview, never the reusable candidate ID alone.
+  const sign = (expiry: string) => createHmac("sha256", effectiveApiSecret)
+    .update(JSON.stringify(["legacy-room-v1", interview.id, room_name, expiry])).digest();
+  if (is_moderator && input.data.issueInvite) {
+    const expiry = String(Date.now() + 2 * 60 * 60 * 1000);
+    return NextResponse.json({ invite: expiry + "." + sign(expiry).toString("hex") },
+      { headers: { "Cache-Control": "no-store" } });
+  }
+  if (!is_moderator) {
+    const parts = /^(\d{13})\.([a-f0-9]{64})$/.exec(input.data.invite ?? "");
+    if (!parts || Number(parts[1]) <= Date.now() ||
+        !timingSafeEqual(sign(parts[1]), Buffer.from(parts[2], "hex")))
+      return NextResponse.json({ error: "Please request a fresh interview invite." }, { status: 403 });
   }
 
   const token = new AccessToken(effectiveApiKey, effectiveApiSecret, {
