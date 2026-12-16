@@ -159,20 +159,29 @@ function questionText(question: InterviewContext["questions"][number]) {
 }
 
 const unavailableUntil = new Map<string,number>();
+function readDecision(result: {choices?: Array<{message?: {content?: string}}>}) {
+  return decisionSchema.parse(JSON.parse(result.choices?.[0]?.message?.content ?? ""));
+}
+
 async function liveDecision(messages:object[],signal:AbortSignal) {
   const official = baseUrl === "https://api.groq.com/openai/v1";
-  const candidates = official ? [...new Set([model,"openai/gpt-oss-20b"])] : [model];
+  const candidates = official ? [...new Set([model,"openai/gpt-oss-20b","openai/gpt-oss-120b"])] : [model];
+  const budget = AbortSignal.any([signal,AbortSignal.timeout(8000)]);
   for (const name of candidates) {
     if ((unavailableUntil.get(name)??0)>Date.now()) continue;
     try {
-      return await request("/chat/completions", {
+      return readDecision(await request("/chat/completions", {
         model:name,messages,response_format:{type:"json_object"},
         max_completion_tokens:900, temperature:0.3,
         ...(official && name.startsWith("openai/gpt-oss-")?{reasoning_effort:"low"}:{}),
-      },AbortSignal.any([signal,AbortSignal.timeout(4500)]));
+      },AbortSignal.any([budget,AbortSignal.timeout(4500)])));
     } catch(error) {
       const e=error as {status?:number;retryAfter?:string;name?:string};
-      if(signal.aborted || !official || (![429,502,503,504].includes(e.status??0)&&e.name!=="TimeoutError"))throw error;
+      const invalid = error instanceof SyntaxError || error instanceof z.ZodError;
+      const retryable = invalid || [400,408,413,422,429,500,502,503,504].includes(e.status??0)
+        || e.name==="TimeoutError" || error instanceof TypeError;
+      if(budget.aborted || !official || !retryable)throw error;
+      log.warn("Adaptive decision unavailable", e.status ?? (invalid ? "invalid decision" : "transport error"));
       if(e.status===429)unavailableUntil.set(name,Date.now()+Math.min(86400,Math.max(1,Number(e.retryAfter)||60))*1000);
     }
   }
@@ -204,11 +213,8 @@ async function decide(
     }),
   ].join("\n");
   const messages=[{ role: "system", content: instructions }, ...history.slice(-20)];
-  const generate = async () => personal ? await broker(personal.id,{action:"chat",messages},signal) : await liveDecision(messages,signal) as { choices?: Array<{ message?: { content?: string } }> };
-  const attempt = async () => {
-    const result = await generate();
-    return decisionSchema.parse(JSON.parse(result.choices?.[0]?.message?.content ?? ""));
-  };
+  if (!personal) return liveDecision(messages, signal);
+  const attempt = async () => readDecision(await broker(personal.id,{action:"chat",messages},signal));
   try {
     return await attempt();
   } catch (error) {
