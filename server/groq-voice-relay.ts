@@ -167,11 +167,17 @@ async function liveDecision(messages:object[],signal:AbortSignal) {
   const official = baseUrl === "https://api.groq.com/openai/v1";
   const candidates = official ? [...new Set([model,"openai/gpt-oss-20b","openai/gpt-oss-120b"])] : [model];
   const budget = AbortSignal.any([signal,AbortSignal.timeout(8000)]);
+  let rejectedFormat = false;
   for (const name of candidates) {
     if ((unavailableUntil.get(name)??0)>Date.now()) continue;
     try {
       return readDecision(await request("/chat/completions", {
-        model:name,messages,response_format:official && /^openai\/gpt-oss-(20|120)b$/.test(name)
+        // On a rejected request, don't repeat the same wire format on the backup.
+        // Keep the policy in the system turn and validate the result with readDecision.
+        model:name,messages:rejectedFormat ? [messages[0],{
+          role:"user",content:JSON.stringify({transcript:messages.slice(1)})
+        }] : messages,
+        response_format:rejectedFormat ? undefined : official && /^openai\/gpt-oss-(20|120)b$/.test(name)
           ? {type:"json_schema",json_schema:{name:"interview_turn",strict:true,schema:{
               type:"object",additionalProperties:false,required:["action","speech"],
               properties:{action:{type:"string",enum:["probe","advance","repeat"]},speech:{type:"string"}}
@@ -186,6 +192,7 @@ async function liveDecision(messages:object[],signal:AbortSignal) {
       const retryable = invalid || [400,408,413,422,429,500,502,503,504].includes(e.status??0)
         || e.name==="TimeoutError" || error instanceof TypeError;
       if(budget.aborted || !official || !retryable)throw error;
+      if(e.status===400 || e.status===422)rejectedFormat=true;
       log.warn("Adaptive decision unavailable", e.status ?? (invalid ? "invalid decision" : "transport error"));
       if(e.status===429)unavailableUntil.set(name,Date.now()+Math.min(86400,Math.max(1,Number(e.retryAfter)||60))*1000);
     }
