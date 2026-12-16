@@ -73,7 +73,10 @@ data: [DONE]
           summary: "The candidate explained how idempotency keys prevent duplicate charges.",
           themes: ["Payment reliability"],
           notableQuotes: [answer, "I rewrote the entire gateway."],
-          questionEvaluations: [{ question: fixtureQuestion.text, score: 8 }],
+          questionEvaluations: [{
+            questionTurn: 1, answerTurn: 2, score: 8,
+            evaluation: "The candidate used an idempotency key per payment attempt.",
+          }],
         }) } }] });
       }
     } else if (url.pathname === "/rest/v1/interviews") {
@@ -701,6 +704,10 @@ test("invite onboarding opens a voice room and closes it after the third recorde
 
 
 test("JD generation and recruiter reporting use the actual API routes and saved transcript", async () => {
+  // Prior voice scenarios autosave to the same in-memory session. Start this
+  // transcript at turn 1 so evidence references are independent of test order.
+  fixtureMessages.length = 0;
+  modelInputs.length = 0;
   const authorization = "Bearer fixture-recruiter";
   const generated = await fetch(`${baseUrl}/api/ai/generate`, {
     method: "POST",
@@ -733,7 +740,19 @@ test("JD generation and recruiter reporting use the actual API routes and saved 
     body: JSON.stringify({ sessionId }),
   });
   assert.equal(report.status, 200);
-  assert.ok(modelInputs.some(input => input.includes(`Participant: ${answer}`) && input.includes(jd)));
+  assert.ok(modelInputs.some(input => {
+    const { messages } = JSON.parse(input);
+    return input.includes(jd) && messages.some((m: { content: unknown }) =>
+      typeof m.content === "string" &&
+      m.content.includes(JSON.stringify([1, "Interviewer", fixtureQuestion.text])) &&
+      m.content.includes(JSON.stringify([2, "Participant", answer]))
+    );
+  }));
+  const { questionEvaluations } = await report.json();
+  assert.equal(questionEvaluations.length, 1);
+  assert.equal(questionEvaluations[0].question, fixtureQuestion.text);
+  assert.equal(questionEvaluations[0].evidence, answer);
+  assert.equal(questionEvaluations[0].score, 8);
   assert.deepEqual((fixtureSession.insights as { notableQuotes: string[] }).notableQuotes, [answer]);
   assert.match(String(fixtureSession.summary), /idempotency keys/);
 });
