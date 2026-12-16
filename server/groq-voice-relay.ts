@@ -171,7 +171,12 @@ async function liveDecision(messages:object[],signal:AbortSignal) {
     if ((unavailableUntil.get(name)??0)>Date.now()) continue;
     try {
       return readDecision(await request("/chat/completions", {
-        model:name,messages,response_format:{type:"json_object"},
+        model:name,messages,response_format:official && /^openai\/gpt-oss-(20|120)b$/.test(name)
+          ? {type:"json_schema",json_schema:{name:"interview_turn",strict:true,schema:{
+              type:"object",additionalProperties:false,required:["action","speech"],
+              properties:{action:{type:"string",enum:["probe","advance","repeat"]},speech:{type:"string"}}
+            }}}
+          : {type:"json_object"},
         max_completion_tokens:900, temperature:0.3,
         ...(official && name.startsWith("openai/gpt-oss-")?{reasoning_effort:"low"}:{}),
       },AbortSignal.any([budget,AbortSignal.timeout(4500)])));
