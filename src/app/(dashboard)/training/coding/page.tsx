@@ -8,7 +8,7 @@ import { CodingRoom } from "@/training/components/coding/CodingRoom";
 export default async function CodingPage() {
   const session = await auth();
   if (!session) redirect("/login");
-  if (!process.env.JUDGE0_LOCAL_TOKEN) notFound();
+  if (!(process.env.JUDGE0_TLS || process.env.JUDGE0_LOCAL_TOKEN)) notFound();
   const challenges = problems.map(
     ({
       schema,

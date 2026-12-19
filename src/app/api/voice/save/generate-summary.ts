@@ -110,6 +110,11 @@ export async function generateSummary(
         `${themeCount} themes, ${insightCount} insights, ${qEvalCount} question evaluations`,
     );
   } catch (error) {
+    // Keep the queue eligible for recovery, but stop advertising a running job.
+    const { error: stateError } = await supabaseAdmin.from("sessions")
+      .update({ voice_report_attempts: 1 }).eq("id",sessionId)
+      .eq("status","COMPLETED").eq("voice_report_attempts",0).is("summary",null);
+    if (stateError) log.error("Unable to update report state", stateError.code);
     log.error("Summary generation failed", error instanceof Error ? error.name : "unknown");
     throw error;
   }

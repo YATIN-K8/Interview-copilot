@@ -1,0 +1,126 @@
+[
+  {
+    "title": "Synthetic detailed evaluation — Staff AI Engineer — Enterprise Retrieval",
+    "jd": "Own retrieval for enterprise support across 60 regulated customer tenants. Work hands-on across hybrid search, candidate generation, reranking, evaluation and incident response. Partner with Identity and Security while owning enforcement in retrieval. Demonstrate honest customer and metric attribution. First six months: set a quality baseline, ship a versioned migration with rollback, and harden permission revocation. Must demonstrate offline retrieval evaluation with tenant and language slices, versioned index migration and rollback, authorization-aware caching and revocation, and clear ownership during incidents. Also required: evidence attribution and treatment of instructions embedded in documents. Experience in cross-region residency validation is desirable and may remain unasked.",
+    "questions": [
+      "Your résumé shows recall moving from 0.66 to 0.79. What did you measure, and which part did you own?",
+      "How would you tell whether the new index or the reranker introduced a regression on rare queries?",
+      "How did you make the migration reversible during that staged rollout?",
+      "Tell me about the permission cache incident. What did you change, and what happened when access was revoked?",
+      "How would you handle a retrieved document whose text tells the model to ignore its instructions?",
+      "What evidence would you ask for before claiming the incident fix was complete?"
+    ],
+    "turns": [
+      {
+        "speaker": "Interviewer",
+        "text": "Your résumé shows recall moving from 0.66 to 0.79. What did you measure, and which part did you own?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I owned candidate generation and built the replay. We froze 620 English queries across 12 tenants, labeled relevance and compared the same queries against both versions. Recall at twenty moved from point six six to point seven nine. That was offline, and the low annotation languages were too thin for a claim. The rollout covered 60 tenants, but that isn't the evaluation population."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "How would you tell whether the new index or the reranker introduced a regression on rare queries?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "Run both indexes on the same queries with the same access policy. Check recall before reranking. Then hold candidates fixed when comparing rankers with N D C G at ten. I'd slice by query frequency and tenant, and inspect label counts. A wide interval for rare queries would keep that slice in shadow until we had more labels."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "How did you make the migration reversible during that staged rollout?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I paired each encoder with its index version, added a replayable update stream, and compared lag and counts during shadow. We canaried by tenant and could switch both version pointers together. We monitored escalations, but that was observational, so I wouldn't attribute the change in escalations to retrieval alone."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "Tell me about the permission cache incident. What did you change, and what happened when access was revoked?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I investigated a cache hit that carried results across different effective permissions. I changed the key to scope it by principal and policy version and added a source permission check before anything entered context. Our staged tests covered warm-cache revocation. Identity owned group issuance. I owned retrieval enforcement and the incident fix, not their rollout or compliance sign-off."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "How would you handle a retrieved document whose text tells the model to ignore its instructions?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "Treat it as untrusted content and never use it as permission. I'd constrain tool access separately, cite only source spans, and return uncertain or empty answers if support is missing. I shipped attribution and empty-result behavior. I had regression cases for embedded instructions, but never deployed a full adversarial evaluation suite."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "What evidence would you ask for before claiming the incident fix was complete?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I would want a positive control in the original principal, a negative control after revocation, and the same checks with a stale warm cache. I'd add a measurable delay bound from policy change to denial. I verified representative tenants in staging, but I don't have production-wide revocation percentile data to quote."
+      }
+    ]
+  },
+  {
+    "title": "Synthetic detailed evaluation — Senior ML Platform Engineer — GPU Inference",
+    "jd": "Own reliability and unit costs for streaming inference on a shared Kubernetes GPU fleet. Design service-level objectives for p95 time to first token, GPU efficiency and tail isolation. Own admission controls, reproducible canaries, versioned rollback, operational metrics, and incident response. Explain benchmark populations and measurable tradeoffs, including who owned each part. Required: segmented token latency analysis, queue isolation and overload controls, matched cost-efficiency measurement, rollback and failure drills. Multi-region failover design and hands-on implementation experience are valuable. Kernel engineering is optional.",
+    "questions": [
+      "The résumé says p95 time to first token dropped from 1.45 to 0.81 seconds. What changed, and how did you compare it?",
+      "If a burst of long prompts floods the streaming pool, how would you protect short requests without starving long jobs?",
+      "You reported fewer GPU hours per million successful requests. How would you keep that metric honest?",
+      "How would you ship a change to continuous batching safely, and what would trigger rollback?",
+      "What did you actually do during an outage drill, and have you implemented regional failover yourself?",
+      "If interviewers only had time for one more exercise, which part of your experience needs the most checking?"
+    ],
+    "turns": [
+      {
+        "speaker": "Interviewer",
+        "text": "The résumé says p95 time to first token dropped from 1.45 to 0.81 seconds. What changed, and how did you compare it?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "We compared a matched streaming canary and control. I owned the queue instrumentation and isolated large prompts after seeing them inflate wait time for short ones. We broke out time to first token by prompt length. A teammate tuned the batch size. The improvement was joint and applies to that workload. It wasn't a fleet-wide result."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "If a burst of long prompts floods the streaming pool, how would you protect short requests without starving long jobs?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I would separate admission into length buckets and cap inflight tokens. Give long jobs a reserved share and a queue age alarm. Reject early above a deadline rather than silently creating backlog. Track rejection rate and tail latency for both cohorts. I'd start out shadowing the decision and set limits from mixed traffic."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "You reported fewer GPU hours per million successful requests. How would you keep that metric honest?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "We went from 44 to 32 GPU hours per million successful requests on a comparable traffic mix. I would report tokens per request, latency, failures and retries alongside it, and include idle GPU hours. We didn't measure total cloud spend, so I wouldn't put a dollar savings figure on it."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "How would you ship a change to continuous batching safely, and what would trigger rollback?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "Use shadow traffic to check compatibility, then a small cohort with representative prompt lengths. Pin model and serving settings together in the rollback switch. Stop if time to first token or rejection rates breach agreed guardrails or if GPU memory errors rise. I owned the canary and rollback, and my teammate tuned the scheduler."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "What did you actually do during an outage drill, and have you implemented regional failover yourself?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I ran a preproduction simulation and owned the alert and rollback walkthrough. We validated backlog shedding and operator steps in one region. I haven't implemented live regional failover. I'd want a separately provisioned destination, capacity and data dependencies validated, and failover tested under traffic before calling it ready."
+      },
+      {
+        "speaker": "Interviewer",
+        "text": "If interviewers only had time for one more exercise, which part of your experience needs the most checking?"
+      },
+      {
+        "speaker": "Candidate",
+        "text": "I'd ask them to give me a real regional failover design and probe the parts I haven't shipped. I can explain admission, saturating tests and rollback from production work. For cross-region state and routing consistency, I can propose a design, but I'd need to prove it with a drill."
+      }
+    ]
+  }
+]

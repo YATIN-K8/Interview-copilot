@@ -7,6 +7,102 @@ import { WebSocket } from "ws";
 import { issueVoiceRelayTicket } from "../src/lib/voice/server-relay-ticket";
 
 import { SpeechLimited } from "../server/interview-speech";
+import { SpeechTurn, speechSegments, transcribeAnswer, recognizeWithRetry, verifySpeech } from "../server/voice-segments";
+import { enoughTimeForQuestion, repeatedProbe } from "../server/interview-turns";
+
+test("long answers preserve every sample and ordered text even if the second request finishes first", async () => {
+  const audio = Buffer.alloc(32000 * 53, 1);
+  audio.fill(0, 16 * 32000, 17 * 32000);
+  const segments = speechSegments(audio);
+  assert.deepEqual(Buffer.concat(segments), audio);
+  assert.ok(segments.every(s => s.length <= 24 * 32000 && !(s.length % 2)));
+  assert.ok(segments[0].length > 16 * 32000 && segments[0].length < 17 * 32000);
+  let calls = 0;
+  const result = await transcribeAnswer(audio, async () => {
+    const index = calls++;
+    if (!index) await new Promise(resolve => setTimeout(resolve, 15));
+    return String(index);
+  });
+  assert.equal(result, segments.map((_,i) => i).join(" "));
+  await assert.rejects(transcribeAnswer(audio, async part => part.byteOffset === audio.byteOffset ? "first" : ""));
+  assert.equal(speechSegments(Buffer.alloc(64000)).length, 1);
+});
+
+test("incomplete long speech is retried once and withheld if the retry is still sparse",async()=>{
+  const speech = Buffer.alloc(32000*16,3);
+  const full = "I led a team of forty six people and took responsibility for the full annual infrastructure budget.";
+  assert.equal(await verifySpeech(speech,"Sure. I'm Arjun. AI AI",async()=>full),full);
+  await assert.rejects(verifySpeech(speech,"AI AI",async()=>"AI ".repeat(30)), /Incomplete/);
+  const paused = Buffer.concat([speech.subarray(0,32000),Buffer.alloc(32000*10)]);
+  assert.equal(await verifySpeech(paused,"Yes",async()=>assert.fail("a pause is not speech")),"Yes");
+});
+
+test("retry a transient speech failure once without retrying quota or cancellation", async () => {
+  const abort = new AbortController();
+  let calls=0;
+  assert.equal(await recognizeWithRetry(async () => {
+    if (!calls++) throw Error("fetch failed");
+    return "recovered";
+  },abort.signal), "recovered");
+  assert.equal(calls,2);
+  await assert.rejects(recognizeWithRetry(async () => {calls++;throw Error("Transcription service returned HTTP 429");},abort.signal));
+  abort.abort();
+  await assert.rejects(recognizeWithRetry(async () => {calls++;throw Error("fetch failed");},abort.signal));
+  assert.equal(calls,4);
+});
+
+test("early voice preparation gets a prefix and one cumulative update while preserving all audio", async () => {
+  const parts: Buffer[] = [];
+  const drafts: string[] = [];
+  const pcm = Buffer.alloc(32000 * 34, 1);
+  const turn = new SpeechTurn(async part => {
+    parts.push(part);
+    return "part" + parts.length;
+  }, prefix => drafts.push(prefix), update => drafts.push(update));
+  for (const seconds of [16, 28]) {
+    const audio = pcm.subarray(0,32000*seconds);
+    turn.push([audio],audio.length);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  assert.deepEqual(drafts, ["part1","part1 part2"]);
+  assert.equal(await turn.finish(pcm),"part1 part2 part3");
+  assert.deepEqual(Buffer.concat(parts),pcm);
+});
+
+test("streamed recognition starts before silence and fails closed on a missing prefix", async () => {
+  const pcm = Buffer.alloc(32000 * 40, 4);
+  const parts:Buffer[] = [];
+  const active = new SpeechTurn(async part => { parts.push(part); return "ok"; });
+  const start = pcm.subarray(0, 32000 * 25);
+  active.push([start], start.length);
+  assert.equal(parts.length, 1);
+  assert.equal(await active.finish(pcm), "ok ok");
+  assert.deepEqual(Buffer.concat(parts),pcm);
+  let n=0;
+  const failed = new SpeechTurn(async () => { if (!n++) throw Error("unavailable"); return "tail"; });
+  failed.push([start],start.length);
+  await assert.rejects(failed.finish(pcm), /Incomplete/);
+});
+
+test("avoid duplicate openers and architecture prompts while retaining different technical probes", () => {
+  const total="Can you clarify how the percentages you listed sum to 100%?";
+  const split="I split the budget: 40%, 20%, 15%, 10%, 10% and 5% as contingency.";
+  assert.ok(redundantTotalCheck(total,split));
+  assert.ok(!redundantTotalCheck(total,split.replace("40%","30%")));
+  assert.ok(!redundantTotalCheck("Why did you pick 40%?",split));
+  const planned = ["How would you test tenant isolation and deletion propagation before rolling out retrieval?"];
+  assert.ok(repeatedProbe("How would you validate tenant isolation and deletion propagation?", planned));
+  assert.ok(!repeatedProbe("How would you measure the cost of tenant isolation?", planned));
+  assert.ok(repeatedProbe("Can you briefly introduce yourself?", ["Tell me a little about yourself?"]));
+  const asked = ["What architectural choices did you make to ensure low-latency, multi‑region GPU inference for fraud scoring?"];
+  assert.ok(repeatedProbe("Describe your experience designing and operating a multi-region GPU inference service for fraud scoring. What were the key architectural decisions you made?", asked));
+  assert.ok(!repeatedProbe("How did you measure GPU latency during failover?", asked));
+  assert.ok(!enoughTimeForQuestion(14000, asked[0]));
+  assert.ok(!enoughTimeForQuestion(45000, asked[0]));
+  assert.ok(enoughTimeForQuestion(60000, asked[0]));
+  assert.ok(!enoughTimeForQuestion(80300, asked[0], true));
+  assert.ok(enoughTimeForQuestion(110000, asked[0], true));
+});
 
 test("speech cooldown accepts seconds, dates and missing Retry-After", () => {
   const now = Date.UTC(2026, 11, 14);
@@ -17,10 +113,11 @@ test("speech cooldown accepts seconds, dates and missing Retry-After", () => {
   }
 });
 
-for (const scenario of ["normal", "limited", "recovery"]) {
-const limited = scenario !== "normal";
+for (const scenario of ["normal", "limited", "recovery", "buffered", "recognizing"]) {
+const draining = scenario === "buffered" || scenario === "recognizing";
+const limited = scenario === "limited" || scenario === "recovery";
 const recovers = scenario === "recovery";
-test(recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "Groq stops retrying exhausted speech quota and preserves every text turn" :
+test(draining ? "Finalize " + scenario + " speech once before saving" : recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "Groq stops retrying exhausted speech quota and preserves every text turn" :
   "Groq relay transcribes, probes, advances in order, and signals completion", { timeout: 20_000 }, async (t) => {
   const decisions = [
     { action: "probe", speech: "Why did retries need idempotency keys?" },
@@ -57,8 +154,9 @@ test(recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "G
       audioRequests += 1;
       assert.ok(body.includes("RIFF"));
       assert.ok(body.includes('name="temperature"'));
-      assert.ok(body.includes("API"));
+      assert.ok(!body.includes('name="prompt"'), "do not prime speech recognition with interviewer terms");
       assert.ok(body.includes("whisper-large-v3-turbo"));
+      if (draining) await new Promise(resolve => setTimeout(resolve, 250));
       res.end(JSON.stringify({ text: "I added safe retries to the payment worker." }));
       return;
     }
@@ -143,6 +241,18 @@ test(recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "G
   for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(800, i);
   ws.send(pcm);
   ws.send(pcm);
+  if (draining) {
+    if (scenario === "recognizing") await until(() => audioRequests === 1);
+    ws.send(JSON.stringify({ type: "finish_audio" }));
+    ws.send(pcm);
+    ws.send(JSON.stringify({ type: "text_input", content: "Late answer" }));
+    await until(() => events.some(e => e.type === "audio_drained"));
+    assert.deepEqual(events.slice(-2).map(e => e.type), ["asr_ended", "audio_drained"]);
+    assert.equal(events.at(-2)?.text, "I added safe retries to the payment worker.");
+    assert.equal(audioRequests, 1);
+    assert.equal(requests.length, 0);
+    return;
+  }
   await until(() => events.some(event => event.data?.text === "Why did retries need idempotency keys?"));
   assert.equal(audioRequests, 1);
   assert.equal(events.find(event => event.type === "asr_ended")?.text, "I added safe retries to the payment worker.");
@@ -167,3 +277,4 @@ test(recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "G
   assert.equal(events.filter(e => e.type === "error").length, recovers ? 1 : limited ? 5 : 0);
 });
 }
+import { redundantTotalCheck } from "../server/interview-turns";

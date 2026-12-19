@@ -31,9 +31,11 @@ const payloadSchema = z.object({
   })).max(500).optional(),
 });
 function messageRows(sessionId: string, messages: Parameters<VoiceSaveOps["insertMessages"]>[1]) {
-  return messages.map((m) => ({
+  // A batch insert otherwise assigns every missing timestamp the same database time.
+  const first = Date.now() - messages.length + 1;
+  return messages.map((m, index) => ({
         id: m.id ?? crypto.randomUUID(),
-        ...(m.timestamp ? { timestamp: m.timestamp } : {}),
+        timestamp: m.timestamp ?? new Date(first + index).toISOString(),
         sessionId,
         role: m.role === "user" ? ("USER" as const) : ("ASSISTANT" as const),
         content: m.content,

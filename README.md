@@ -1,117 +1,93 @@
-# Interview Copilot
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./public/antifirm-wordmark.svg">
+    <img src="./public/antifirm-email.png" width="235" alt="Antifirm">
+  </picture>
+</p>
 
-**Interview Copilot** is a unified enterprise technical assessment platform that gives hiring teams two distinct ways to evaluate candidates:
-1. **AI Interview Mode** — A fully autonomous, voice-driven AI that conducts the interview, asks follow-up questions, and generates a scorecard.
-2. **Human Interview Mode** — A LiveKit-powered WebRTC video room where a recruiter leads the interview while an AI "Copilot" listens in real-time, suggests follow-up questions, validates resume claims, and generates an evidence-backed scorecard.
+<h1 align="center">Interview Copilot</h1>
 
-This application unifies real-time WebSockets, WebRTC video, and asynchronous LLM pipelines into a single Next.js monolith.
+<p align="center">AI voice interviews, private follow-ups for live interviewers, and a practice workspace for candidates.</p>
 
----
+<p align="center">
+  <a href="https://intcopilot.vercel.app">Open Antifirm</a> ·
+  <a href="./docs/local-development.md">Run locally</a> ·
+  <a href="./docs/architecture.md">Architecture</a> ·
+  <a href="./CONTRIBUTING.md">Contribute</a>
+</p>
 
-## Core Capabilities
+<p align="center">
+  <a href="https://github.com/YATIN-K8/Interview-copilot/actions/workflows/ci.yml"><img alt="CI on main" src="https://github.com/YATIN-K8/Interview-copilot/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-173ca6"></a>
+</p>
 
-### Dual Interview Engines
-- **Autonomous AI Mode:** Generate an interview plan from a job description and share a candidate invite. The Groq relay transcribes each spoken answer and uses the interview plan and conversation to choose a follow-up or advance. The browser speaks the interviewer turns and displays captions.
-- **Human Copilot Mode:** Uses LiveKit for peer-to-peer video and Deepgram for real-time speech-to-text. The Python FastAPI backend analyzes the live transcript and whispers 3 ranked follow-up suggestions to the interviewer on demand.
+## What does Antifirm do?
 
-### Technical Assessment Sandbox
-- **Live Coding (Monaco):** In-browser VS Code environment with paste-blocking and tab-monitoring anti-cheat systems.
-- **System Design (Excalidraw):** Real-time whiteboard canvas for architecture diagrams.
+Antifirm turns a job description and an optional résumé into an interview plan. During a human-led video call, the copilot uses the job requirements and the candidate’s latest answer to suggest follow-ups **only the interviewer can see**.
 
-### LLM Intelligence Pipelines
-- **JD Analyzer:** 2-pass extraction and validation engine that converts unstructured Job Descriptions into strict evaluation rubrics.
-- **Resume Claim Graph:** Parses PDF resumes into an array of verifiable claims (with confidence scores and evidence flags).
-- **Evidence-Based Scoring:** At the end of a human session, evaluates the transcript across 5 segments (Technical Depth, Project Ownership, Problem Solving, Claim Validation, Communication) and cites specific quotes as evidence.
+> **Candidate** — “We cut inference costs by batching requests.”
+>
+> **Private suggestion for the interviewer** — “How did you keep the slowest requests within your latency target as batch sizes grew?”
 
----
+The interviewer decides what to ask next. Teams can also run an AI-led voice interview. Both workflows lead to a report where a reviewer can compare ratings with the transcript and see what still needs checking.
 
-## Architecture & Tech Stack
+| Workflow | Start here | What you can do |
+| --- | --- | --- |
+| AI interview | **Interviews → New Interview** | Add a job description and an optional résumé, review the generated plan, then share a candidate invite. The AI interviewer can probe an answer or move to the next topic. |
+| Human interview | **Dashboard → Human interview** | Set up a role, open a video room, review the live transcript and select private follow-ups. Room access depends on the deployment. |
+| Candidate practice | **Practice → Questions** | Choose a topic, bookmark a question, practice an answer and revisit feedback in History. Coding exercises use an isolated execution service. |
 
-| Component | Technology | Purpose |
-| :--- | :--- | :--- |
-| **Frontend & API Gateway** | Next.js 14, Tailwind CSS | Unified recruiter dashboard, candidate UI, and API routing. |
-| **Database & Auth** | Supabase (PostgreSQL), Prisma | Strict Row Level Security (RLS), multi-tenant isolation, auth. |
-| **AI Voice Engine** | Node.js, `ws` | Handles ultra-low latency WebSocket audio streaming for AI mode. |
-| **Human Copilot Engine** | Python FastAPI, SQLAlchemy | Asynchronous LLM processing, transcript ingestion, LiveKit auth. |
-| **Video Infrastructure** | LiveKit (WebRTC SFU) | Production-grade video/audio routing for human interviews. |
-| **LLM Provider** | OpenAI (GPT-4o, Realtime API) | Drives conversational logic, scoring, and copilot suggestions. |
+**Trying the hosted app?** [Continue as a guest](https://intcopilot.vercel.app/login) and use fictional details. The default guest interview lasts up to five minutes. After the session, reopen the report from the dashboard to review the results.
 
----
+## Explore the project
 
-## Local Development Setup
+The web app uses **Next.js, TypeScript and Supabase**. A Node.js relay handles voice sessions, Meet and LiveKit handle video, and Judge0 runs coding submissions. See the [architecture guide](./docs/architecture.md) for service boundaries and entry points.
 
-When you pull this repository for the first time, follow these steps to initialize your local environment.
+```mermaid
+flowchart LR
+    A[Job description and résumé] --> B[Interview plan]
+    B --> C[AI voice interview]
+    B --> D[Human video interview]
+    C --> E[Transcript]
+    D --> E
+    E --> F[Scorecard and evidence]
+    P[Practice library] --> Q[Mock interview]
+    P --> R[Coding exercise]
+    Q --> S[Personal feedback]
+    R --> S
+```
 
-### AI interview quick start
+The [practice bank](./prisma/seeds) contains **762 questions** across four areas. The [practice guide](./docs/practice-workspace.md) explains how to add an exercise and verify it in Judge0.
 
-1. Start Docker Desktop and run `supabase start` from this directory.
-2. For a Groq setup, set `OPENAI_API_KEY` to a Groq key and `OPENAI_BASE_URL` to `https://api.groq.com/openai/v1` in `.env.local`. The web app uses these credentials for question generation and reports. The relay can use a separate `GROQ_API_KEY`.
-3. Run `npm run dev` and `npm run dev:interview-voice` in separate terminals. The launcher selects Groq when the configured endpoint is Groq. Set `NEXT_PUBLIC_OPENAI_VOICE_RELAY_URL=ws://localhost:8767` and `NEXT_PUBLIC_VOICE_RELAY_PRIMARY=openai` for the local relay.
-4. Open **Interviews → Create Interview → AI Generator**. Paste a job description or attach a JD PDF, generate and review the plan, publish it, then send a candidate invite. New voice interviews enable integrity monitoring by default. Candidates receive two warnings and the session closes on the third detected departure.
-5. Open the interview's **Results** tab to review the transcript, evaluation and verified quotes.
+| Technical | Coding | System design | Behavioral |
+| ---: | ---: | ---: | ---: |
+| 455 | 149 | 83 | 75 |
 
-Manual quick launch requires a UUID in the `Idempotency-Key` header. Reuse it for retries of the same launch, and use a new UUID for a new interview.
+## Run locally
 
-For AI report recovery, schedule an authenticated GET to `/api/voice/retry-reports` using `Authorization: Bearer <CRON_SECRET>`. Run it every minute when the hosting plan supports that cadence. Apply the Supabase migrations before enabling the scheduler.
+Use Node.js 24, npm and Docker. You can explore the dashboard without running Meet or Judge0.
 
-For hosted human interviews, set `MEET_FRONTEND_ORIGIN` to the public HTTPS Meet origin, `MEET_INTERNAL_API_URL` to its HTTPS API URL, and `MEET_BRIDGE_ORIGIN` to the Antifirm origin. Use subdomains of the same site for Antifirm and Meet, and set the same `MEET_SHARED_COOKIE_DOMAIN` on both backends so the embedded host can receive the Meet session. Use a dedicated parent domain for the platform. Set `VITE_INTERVIEW_PLATFORM_ORIGIN` on the Meet frontend and `INTERVIEW_DASHBOARD_CALLBACK_URL` on the Meet report worker.
-
-The hosted relay requires `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to enforce voice turn quotas and organization leases. The defaults are 300 model turns per interview owner per day and four active voice interviews per organization.
-
-Deployments need HTTPS for the microphone and a reachable WSS URL for the relay. Configure the browser origin in `GROQ_VOICE_ALLOWED_ORIGINS` and use the same `VOICE_RELAY_SECRET` in the app and relay.
-
-### 1. Prerequisites
-- **Node.js** (v18+)
-- **Python** (v3.10+)
-- **Docker Desktop** (Required for local Supabase)
-- **Supabase CLI** (`npm install -g supabase`)
-
-### 2. Environment Variables
-You must configure environment variables for both the Next.js hub and the FastAPI backend. **Do not commit `.env` files.**
-
-1. **Next.js & Voice Relay:**
-   - Copy `AI_MODE/.env.example` to `AI_MODE/.env.local`.
-   - Fill in your `OPENAI_API_KEY`, TTS provider keys, and Supabase connection details.
-2. **FastAPI Backend:**
-   - Copy `Interviewer/backend/.env.example` to `Interviewer/backend/.env`.
-   - Fill in your `OPENAI_API_KEY` and `LIVEKIT_URL` / `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET`.
-
-### 3. Database Initialization
-Start the local Supabase stack and apply the migrations:
-```bash
-cd AI_MODE
+```sh
+git clone https://github.com/YATIN-K8/Interview-copilot.git
+cd Interview-copilot
+npm ci
 npx supabase start
 ```
-*(Note: Migration `001_initial_schema.sql` is a squashed one-time schema for fresh databases. Do not run it on an existing production environment).*
 
-### 4. Install Dependencies
-Install packages for both engines:
-```bash
-# Frontend & Node Relay
-cd AI_MODE
-npm install
+Continue with [step 2 of local setup](./docs/local-development.md#2-configure-a-local-environment) to configure the database and authentication, then run `npm run dev`.
 
-# Python FastAPI Backend
-cd Interviewer/backend
-python -m venv venv
-source venv/Scripts/activate  # On Windows
-pip install -r requirements.txt
-```
+| I want to… | Start with |
+| --- | --- |
+| Run a first session | [Local setup and smoke test](./docs/local-development.md) |
+| Trace a request across services | [Architecture and source map](./docs/architecture.md) |
+| Add a coding exercise | [Practice, fixtures and verification](./docs/practice-workspace.md) |
+| Configure a personal provider | [API keys and LiteLLM](./docs/personal-ai.md) |
+| Diagnose a missing report | [Interview operations](./docs/interview-operations.md) |
+| Review or submit a change | [Contributing](./CONTRIBUTING.md) · [CI workflow](./.github/workflows/ci.yml) |
+| Report a security issue | [Private reporting instructions](./SECURITY.md) |
 
-### 5. Start the Platform
-We provide a unified startup script for Windows users.
-Double click the `start-all.bat` file in the root `AI_MODE` directory (or run it via PowerShell).
+## Privacy and attribution
 
-This script will verify Docker is running, boot Supabase, and launch 3 separate terminals:
-1. Next.js App Router (`http://localhost:3000`)
-2. Node.js Voice Relay (`ws://localhost:8767`)
-3. FastAPI Backend (`http://localhost:8000`)
+Treat résumés, recordings, transcripts, reports and invite links as private. Use synthetic examples in issues and tests. Model-generated assessments can miss context or misread a transcript. Review the underlying answers before making a hiring decision.
 
----
-
-## Production Deployment Notes
-
-- **Database:** Supabase must have RLS explicitly enabled on all tables in production.
-- **CORS:** Ensure `main.py` in FastAPI strictly allows only your production Next.js origin.
-- **Voice Relay (Cloud Run):** The Node.js WebSocket relay *must* be deployed with `--min-instances 1`. Cold starts on GCP Cloud Run will cause live audio WebSocket connections to drop intermittently.
-- **Recordings:** Ensure the FastAPI `GCP_PROJECT_ID` and `GCS_BUCKET_NAME` are configured and service accounts have `Storage Object Admin` roles to save video recordings.
+Antifirm builds on [Aural](https://github.com/1146345502/aural-oss). See the [MIT license](./LICENSE) and the notices for [practice content](./public/licenses/practice.txt), [Kokoro](./public/kvoice/LICENSE.txt), the [editor](./practice%20demo/public/editor-license.txt) and [icons](./practice%20demo/public/icons-license.txt).

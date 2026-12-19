@@ -105,6 +105,9 @@ export function buildSummaryPrompt(
     {
       "questionTurn": 3,
       "answerTurn": 4,
+      "requestedEvidence": "what the question asks for",
+      "supportingExcerpt": "verbatim words from this answer",
+      "coverage": "direct",
       "score": 8,
       "evaluation": "detailed evaluation of the participant's response to this question",
       "highlights": ["specific strength or notable point"],
@@ -136,6 +139,7 @@ Transcript:
 ${transcript}
 
 Never score greetings, closings, skipped questions or a plan item based solely on the objective, CV or interviewer's words. Each transcript entry is [turn number, speaker, words]. For every score provide answerTurn, the integer turn number of a specific supporting Participant answer. For each question provide questionTurn, the actual Interviewer turn directly preceding that answer. Never use the plan index as a turn number. The server attaches the exact text. Keep each evaluation concise. Independently recalculate numerical claims with units and check corrections against earlier turns before assigning credit. Flag contradictions and unexplained assumptions.
+Judge each response against the question actually asked, including follow-ups. Evaluate introductions on relevant background. Never penalize missing topics that were not asked, time cutoffs, transcription glitches or repetition by the interviewer. Do not infer enthusiasm or confidence from transcription errors. Describe untested areas as unassessed. If an answer appears cut off or unintelligible, omit its scores and flag it for manual review. Cite the actual decision and its trade-off. Check that units and assumptions match before comparing quantities.
 Your analysis should:
 1. Summarize the key points from the participant's answers
 2. Evaluate how well the participant addressed each topic

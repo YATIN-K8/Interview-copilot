@@ -21,7 +21,7 @@ export default async function PracticeLayout({
     <IntlProvider {...language} timeZone="UTC">
       <PracticeNav
         labels={labels}
-        coding={Boolean(process.env.JUDGE0_LOCAL_TOKEN)}
+        coding={Boolean((process.env.JUDGE0_TLS || process.env.JUDGE0_LOCAL_TOKEN))}
       >
         {children}
       </PracticeNav>

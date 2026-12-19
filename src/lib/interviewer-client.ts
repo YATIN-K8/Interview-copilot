@@ -4,6 +4,7 @@
  * Replaces the old Axios client that pointed to localhost:8000
  */
 
+import { waitForService } from "./service-readiness";
 import type { IInterview } from "./interviewer-db";
 import type { analyzeJD } from "./interviewer-ai";
 
@@ -37,6 +38,8 @@ function bustCache(...prefixes: string[]) {
 }
 
 async function call<T>(url: string, options?: RequestInit): Promise<T> {
+  if (url === BASE + "/interview?action=start" || url === BASE + "/interview?action=quick-launch")
+    await waitForService("meet");
   const res = await fetch(url, options);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));

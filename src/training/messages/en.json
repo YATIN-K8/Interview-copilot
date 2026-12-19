@@ -21,7 +21,7 @@
     "subtitle": "Choose a question or start a mock interview to build your skills.",
     "stats": {
       "sessions": "Sessions",
-      "sessionsSubtext": "{count} sessions this month",
+      "sessionsSubtext": "{count, plural, one {# session} other {# sessions}} this month",
       "avgScore": "Avg. Score",
       "practiceTime": "Practice Time",
       "timeSubtext": "{count} minutes this month",
@@ -35,7 +35,7 @@
     "dueBookmarksLink": "Review now →",
     "analytics": {
       "scoreTrend": "Score Trend",
-      "last": "Last {count} sessions",
+      "last": "Last {count, plural, one {# session} other {# sessions}}",
       "weakAreas": "Focus Areas",
       "noData": "Complete a session to see analytics"
     },
@@ -48,7 +48,7 @@
     "noResults": "No sessions match your search",
     "startFirst": "Start your first interview",
     "inProgress": "In Progress",
-    "questions": "{count} questions",
+    "questions": "{count, plural, one {# question} other {# questions}}",
     "course": {
       "sql": {
         "title": "Advanced SQL Prep",
@@ -64,7 +64,7 @@
   },
   "Analytics": {
     "title": "Analytics",
-    "subtitle": "Insights based on your last {count} sessions",
+    "subtitle": "Insights based on your last {count, plural, one {# session} other {# sessions}}",
     "breadcrumb": "Dashboard",
     "scoreTrend": "Score Trend",
     "scoreTrendSub": "Global average over time",
@@ -79,7 +79,7 @@
     "practiceAgain": "Practice Again",
     "basedOn": "Based on {count} responses",
     "streak": "Current Streak",
-    "days": "{count} days",
+    "days": "{count, plural, one {# day} other {# days}}",
     "keepGoing": "Keep it up!",
     "startToday": "Start today",
     "globalAverage": "Global Average",
@@ -139,7 +139,7 @@
     "junior": "Junior",
     "mid": "Mid",
     "senior": "Senior",
-    "questionsCount": "{count} Questions",
+    "questionsCount": "{count, plural, one {# Question} other {# Questions}}",
     "q5desc": "Quick",
     "q10desc": "Standard",
     "q15desc": "Thorough",
@@ -149,7 +149,7 @@
     "duration15": "Standard session",
     "duration30": "Deep dive",
     "durationEstimate": "Estimated based on category and difficulty. Actual time may vary.",
-    "questionsUnit": "questions",
+    "questionsUnit": "{count, plural, one {# question} other {# questions}}",
     "engineTitle": "Interview Engine",
     "engineSub": "AI Processing & Output",
     "modesTitle": "Interview Modes",
@@ -167,11 +167,11 @@
     "roadmapSpringLabel": "Spring Boot + Kotlin",
     "roadmapSpringTag": "JPA · Security · Kotlin · Mid",
     "roadmapPatternsLabel": "Design Patterns",
-    "roadmapPatternsTag": "Architecture · Senior",
+    "roadmapPatternsTag": "Architecture · Mid",
     "roadmapAlgorithmsLabel": "Algorithms JS",
-    "roadmapAlgorithmsTag": "Live Coding · JS · Senior",
+    "roadmapAlgorithmsTag": "Live Coding · JS · Mid",
     "roadmapFridayLabel": "Friday Simulation",
-    "roadmapFridayTag": "Mixed · Senior · 10q"
+    "roadmapFridayTag": "Mixed · Mid · Timed"
   },
   "Settings": {
     "title": "Practice preferences",
@@ -224,7 +224,7 @@
     "dueNow": "Due now",
     "noDue": "You're all caught up",
     "noDueDesc": "No questions due for review. Check back tomorrow.",
-    "noBookmarks": "No bookmarks yet",
+    "noBookmarks": "No interview bookmarks yet",
     "noBookmarksDesc": "Bookmark questions during sessions to review them later.",
     "noMatches": "No bookmarks match your filters",
     "fromSession": "{category} Interview",
@@ -282,7 +282,7 @@
     "deleting": "Deleting...",
     "globalPerformance": "Global Performance",
     "sessionDuration": "{duration} min session",
-    "questionsCount": "{count} questions",
+    "questionsCount": "{count, plural, one {# question} other {# questions}}",
     "scoreLabel": "/100"
   },
   "Results": {

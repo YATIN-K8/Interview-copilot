@@ -1,4 +1,5 @@
 "use client";
+import { waitForInvite, waitForService } from "@/lib/service-readiness";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -16,7 +17,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
 }) {
   const roomMessageOrigin = new URL(meetOrigin).origin;
   const { resolvedTheme } = useTheme();
-  const [slug, setSlug] = useState(guestSlug);
+  const [slug, setSlug] = useState<string>();
   const [title, setTitle] = useState(roleTitle || "Human interview");
   const [error, setError] = useState("");
   const [inviteState, setInviteState] = useState<"ready" | "copied" | "manual">("ready");
@@ -61,20 +62,25 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
   useEffect(syncRoomTheme, [syncRoomTheme]);
 
   useEffect(() => {
-    if (guestSlug) return;
     const abort = new AbortController();
     setError("");
-    fetch(startRoom ? "/api/interviewer/interview?action=start" : "/api/interviewer/interview?action=open-meet", {
+    if (guestSlug) {
+      void waitForInvite(meetOrigin, guestSlug, candidateId, abort.signal)
+        .then(() => { if (!abort.signal.aborted) setSlug(guestSlug); })
+        .catch(reason => { if (!abort.signal.aborted) setError(reason.message); });
+      return () => abort.abort();
+    }
+    waitForService("meet").then(() => fetch(startRoom ? "/api/interviewer/interview?action=start" : "/api/interviewer/interview?action=open-meet", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ candidate_id: candidateId }), signal: abort.signal,
-    }).then(async res => {
+    })).then(async res => {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not open the interview.");
       setSlug(data.meet_room_slug);
       if (data.role_title) setTitle(data.role_title);
     }).catch(reason => { if (!abort.signal.aborted) setError(reason.message); });
     return () => abort.abort();
-  }, [guestSlug, candidateId, attempt, startRoom]);
+  }, [guestSlug, candidateId, attempt, startRoom, meetOrigin]);
 
   useEffect(() => {
     function onMessage(event: MessageEvent) {
@@ -138,7 +144,7 @@ export function HumanMeetRoom({ candidateId, guestSlug, roleTitle, meetOrigin, s
       {...(guestSlug ? { credentialless: "" } : {})}
       allow="camera; microphone; display-capture; fullscreen; autoplay; clipboard-write" allowFullScreen />
     : <div role="status" className="m-auto flex items-center gap-2 text-sm text-muted-foreground">
-      <Loader2 className="h-4 w-4 animate-spin" />Opening interview…
+      <Loader2 className="h-4 w-4 animate-spin" />Opening interview… After inactivity, the room can take a few minutes to start.
     </div>}
   </section>;
 }

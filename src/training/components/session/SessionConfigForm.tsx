@@ -7,19 +7,21 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Link } from "@/training/navigation";
-import { MINUTES_PER_QUESTION } from "@/training/lib/questions/constants";
+import { plannedQuestions } from "@/training/lib/questions/constants";
 
 type TechItem = { id: string; category: string };
 
 const TECHNOLOGIES: TechItem[] = [
   { id: "React", category: "technical" },
   { id: "Angular", category: "technical" },
+  { id: "Spring Boot + Kotlin", category: "technical" },
   { id: "Java", category: "technical" },
   { id: "JavaScript", category: "technical" },
   { id: "Python", category: "technical" },
   { id: "AWS", category: "technical" },
   { id: "CI/CD", category: "technical" },
   { id: "Node.js", category: "technical" },
+  { id: "Design Patterns", category: "system_design" },
   { id: "System Design", category: "system_design" },
 ];
 
@@ -85,7 +87,7 @@ const ROADMAPS: {
     labelKey: "roadmapSpringLabel",
     tagKey: "roadmapSpringTag",
     config: {
-      tech: "Java",
+      tech: "Spring Boot + Kotlin",
       interviewMode: "technical",
       difficulty: "mid",
       durationMinutes: 15,
@@ -96,7 +98,7 @@ const ROADMAPS: {
     labelKey: "roadmapPatternsLabel",
     tagKey: "roadmapPatternsTag",
     config: {
-      tech: "System Design",
+      tech: "Design Patterns",
       interviewMode: "system_design",
       difficulty: "mid",
       durationMinutes: 30,
@@ -129,11 +131,6 @@ const ROADMAPS: {
   },
 ];
 
-function calcQuestions(interviewMode: string, difficulty: string, minutes: number): number {
-  const category = MODE_TO_CATEGORY[interviewMode] ?? interviewMode;
-  const minsPerQ = MINUTES_PER_QUESTION[category]?.[difficulty] ?? 5;
-  return Math.max(1, Math.min(15, Math.floor(minutes / minsPerQ)));
-}
 
 interface SessionConfigFormProps {
   maxMinutes: number;
@@ -176,7 +173,7 @@ export function SessionConfigForm({ settings, category, maxMinutes }: SessionCon
   const [error, setError] = useState<string | null>(null);
 
   const estimatedQuestions =
-    questionCountOverride ?? calcQuestions(interviewMode, difficulty, durationMinutes);
+    questionCountOverride ?? plannedQuestions(MODE_TO_CATEGORY[interviewMode] ?? interviewMode, difficulty, durationMinutes);
 
   const applyRoadmap = (roadmap: (typeof ROADMAPS)[number]) => {
     const {
@@ -191,8 +188,8 @@ export function SessionConfigForm({ settings, category, maxMinutes }: SessionCon
     setDifficulty(diff);
     setDurationMinutes(Math.min(dur,maxMinutes));
     setActiveRoadmap(roadmap.id);
-    setQuestionCountOverride(qOverride ?? null);
-    if (roadmap.config.feedbackMode) setFeedbackMode(roadmap.config.feedbackMode);
+    setQuestionCountOverride(dur <= maxMinutes ? qOverride ?? null : null);
+    setFeedbackMode(roadmap.config.feedbackMode ?? settings?.feedbackMode ?? "live");
     if (roadmap.config.timerEnabled !== undefined) setTimerEnabled(roadmap.config.timerEnabled);
   };
 
@@ -218,7 +215,12 @@ export function SessionConfigForm({ settings, category, maxMinutes }: SessionCon
           outputModality,
           feedbackMode,
           timerEnabled,
-          targetStack: selectedTech ? [selectedTech.id.toLowerCase().replace(".", "")] : [],
+          targetStack: selectedTech ? ({
+            "Spring Boot + Kotlin": ["spring_boot", "kotlin"],
+            "Design Patterns": ["architecture", "design-patterns"],
+            "System Design": ["system_design", "system-design"],
+            "CI/CD": ["cicd"],
+          } as Record<string, string[]>)[selectedTech.id] ?? [selectedTech.id.toLowerCase().replace(".", "")] : [],
         }),
       });
 
@@ -359,7 +361,7 @@ export function SessionConfigForm({ settings, category, maxMinutes }: SessionCon
           )}
           <div className="flex flex-wrap items-center gap-3">
             <span className="mr-auto text-sm text-muted-foreground">
-              {estimatedQuestions} {t("questionsUnit")}
+              {t("questionsUnit", {count: estimatedQuestions})}
             </span>
             <Button variant="outline" asChild>
               <Link href="/training/dashboard">{"Cancel"}</Link>

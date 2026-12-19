@@ -1,3 +1,5 @@
+import { readinessResponse, wake } from "@/lib/compute";
+export const maxDuration=160;
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
@@ -76,6 +78,10 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     return new NextResponse(null, { status: 404 });
   }
 
+  if (roomPage && request.method === "HEAD" && request.headers.get("X-Room-Readiness") === "1") {
+    return readinessResponse("meet");
+  }
+  if(roomPage) {try {await wake("meet")} catch{return new NextResponse("Interview room is starting. Reload to retry.",{status:503})}}
   const target = new URL("/meet/" + path.map(encodeURIComponent).join("/") +
     (api ? "/" : ""), origin);
   target.search = request.nextUrl.search;

@@ -3,14 +3,43 @@ const leadingPraise = /^(?:correct|exactly|absolutely|perfect|excellent|that(?:'
 function terms(s:string) {
   return new Set(s.toLowerCase().match(/[\p{L}\d]+/gu)?.filter(x=>!["what","how","would","you","your","the","do","is","a","to","and","can","could","will","for","in","of"].includes(x)));
 }
+export function isIntroduction(text: string) {
+  return /\b(?:introduce yourself|tell (?:me|us) (?:a (?:little|bit) )?about yourself|walk (?:me|us) through your background|brief overview of your (?:most recent role|background|career))\b/i.test(text);
+}
+
+export function redundantTotalCheck(question:string, answer:string) {
+  if (!/\b(?:sum|add up|total|reconcile)\b/i.test(question) ||
+      !/100\s*(?:%|percent)|percentages/i.test(question)) return false;
+  if (!/\b(?:split|allocated|allocation|budget|remaining|breakdown)\b/i.test(answer)) return false;
+  const shares = [...answer.matchAll(/([+-]?\d+(?:\.\d+)?)\s*(?:%|percent\b)/gi)].map(m=>Number(m[1]));
+  return shares.length>=2 && shares.every(n=>n>0&&n<100) &&
+    Math.abs(shares.reduce((a,b)=>a+b,0)-100)<1e-6;
+}
+
+function architectureOverview(text: string) {
+  return /\barchitectur(?:e|al) (?:choices|decisions|design)\b/i.test(text);
+}
+
 export function repeatedProbe(text:string,previous:string[]){
   const a=terms(text);
   return previous.some(p=>{
+    if (isIntroduction(text) && isIntroduction(p)) return true;
     const b=terms(p);
     if(!a.size||!b.size)return text.trim().toLowerCase()===p.trim().toLowerCase();
     const same=[...a].filter(x=>b.has(x)).length;
+    const verification = /\b(?:test|verify|validate|check)\b/i;
+    if (same >= 4 && same >= Math.min(a.size,b.size)-1 &&
+        verification.test(text) && verification.test(p) &&
+        !/\b(?:instead|without|except|versus|vs)\b/i.test(text+" "+p)) return true;
+    if (architectureOverview(text) && architectureOverview(p) && same >= 5) return true;
     return same===a.size&&same===b.size || same>=4&&same/Math.max(a.size,b.size)>=0.72;
   });
+}
+
+export function enoughTimeForQuestion(ms: number, text: string, localSpeech = false) {
+  // Leave room for playback, a 35-second answer and final transcription.
+  // Local synthesis took up to 40 seconds before playback on the test device.
+  return ms >= 43000 + (localSpeech ? 45000 : 0) + Math.ceil(text.trim().split(/\s+/).length * 450);
 }
 export function safeProbe(text:string,previous:string[],repeat:boolean){
   return !!text.trim() && !signOff.test(text) && !leadingPraise.test(text) &&

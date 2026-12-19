@@ -1,0 +1,4 @@
+fixture,cohort,participant_type,requirements_assessed,requirements_total
+load-1,local-smoke,synthetic,3,4
+load-5,local-smoke,synthetic,3,4
+antifirm-human-run2,separate-local-run,synthetic,4,6

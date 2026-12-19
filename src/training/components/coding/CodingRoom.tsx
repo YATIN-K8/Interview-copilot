@@ -1,4 +1,6 @@
 "use client";
+import {useServiceWarm} from "@/hooks/use-service-warm";
+import { waitForService } from "@/lib/service-readiness";
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -182,6 +184,7 @@ function Room({
   const [ready, setReady] = useState(false);
   const [stored, setStored] = useState(true);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const warmMessage = useServiceWarm("judge");
   const busy = !!outcome?.pending;
   const runButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -225,11 +228,12 @@ function Room({
       ms = date - start;
     setOutcome({ pending: true });
     try {
+      await waitForService("judge");
       const res = await fetch("/api/training/coding", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, fn: p.fn, userId, language, code, submit }),
-        signal: AbortSignal.timeout(75000),
+        signal: AbortSignal.timeout(process.env.NEXT_PUBLIC_ANTIFIRM_ON_DEMAND?.includes("judge") ? 210000 : 75000),
       });
       if (res.redirected) {
         setOutcome({ error: "Sign in again and reload coding practice." });
@@ -288,6 +292,7 @@ function Room({
           ))}
         </select>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          {warmMessage && <span role="status" className="text-xs">{warmMessage}</span>}
           <Clock
             start={start}
             finished={finished}

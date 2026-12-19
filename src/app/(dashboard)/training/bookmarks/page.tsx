@@ -1,3 +1,4 @@
+import { problems } from "@/training/lib/coding/problems.mjs";
 import { redirect } from "next/navigation";
 import { auth } from "@/training/lib/auth";
 import { prisma } from "@/training/lib/db";
@@ -51,5 +52,16 @@ export default async function BookmarksPage() {
     return { ...b, score: eval_?.score ?? null, modelAnswer: eval_?.modelAnswer ?? null };
   });
 
-  return <BookmarksClient bookmarks={data} />;
+  const settings = await prisma.userSettings.findUnique({
+    where: { userId: session.user.id }, select: { savedQuestions: true },
+  });
+  const ids = settings?.savedQuestions ?? [];
+  const bank = ids.length ? await prisma.questionBank.findMany({
+    where: { id: { in: ids }, language: "en", isActive: true },
+    select: { id: true, questionText: true, category: true, difficulty: true, tags: true, language: true },
+    orderBy: { questionText: "asc" },
+  }) : [];
+  const editors = new Map(problems.map(p => [p.sourceId, p.fn]));
+  const savedBank = bank.map(q => ({ ...q, codingKey: process.env.JUDGE0_LOCAL_TOKEN || process.env.JUDGE0_TLS ? editors.get(q.id) : undefined }));
+  return <BookmarksClient bookmarks={data} savedBank={savedBank} />;
 }

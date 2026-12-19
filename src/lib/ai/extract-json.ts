@@ -9,6 +9,10 @@ import { objectSpan } from "./json-object";
  * - Unescaped newlines and quotes inside string values
  */
 export function extractJson<T = Record<string, unknown>>(raw: string): T {
+  // Preserve embedded curly quotes and code fences in already-valid JSON.
+  if (raw.trimStart().startsWith("{")) {
+    try { return JSON.parse(raw) as T; } catch { /* use the tolerant parser below */ }
+  }
   // 1. Normalise smart / curly quotes to ASCII equivalents
   let text = raw
     .replace(/[\u201C\u201D\u201E\u201F\u2033\u2036]/g, '"') // double

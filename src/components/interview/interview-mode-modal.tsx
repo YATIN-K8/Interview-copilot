@@ -1,6 +1,7 @@
 "use client";
 
 import { HumanRoomLaunchError, prepareHumanRoom } from "@/lib/prepare-human-room";
+import { useServiceWarm } from "@/hooks/use-service-warm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,7 @@ export function InterviewModeModal({
   const router = useRouter();
   const [selected, setSelected] = useState<Mode>(null);
   const [step, setStep] = useState<Step>("select");
+  useServiceWarm("meet", open && selected === "human" && step === "select");
   const [copied, setCopied] = useState(false);
   const [candidateLink, setCandidateLink] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
@@ -339,7 +341,7 @@ export function InterviewModeModal({
               <div className="text-center">
                 <h2 className="text-xl font-bold mb-2">Setting up workspace…</h2>
                 <p className="text-sm text-muted-foreground">
-                  Launching Human Interview workspace…
+                  After inactivity, the room can take a few minutes to start. It will open automatically.
                 </p>
               </div>
               <Loader2 className="h-6 w-6 animate-spin text-primary" />

@@ -289,26 +289,6 @@ function SessionDetail({
     const title = summary.data?.interviewTitle || "interview";
     const fileName = `${title.replace(/\s+/g, "_")}_${participant.replace(/\s+/g, "_")}_report.pdf`;
 
-    // Let user choose save location first (Chrome/Edge)
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    let fileHandle: any = null;
-    try {
-      if ("showSaveFilePicker" in window) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        fileHandle = await (window as any).showSaveFilePicker({
-          suggestedName: fileName,
-          types: [
-            {
-              description: "PDF Document",
-              accept: { "application/pdf": [".pdf"] },
-            },
-          ],
-        });
-      }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
-    }
-
     setExporting(true);
     setExportPercent(0);
     setExportProgress("Preparing...");
@@ -375,13 +355,7 @@ function SessionDetail({
       setExportPercent(95);
       await paint();
 
-      if (fileHandle) {
-        const writable = await fileHandle.createWritable();
-        await writable.write(pdf.output("blob"));
-        await writable.close();
-      } else {
-        pdf.save(fileName);
-      }
+      pdf.save(fileName);
       setExportPercent(100);
     } catch (err) {
       console.error("PDF export failed:", err);
@@ -688,8 +662,9 @@ function SessionDetail({
                         {summary.data?.voiceReportState === "needs_review" ? "Report needs attention" : "No report generated yet"}
                       </p>
                       <p className="mb-4 text-sm text-muted-foreground">
-                        Generate an AI-powered analysis of this interview
-                        session.
+                        {summary.data?.voiceReportState === "needs_review"
+                          ? "The report could not be verified. Your transcript is saved. Retry generation or review the answers below."
+                          : "Generate an AI-powered analysis of this interview session."}
                       </p>
                       <Button
                         onClick={handleRequestReport}

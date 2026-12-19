@@ -1,4 +1,5 @@
 import "server-only";
+import {wake} from "@/lib/compute";
 import { bindLive, liveConnection } from "@/lib/ai/live";
 import { createHmac, randomUUID } from "node:crypto";
 import { headers } from "next/headers";
@@ -110,6 +111,7 @@ async function meetSession(host: string, interviewId: string) {
   const { api, origin, gatewayHeaders } = meetConfig();
   const secret = process.env.MEET_HOST_BRIDGE_SECRET;
   if (!secret) throw new Error("Meet host signing is unavailable.");
+  await wake("meet");
   const bridgeHeaders = Object.fromEntries(gatewayHeaders);
   const config = await fetch(api + "config/", { headers: { ...bridgeHeaders, Origin: origin }, cache: "no-store", signal: AbortSignal.timeout(12000) });
   const bootstrap = config.headers.getSetCookie().map(cookie => cookie.split(";", 1)[0])

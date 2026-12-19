@@ -14,6 +14,7 @@ export interface GenerationParams {
   maxTokens?: number;
   stream?: boolean;
   json?: boolean;
+  reportSchema?: Record<string, unknown>;
 }
 
 export interface LLMResponse {

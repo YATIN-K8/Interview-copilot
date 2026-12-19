@@ -35,6 +35,7 @@ import { reserveLiveStart } from "@/lib/ai/live";
 
 export const dynamic = "force-dynamic";
 
+export const maxDuration=240;
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const userId = await currentHost();

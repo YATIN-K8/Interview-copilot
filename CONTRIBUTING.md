@@ -1,102 +1,42 @@
 # Contributing to Antifirm
 
-Thanks for your interest in contributing! This guide will help you get started.
+Start with the [project overview](README.md), [local setup](docs/local-development.md) and [source map](docs/architecture.md). For a documentation change, you can check the relevant links and examples without running the interview services.
 
-## Development Setup
+## Choose a change
 
-### Prerequisites
+- [Report a bug](https://github.com/YATIN-K8/Interview-copilot/issues/new?template=bug_report.md) with steps someone can repeat using fictional data. Describe where the workflow stopped.
+- [Suggest a feature](https://github.com/YATIN-K8/Interview-copilot/issues/new?template=feature_request.md) by naming the person it helps, the task and the expected outcome.
+- [Report security concerns privately](SECURITY.md). Never include API keys, invite links, session cookies, candidate documents, audio or real transcripts in a public issue or pull request.
 
-- **Node.js** >= 18
-- **Docker** (for local Supabase)
-- At least one LLM API key (OpenAI recommended)
+## Work locally
 
-### Getting Started
+Fork the repository, branch from an up-to-date `main` and keep each pull request focused on one change. Use Node.js 24 and `npm ci` to match [CI](.github/workflows/ci.yml). Follow the [setup guide](docs/local-development.md) for local credentials and services. Use a development database and synthetic test data.
 
-```bash
-# 1. Fork and clone
-git clone https://github.com/<your-username>/Interview-copilot.git
-cd Interview-copilot
+Follow the surrounding TypeScript and React conventions. For bug fixes, add a test that reproduces the failure. For configuration changes, update the relevant guide and keep [.env.example](.env.example) free of live values.
 
-# 2. Install dependencies
-npm install
+## Verify your change
 
-# 3. Copy environment variables
-cp .env.example .env.local
-# Edit .env.local with your API keys
+For web changes, run the checks below from the repository root. The browser suite uses Chromium. On Linux you may need `npx playwright install --with-deps chromium`.
 
-# 4. Start local Supabase
-npx supabase start
-
-# 5. Start the dev server
-npm run dev
+```sh
+npm run lint
+npx tsc --noEmit
+npm run test:web
+npm run build
+npx playwright install chromium
+npm run test:functional
 ```
 
-The app will be available at `http://localhost:3000`.
+| Area | Additional evidence to include |
+| --- | --- |
+| Voice and transcription | Reproduce with spoken test audio. Verify the last answer persists after ending the interview. Separate transcription, text generation and playback timings. |
+| Human interview | Check the host and candidate views independently, including who sees suggestions. Reopen the saved report as the host. |
+| Evaluation | Compare cited evidence with the original answers. Check missing evidence and unanswered questions as well as high-scoring answers. |
+| Coding practice | Run `npm run coding:check` and use `npm run coding:verify` with a local Judge0 installation. Follow the [fixture guide](docs/practice-workspace.md) for new exercises. |
+| UI | Check a narrow and a wide viewport, keyboard navigation and both themes. Use screenshots with fictional data. |
 
-### Voice Relay (optional)
+## Submit a pull request
 
-If you're working on voice interview features:
+Explain the user-visible change, link any relevant issue and include the checks you ran. State which services you tested locally and which checks remain unverified. Document any migrations, new settings or rollback steps. Review the diff for accidental local files and remove sensitive information from screenshots and logs.
 
-```bash
-# In separate terminals
-npm run dev:voice         # Kimi/Doubao voice relay on :8081
-npm run dev:openai-voice  # OpenAI voice relay on :8082
-```
-
-## Making Changes
-
-### Branch Naming
-
-Use descriptive branch names:
-
-- `feat/add-new-question-type`
-- `fix/session-timeout-handling`
-- `docs/update-deployment-guide`
-
-### Code Style
-
-- TypeScript strict mode is enabled
-- ESLint and the Next.js linter are configured — run `npm run lint` before submitting
-- Avoid adding comments that merely narrate what the code does
-
-### Running Checks
-
-Before submitting a PR, make sure everything passes:
-
-```bash
-npm run lint          # ESLint
-npx tsc --noEmit      # TypeScript type check
-npm run test:web      # Unit tests
-```
-
-## Pull Requests
-
-1. **Keep PRs focused.** One feature or fix per PR.
-2. **Write a clear description.** Explain *what* changed and *why*.
-3. **Include test updates** if you're changing behavior covered by existing tests.
-4. **Reference issues** if applicable (e.g., "Closes #42").
-
-## Reporting Bugs
-
-Please use the [Bug Report](https://github.com/YATIN-K8/Interview-copilot/issues/new?template=bug_report.md) issue template. Include:
-
-- Steps to reproduce
-- Expected vs. actual behavior
-- Browser / OS / Node version
-- Relevant logs or screenshots
-
-## Feature Requests
-
-Use the [Feature Request](https://github.com/YATIN-K8/Interview-copilot/issues/new?template=feature_request.md) issue template. Describe:
-
-- The problem you're solving
-- Your proposed solution
-- Any alternatives you've considered
-
-## Security
-
-If you discover a security vulnerability, **do not open a public issue**. See [SECURITY.md](SECURITY.md) for responsible disclosure instructions.
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the [MIT License](LICENSE).
+Contributions are licensed under the [MIT license](LICENSE). Preserve attribution and include the relevant license for any third-party content you add.

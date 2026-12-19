@@ -34,7 +34,7 @@ Open Practice in the workspace sidebar or visit /training/dashboard. Practice se
 1. Use the same PostgreSQL project as Antifirm. Apply the two 20261213 practice migrations through the normal Supabase migration process. They create a private antifirm_practice schema. Its foreign keys reference auth.users. Keep it outside the exposed PostgREST schemas.
 2. Set PRACTICE_DATABASE_URL on the server, or use DATABASE_URL if it already targets the same database. Use a connection string appropriate for Prisma and the deployment's connection pool. The server role needs schema usage and table read/write access. Do not expose the connection string to the browser.
 3. Run npm ci to generate Prisma Client. With the same server connection variable loaded, run node scripts/seed-practice.mjs. The seed command skips existing questions, so it can be run repeatedly. Keep the MIT notice in public/licenses/practice.txt in copies.
-4. Use Antifirm's existing NextAuth, generation and usage settings. Practice feedback uses the report model. Speech input uses the existing transcription endpoint. English playback uses the configured Groq speech service. Spanish practice supports text and microphone input.
+4. Use Antifirm's existing NextAuth, generation and usage settings. The seed script imports English questions. Practice feedback uses the report model. Speech input uses the existing transcription endpoint. English playback uses the configured Groq speech service.
 5. Run npm run test:web and npm run build. Verify a new session from Questions, save and submit an answer, then reopen the result from History. Verify that a second account cannot see or delete the session.
 
 ## Operational notes

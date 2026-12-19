@@ -109,11 +109,33 @@ export function VoicePractice({
     setLevel(0);
     stream.current?.getTracks().forEach((t) => (t.enabled = false));
   }
+  async function playLocalClip(intro: string) {
+    const el = speaker.current;
+    if (!intro) return false;
+    try {
+      if (!el || !mounted.current || expired.current) return false;
+      return await new Promise<boolean>(resolve => {
+        const timer = setTimeout(() => done(false), 30000);
+        function done(ok: boolean) {
+          clearTimeout(timer);
+          if (el) el.onplaying = el.onended = el.onerror = el.onpause = null;
+          if (mounted.current && !expired.current) { setStage("thinking"); setLevel(0); }
+          resolve(ok);
+        }
+        el.onplaying = () => { setStage("speaking"); setLevel(0.65); };
+        el.onended = () => done(true);
+        el.onerror = () => done(false);
+        el.onpause = () => done(el.ended);
+        el.src = intro;
+        void el.play().catch(() => done(false));
+      });
+    } finally { URL.revokeObjectURL(intro); }
+  }
   async function speak(text: string, closing = false) {
     setStage("thinking");
     setLevel(0);
-    const src = await synthesizeAudio(text, { language: "en" });
-    if (!mounted.current) {
+    const src = await synthesizeAudio(text, { language: "en", playLocalClip });
+    if (!mounted.current || (expired.current && !closing)) {
       if (src) URL.revokeObjectURL(src);
       return;
     }
@@ -145,6 +167,10 @@ export function VoicePractice({
       failed();
     }
   }
+  useEffect(() => {
+    if ((navigator as Navigator & {connection?: {saveData?: boolean}}).connection?.saveData) return;
+    void import("@/lib/voice/local-speech").then(m => m.preloadLocalSpeech()).catch(() => {});
+  }, []);
   async function start() {
     setStage("thinking");
     try {

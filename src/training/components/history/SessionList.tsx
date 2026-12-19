@@ -163,7 +163,7 @@ export function SessionList({
                             {s.answeredQuestions} / {s.totalQuestions}
                           </span>
                           <span className="font-mono text-[9px] uppercase tracking-widest text-muted-foreground font-bold">
-                            Pasos
+                            Progress
                           </span>
                         </div>
                         <span className="font-mono text-sm font-bold text-emerald-400/80">
@@ -186,7 +186,7 @@ export function SessionList({
                     <Clock className="h-3.5 w-3.5" />
                     <span className="text-xs font-bold uppercase tracking-tight">
                       {s.duration
-                        ? t("sessionDuration", { duration: Math.floor(s.duration / 60) })
+                        ? s.duration < 60 ? s.duration + " sec session" : t("sessionDuration", { duration: Math.floor(s.duration / 60) })
                         : t("questionsCount", { count: s.totalQuestions })}
                     </span>
                   </div>
@@ -203,7 +203,7 @@ export function SessionList({
                     href={isComplete ? `/training/session/${s.id}/results` : `/training/session/${s.id}`}
                     className="border border-border rounded-lg px-6 py-2 text-sm font-bold text-muted-foreground transition-all duration-300 hover:bg-primary hover:text-background active:scale-95"
                   >
-                    {t("viewFeedback")}
+                    {isComplete ? t("viewFeedback") : "Resume"}
                   </Link>
                 </div>
               </div>

@@ -1,23 +1,20 @@
 ---
 name: Feature request
-about: Suggest an idea for this project
+about: Propose an improvement to an Antifirm workflow
 title: "[Feature] "
 labels: enhancement
-assignees:
 ---
 
-## Problem description
+<!-- Use fictional examples. Omit personal information, secrets and invite links. -->
 
-A clear and concise description of what the problem is. Ex. I'm always frustrated when [...]
+## Who needs this?
 
-## Proposed solution
+Describe the person, the task and where the current workflow gets in the way.
 
-A clear and concise description of what you want to happen.
+## Proposed behavior
 
-## Alternatives considered
+Walk through one example. For shared interviews, describe what the interviewer and candidate should each see.
 
-A clear and concise description of any alternative solutions or features you've considered.
+## What would count as success?
 
-## Additional context
-
-Add any other context or screenshots about the feature request here.
+List an observable outcome and any existing behavior that should stay the same. Include an alternative or workaround if you have one.

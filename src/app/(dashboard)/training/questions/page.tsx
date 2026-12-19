@@ -23,7 +23,7 @@ export default async function Questions() {
     prisma.userSettings.findUnique({ where: { userId: session.user.id } }),
   ]);
   const editors = new Map(problems.map((p) => [p.sourceId, p.fn]));
-  const items = process.env.JUDGE0_LOCAL_TOKEN
+  const items = (process.env.JUDGE0_TLS || process.env.JUDGE0_LOCAL_TOKEN)
     ? questions.map((q) => ({ ...q, codingKey: editors.get(q.id) }))
     : questions;
   return (

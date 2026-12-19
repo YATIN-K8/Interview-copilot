@@ -1,0 +1,6 @@
+session,turn,transcript_final_to_text_ms,transcript_final_to_first_relay_audio_ms,injected_clip_end_marker_to_first_relay_audio_ms
+local-ai-timed-01,1,745,745,1775
+local-ai-timed-01,2,626,627,1670
+local-ai-timed-01,3,2547,2548,3568
+local-ai-timed-01,4,3168,3170,4209
+local-ai-timed-01,5,3272,3274,4264

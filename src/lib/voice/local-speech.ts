@@ -2,7 +2,8 @@ const phrases = [
   "Hi there! I'm Tiya, your AI interviewer. How are you doing today?",
   "Good to hear. Could you tell me a little about yourself?",
   "Thanks for sharing. Could you tell me a little about yourself?",
-  "Thank you for your time. That concludes the interview."
+  "Thank you for your time. That concludes the interview.",
+  "We're nearly out of time. You can add a final detail before the timer ends."
 ];
 const clips = new Map<number, Promise<ArrayBuffer>>();
 function clip(index:number) {
@@ -18,11 +19,13 @@ function clip(index:number) {
   return pending;
 }
 let worker: Worker | undefined;
+let modelReady = false;
 let seq=0;
 const pending=new Map<number,{chunk?:(pcm:ArrayBuffer)=>void;finish:(pcm?:ArrayBuffer)=>void;fail:()=>void}>();
 function reset(){
   worker?.terminate();
   worker=undefined;
+  modelReady=false;
   pending.forEach(job=>job.fail());
   pending.clear();
 }
@@ -40,7 +43,7 @@ function request(text:string, chunk?:(pcm:ArrayBuffer)=>void){
         }
         pending.delete(data.id);
         if(data.error)job?.fail();
-        else job?.finish(data.pcm);
+        else { modelReady=true; job?.finish(data.pcm); }
       };
     }
     const id=++seq;
@@ -129,7 +132,7 @@ export async function localSpeech(text:string, chunk?:(pcm:ArrayBuffer)=>void){
     const data=await clip(i).catch(()=>null);
     if(data)return data;
   }
-  const boundary = !parallelBusy && splitForParallelSpeech(text);
+  const boundary = modelReady && !parallelBusy && splitForParallelSpeech(text);
   if (boundary) {
     const tail = text.slice(boundary).trimStart();
     const head = request(text.slice(0, boundary));

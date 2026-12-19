@@ -1,33 +1,29 @@
 ---
 name: Bug report
-about: Create a report to help us improve
+about: Describe a reproducible issue in Antifirm
 title: "[Bug] "
 labels: bug
-assignees:
 ---
 
-## Describe the bug
+<!-- Report security issues privately via the Security tab. Use synthetic data only.
+Remove invite URLs, tokens, candidate information and recordings. -->
 
-A clear and concise description of what the bug is.
+## Where did it happen?
 
-## To Reproduce
+- Workflow and screen (AI voice, human interview, Practice, dashboard or settings)
+- Role (candidate, interviewer or guest)
+- Local or hosted, browser, OS and commit if known
 
-Steps to reproduce the behavior:
+## Steps to reproduce
 
 1.
 2.
 3.
 
-## Expected behavior
+## Expected and actual behavior
 
-A clear and concise description of what you expected to happen.
+What did you expect? What happened instead? How often does it happen?
 
-## Screenshots
+## Evidence
 
-If applicable, add screenshots to help explain your problem.
-
-## Environment
-
-- OS:
-- Browser:
-- Node version:
+Include a redacted error, screenshot or timing if useful. For missing reports, mention whether the interview ended, the final answer was saved and the report reopened after a refresh.

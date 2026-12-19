@@ -23,7 +23,7 @@ async function supabase(path: string, init: RequestInit) {
   return response;
 }
 
-export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): Promise<ChargeVoiceTurn | null> {
+export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket, onDeadline?: (end: number) => void, drain?: () => Promise<void>): Promise<ChargeVoiceTurn | null> {
   if (process.env.NODE_ENV !== "production" && process.env.ENABLE_VOICE_RELAY_ADMISSION !== "1") return noCharge;
   const { sessionId, ownerId, scopeId } = ticket;
   if (!ownerId || !scopeId) {
@@ -66,7 +66,11 @@ export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): P
     socket.close(1013, "Interview clock unavailable");
     return null;
   }
-  const expire = () => {
+  let expired = false;
+  const expire = async () => {
+    if (expired) return;
+    expired = true;
+    if (ms && drain && socket.readyState === WebSocket.OPEN) await drain();
     if (socket.readyState !== WebSocket.OPEN) return;
     socket.send(JSON.stringify({ type: "interview_complete" }));
     socket.close(1000, "Interview ended");
@@ -77,9 +81,16 @@ export async function admitVoiceRelay(socket: WebSocket, ticket: RelayTicket): P
     return null;
   }
   const end = performance.now() + ms;
+  onDeadline?.(end);
   const timeout = setTimeout(expire, ms);
   const renewal = setInterval(() => {
-    void acquire(true).then(ok => {
+    // Renewals occur every 20s on a 60s lease. Retry a transport failure
+    // once within that lease. A replaced or denied lease is never retried.
+    void acquire(true).catch(error => {
+      if (socket.readyState !== WebSocket.OPEN || expired ||
+          !(error instanceof TypeError || error?.name === "TimeoutError")) throw error;
+      return acquire(true);
+    }).then(ok => {
       if (!ok) socket.close(1013, "Interview connection replaced");
     }).catch(() => socket.close(1013, "Interview admission unavailable"));
   }, 20_000);

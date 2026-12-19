@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mic, Bookmark, Search } from "lucide-react";
 
-type Item = {
+export type Item = {
   id: string;
   questionText: string;
   codingKey?: string;
@@ -16,10 +16,12 @@ export function QuestionLibrary({
   questions,
   saved,
   voice,
+  savedView = false,
 }: {
   questions: Item[];
   saved: string[];
   voice: boolean;
+  savedView?: boolean;
 }) {
   const router = useRouter();
   const [ids, setIds] = useState(saved);
@@ -34,7 +36,7 @@ export function QuestionLibrary({
   const labels = ["Category", "Level"];
   const matches = questions.filter(
     (q) =>
-      (!onlySaved || ids.includes(q.id)) &&
+      (!(onlySaved || savedView) || ids.includes(q.id)) &&
       (!role || q.tags.includes(role)) &&
       keys.every((k) => !filters[k] || q[k] === filters[k]) &&
       [q.questionText, q.category.replaceAll("_", " "), q.difficulty, ...q.tags].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
@@ -76,8 +78,10 @@ export function QuestionLibrary({
     }
     setBusy("");
   }
+  if (savedView && !ids.length) return null;
   return (
     <section className="space-y-5 py-6">
+      {savedView ? <h2 className="font-semibold">Saved from Question Bank · {ids.length}</h2> : <>
       <h1 className="text-3xl font-bold tracking-tight">
         {"Question bank"} · {matches.length}
       </h1>
@@ -133,6 +137,7 @@ export function QuestionLibrary({
           {"Saved"} ({ids.length})
         </button>
       </div>
+      </>}
       {error && <p role="alert">{error}</p>}
       <a className="inline-block text-xs text-muted-foreground underline underline-offset-4" href="/practice-sources.txt" target="_blank" rel="noopener noreferrer">
         Question sources and licenses
@@ -188,7 +193,7 @@ export function QuestionLibrary({
           </button>
         </article>
       ))}
-      {!matches.length && <p>{"No matching questions"}</p>}
+
       {matches.length > limit && (
         <button className="mx-auto block rounded-lg border px-5 py-2 text-sm hover:bg-muted" onClick={() => setLimit(limit + 20)}>{"Show more"}</button>
       )}

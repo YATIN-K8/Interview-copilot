@@ -1,4 +1,5 @@
 "use client";
+import {useServiceWarm} from "@/hooks/use-service-warm";
 
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -12,6 +13,7 @@ const DEFAULT_WEIGHTS: Record<string, number> = {
 };
 
 export default function CreateProjectPage() {
+  useServiceWarm("meet");
   const router = useRouter();
   const searchParams = useSearchParams();
   // Support quick-launch from Antifirm mode modal

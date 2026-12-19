@@ -1,3 +1,4 @@
+import { visiblePractice } from "@/training/lib/active-practice";
 import { redirect } from "next/navigation";
 import { Link } from "@/training/navigation";
 import { auth } from "@/training/lib/auth";
@@ -274,7 +275,7 @@ export default async function DashboardPage({
   ] = await Promise.all([
     getGlobalStats(session.user.id),
     prisma.session.findMany({
-      where: { userId: session.user.id },
+      where: { userId: session.user.id, AND: visiblePractice() },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: {
@@ -320,7 +321,7 @@ export default async function DashboardPage({
       },
     }),
     prisma.session.findFirst({
-      where: { userId: session.user.id, completedAt: null },
+      where: { userId: session.user.id, completedAt: null, AND: visiblePractice() },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
@@ -361,7 +362,7 @@ export default async function DashboardPage({
 
   const locale = await getLocale();
 
-  const coding = Boolean(process.env.JUDGE0_LOCAL_TOKEN);
+  const coding = Boolean((process.env.JUDGE0_TLS || process.env.JUDGE0_LOCAL_TOKEN));
   const actions = [
     {
       title: "Mock Interviews",

@@ -1,4 +1,5 @@
 "use client";
+import { QuestionLibrary, type Item } from "../QuestionLibrary";
 
 import { clsx } from "clsx";
 import { useTranslations } from "use-intl";
@@ -107,6 +108,7 @@ function BookmarkCard({
   const t = useTranslations("Bookmarks");
   const [expanded, setExpanded] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [reviewing, setReviewing] = useState(false);
 
   const sessionDate = new Date(bookmark.message.session.createdAt).toLocaleDateString("en-US", {
@@ -117,8 +119,11 @@ function BookmarkCard({
   const handleRemove = async () => {
     setRemoving(true);
     try {
-      await fetch(`/api/training/bookmarks/${bookmark.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/training/bookmarks/${bookmark.id}`, { method: "DELETE" });
+      if (!res.ok) throw Error();
       onRemove(bookmark.id);
+    } catch {
+      setFailed(true);
     } finally {
       setRemoving(false);
     }
@@ -127,8 +132,12 @@ function BookmarkCard({
   const handleReview = async () => {
     setReviewing(true);
     try {
-      await fetch(`/api/training/bookmarks/${bookmark.id}/review`, { method: "POST" });
+      const res = await fetch(`/api/training/bookmarks/${bookmark.id}/review`, { method: "POST" });
+      if (!res.ok) throw Error();
+      setFailed(false);
       onReviewed(bookmark.id);
+    } catch {
+      setFailed(true);
     } finally {
       setReviewing(false);
     }
@@ -143,6 +152,7 @@ function BookmarkCard({
 
   return (
     <div className="rounded-xl border border-border bg-card/70 p-4 shadow-[0_8px_24px_rgba(0,0,0,0.3)] backdrop-blur-sm transition hover:border-primary/20 hover:bg-card">
+      {failed && <p role="alert">Could not update this bookmark. Please retry.</p>}
       {/* Top row */}
       <div className="mb-3 flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -208,7 +218,7 @@ function BookmarkCard({
 const CATEGORIES = ["all", "technical", "coding", "system_design", "behavioral"];
 const DIFFICULTIES = ["all", "junior", "mid", "senior"];
 
-export function BookmarksClient({ bookmarks: initial }: { bookmarks: BookmarkItem[] }) {
+export function BookmarksClient({ bookmarks: initial, savedBank }: { bookmarks: BookmarkItem[]; savedBank: Item[] }) {
   const t = useTranslations("Bookmarks");
   const [tab, setTab] = useState<"due" | "all">("all");
   const [category, setCategory] = useState("all");
@@ -284,6 +294,8 @@ export function BookmarksClient({ bookmarks: initial }: { bookmarks: BookmarkIte
         <p className="mt-1 text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
+      <QuestionLibrary questions={savedBank} saved={savedBank.map(q => q.id)} voice={false} savedView />
+      <h2 className="font-semibold mb-3">Interview bookmarks</h2>
       {/* Tabs */}
       <div className="mb-5 flex items-center gap-1 border-b border-border">
         <button

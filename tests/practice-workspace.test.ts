@@ -83,3 +83,22 @@ test("voice follow-ups incorporate the latest reply and bound a single case stud
  assert.ok(!shouldProbe(1,271,1));
  assert.match(followUpPrompt("Design a dashboard","Prior turn","I would use CDC",false),/I would use CDC/);
 });
+
+import { plannedQuestions } from "../src/training/lib/questions/constants";
+import { visiblePractice } from "../src/training/lib/active-practice";
+
+test("five-minute presets respect the question budget and retain an answerable minimum", () => {
+  for (const category of ["technical","mixed","system_design","coding"])
+    assert.equal(plannedQuestions(category, "mid", 5), 1);
+  assert.equal(plannedQuestions("behavioral", "junior", 5), 2);
+  assert.equal(plannedQuestions("mixed","mid",30),6);
+});
+
+test("practice excludes empty expired sessions while keeping real answers and scores", () => {
+  const now = Date.now();
+  const clauses = visiblePractice(now).OR!;
+  assert.deepEqual(clauses[0], {completedAt:{not:null}});
+  assert.deepEqual(clauses[1].messages?.some?.messageType, {in:["message","voice_answer"]});
+  for (const minutes of [5,15,30,60])
+    assert.deepEqual(clauses.find(c=>c.allowanceMinutes===minutes)?.createdAt, {gt:new Date(now-minutes*60000)});
+});

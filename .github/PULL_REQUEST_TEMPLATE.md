@@ -1,23 +1,17 @@
-## Summary of changes
+## What changed and why?
 
-- 
-- 
-- 
+<!-- Link the issue if applicable. Describe the user-visible behavior before and after. -->
 
-## Related issue
+## How to verify
 
-<!-- Link to the related issue, e.g. Fixes #123 -->
+<!-- Give reproducible steps and actual results. Name the environment and any checks skipped.
+For docs, check links and commands. For UI, include redacted screenshots if useful. -->
 
-## Type of change
+## Rollout and privacy
 
-- [ ] Bug fix (non-breaking change which fixes an issue)
-- [ ] New feature (non-breaking change which adds functionality)
-- [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] Documentation update
+<!-- Mention migrations, configuration changes, rollback steps or changes to who can see data.
+Never include credentials, live invites, candidate records or real transcripts. -->
 
-## Checklist
-
-- [ ] I have performed a self-review of my own code
-- [ ] Lint passes locally
-- [ ] I have added or updated tests as needed
-- [ ] I have updated the documentation as needed
+- [ ] I reviewed the diff for unrelated files and sensitive data.
+- [ ] I updated relevant tests and documentation, or explained why none were needed.
+- [ ] I listed the checks I ran and any remaining limitations.

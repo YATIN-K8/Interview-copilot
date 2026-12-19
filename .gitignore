@@ -82,3 +82,7 @@ e2e_test.js
 test-*.js
 test_*.js
 .env*
+
+# Private interview captures, generated reports and logs
+/benchmarks/interviews/detailed-evaluation-run/
+/benchmarks/interviews/detailed-evaluation-rerun/

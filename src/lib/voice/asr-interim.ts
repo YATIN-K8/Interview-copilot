@@ -79,7 +79,7 @@ function containsTokenSpan(haystack: string[], needle: string[]): boolean {
 
 function splitSentenceLikeParts(text: string): string[] {
   return text
-    .match(/[^.!?。！？]+[.!?。！？]?/g)
+    .match(/(?:[^.!?。！？]|(?<=\d)\.(?=\d))+[.!?。！？]?/g)
     ?.map((part) => part.trim())
     .filter(Boolean) ?? [text.trim()].filter(Boolean);
 }

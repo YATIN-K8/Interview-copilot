@@ -1,3 +1,4 @@
+import { visiblePractice } from "@/training/lib/active-practice";
 import { redirect } from "next/navigation";
 import { auth } from "@/training/lib/auth";
 import { prisma } from "@/training/lib/db";
@@ -36,7 +37,7 @@ export default async function HistoryPage({ searchParams }: Props) {
   const query = (await params).query || "all";
 
   // Build where clause
-  const where: Prisma.SessionWhereInput = { userId: session.user.id };
+  const where: Prisma.SessionWhereInput = { userId: session.user.id, AND: visiblePractice() };
   if (category !== "all") where.category = category;
   if (difficulty !== "all") where.difficulty = difficulty;
   if (status === "completed") where.completedAt = { not: null };

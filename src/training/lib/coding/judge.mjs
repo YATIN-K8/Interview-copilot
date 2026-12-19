@@ -1,3 +1,4 @@
+import { request } from "node:https";
 import { launcher, nativeInput } from "./native-run.mjs";
 import { native } from "./native.mjs";
 import { setTimeout as wait } from "node:timers/promises";
@@ -33,7 +34,51 @@ export function createJudge(secret, problems = catalog) {
     "X-Auth-Token": secret,
     "Content-Type": "application/json",
   };
+  const config = process.env.JUDGE0_TLS;
+  const tls = config && JSON.parse(Buffer.from(config, "base64").toString());
   async function judge(route, body) {
+    if (config) {
+      if (!tls?.key || !tls.cert || !tls.ca || !tls.ip)
+        throw Error("Incomplete runner configuration");
+      return new Promise((resolve, reject) => {
+        const req = request(
+          {
+            hostname: tls.ip,
+            servername: "antifirm-server",
+            ca: tls.ca,
+            cert: tls.cert,
+            key: tls.key,
+            rejectUnauthorized: true,
+            path: "/" + route,
+            method: body ? "POST" : "GET",
+            headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(12000),
+          },
+          (res) => {
+            const chunks = [];
+            let bytes = 0;
+            res.on("error", reject);
+            res.on("data", (chunk) => {
+              bytes += chunk.length;
+              if (bytes > 5000000)
+                res.destroy(Error("Runner response too large"));
+              else chunks.push(chunk);
+            });
+            res.on("end", () => {
+              if (!res.statusCode || res.statusCode >= 300)
+                return reject(Error("Runner HTTP " + res.statusCode));
+              try {
+                resolve(JSON.parse(Buffer.concat(chunks).toString()));
+              } catch {
+                reject(Error("Invalid runner response"));
+              }
+            });
+          },
+        );
+        req.on("error", reject);
+        req.end(body ? JSON.stringify(body) : undefined);
+      });
+    }
     const r = await fetch("http://127.0.0.1:23581/" + route, {
       headers,
       method: body ? "POST" : "GET",
@@ -48,7 +93,7 @@ export function createJudge(secret, problems = catalog) {
   const encode = (s) => Buffer.from(s).toString("base64");
   const decode = (s) => (s ? Buffer.from(s, "base64").toString() : "");
   const marker = "__ANSWER__";
-  async function run({ id, language, code, submit }) {
+  async function run({ id, language, code, submit }, retried = false) {
     const p = problems[id],
       py = language === "python";
     const n = native[p.fn];
@@ -118,6 +163,12 @@ export function createJudge(secret, problems = catalog) {
       if (target) {
         const s = rows[0],
           stdout = decode(s.stdout);
+        // A saturated worker can hit the wall clock long before its CPU budget.
+        // Retry once in a clean sandbox, never relax execution limits.
+        if (s.status.id === 5 && s.time != null && Number(s.time) < 12) {
+          if (retried) throw Error("Judge0 worker overloaded");
+          return run({ id, language, code, submit }, true);
+        }
         let answers = [];
         try {
           answers = JSON.parse(

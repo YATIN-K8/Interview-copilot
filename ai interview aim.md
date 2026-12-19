@@ -25,7 +25,7 @@ In the Zara AI paradigm:
 | **Question Secrecy** | Leaked `Q1/3`, upcoming questions, and total counts upfront | Completely blind assessment; candidate sees only the recruiter and current utterance | Removed all counters, question headers, and text leaks across onboarding and room UI | **Achieved** |
 | **Voice Initiation** | Required candidate to manually click "Start Voice Interview" button | AI immediately greets and initiates the spoken conversation upon room entry | Automatic voice WebSocket handshake on room entry; orb pulses into immediate dialogue | **Achieved** |
 | **Conversational Dynamics** | Robotic scripted announcements (`"Moving to question 2 of 3"`) | Conversational recruiter transitions (`"Building on that architecture..."`) | Dynamic conversational prompts deployed in `server/voice-relay-prompts.ts` | **Achieved** |
-| **Visual Interface** | Static cards, cluttered quiz panels, manual next/previous buttons | Centered cybernetic avatar/orb, live audio reactions, subtitle assistance | Centered `VoiceNeuralOrb` with real-time waveform glow; removed quiz pagination buttons | **Achieved** |
+| **Visual Interface** | Static cards, cluttered quiz panels, manual next/previous buttons | Centered cybernetic avatar/orb, live audio reactions, subtitle assistance | Centered `VoiceOrb` with real-time waveform glow; removed quiz pagination buttons | **Achieved** |
 | **Competency Scoring** | Generic 1-10 average rating with unstructured summary | 5 distinct segments (Technical, Project Depth, Problem Solving, Claim Validation, Communication) | Full 5-segment scoring engine and report UI deployed with 0–100 normalized gauge | **Achieved** |
 | **Evidence Grounding** | High-level impressions without citations | Every score strictly tied to verbatim quotes from the live transcript | Evidence Matrix rendering verbatim candidate quotations under each competency | **Achieved** |
 | **Speech & Delivery Analytics** | None | Words per minute (WPM), articulation clarity, filler word rate, and tone | Acoustic analysis card displaying WPM, latency, filler index, and fluency observations | **Achieved** |
@@ -44,7 +44,7 @@ In the Zara AI paradigm:
    - Added an autonomous connection effect. Candidates entering the room are automatically connected to the voice relay without needing to click a start button.
    - Replaced the top header with a sleek Zara AI Recruiter bar: Interview Title, `Autonomous AI Recruiter` badge, live pulsating session status (`Active Spoken Session` / `Connecting...`), session timer countdown, and an emergency End Session button.
 3. **Centered Neural Orb & Spoken Subtitles**:
-   - Centered cybernetic studio card housing the `VoiceNeuralOrb`.
+   - Centered cybernetic studio card housing the `VoiceOrb`.
    - Active states seamlessly transition: `thinking` (analyzing response), `speaking` (recruiter addressing candidate), `listening` (capturing audio levels), and `idle`.
    - Only active spoken utterances are displayed as subtitles for accessibility—future questions remain completely unexposed.
 4. **Natural Control Flow**:

@@ -127,6 +127,8 @@ export function useVoice({
   });
 
   const relayConnectorRef = useRef<RelayConnector<Record<string, unknown>> | null>(null);
+  const drainSupported = useRef(false);
+  const drainFinished = useRef<(() => void) | undefined>(undefined);
   const audioContextRef = useRef<AudioContext | null>(null);
   const playbackAnalyserRef = useRef<AnalyserNode | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -597,6 +599,7 @@ export function useVoice({
     (msg: Record<string, any>) => {
       switch (msg.type) {
         case "ready":
+          drainSupported.current = msg.canDrainAudio === true;
           log.info("Session ready:", msg.sessionId);
           setState((s) => ({ ...s, isConnected: true }));
           break;
@@ -909,7 +912,13 @@ export function useVoice({
           break;
         }
 
+        case "audio_drained":
+          drainFinished.current?.();
+          break;
         case "interview_complete":
+          drainSupported.current = false;
+          drainFinished.current?.();
+          relayConnectorRef.current?.close();
           log.info("Interview complete, wrapping up");
           setState((s) => ({ ...s, isInterviewComplete: true }));
           break;
@@ -978,7 +987,8 @@ export function useVoice({
 
       const ctx = new AudioContext({ sampleRate: 16000 });
       const source = ctx.createMediaStreamSource(stream);
-      const processor = ctx.createScriptProcessor(4096, 1, 1);
+      // Reduce capture buffering for local speech inference (64 vs 256 ms).
+      const processor = ctx.createScriptProcessor(process.env.NODE_ENV === "development" ? 1024 : 4096, 1, 1);
 
       source.connect(processor);
       processor.connect(ctx.destination);
@@ -1110,6 +1120,19 @@ export function useVoice({
 
   /** Save remaining tracked messages and complete the session */
   const saveAndComplete = useCallback(async () => {
+    const relay = relayConnectorRef.current;
+    if (drainSupported.current && relay?.isReady) {
+      await new Promise<void>(resolve => {
+        const finish = () => {
+          clearTimeout(timer);
+          drainFinished.current = undefined;
+          resolve();
+        };
+        const timer = setTimeout(finish, 32000);
+        drainFinished.current = finish;
+        if (!relay.sendJson({ type: "finish_audio" })) finish();
+      });
+    }
     // Flush any pending buffers before saving
     const pendingAsrText = asrBufferRef.current.trim();
     if (pendingAsrText) {

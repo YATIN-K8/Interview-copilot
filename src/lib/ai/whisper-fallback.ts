@@ -10,13 +10,15 @@ export async function transcribeWithFallback(
   send: (form: FormData) => Promise<Response>,
   allowPlatformFallback: boolean,
   cooldowns = platform,
+  preferAccuracy = false,
 ) {
   if (!allowPlatformFallback || form.get("model") !== whisperTurbo) return send(form);
-  for (const model of [whisperTurbo, whisper]) {
+  const order = preferAccuracy ? [whisper, whisperTurbo] : [whisperTurbo, whisper];
+  for (const model of order) {
     if (!cooldowns.available(model)) continue;
     form.set("model", model);
     const result = await send(form);
-    if (!cooldowns.record(model, result) || model === whisper) return result;
+    if (!cooldowns.record(model, result) || model === order[1]) return result;
     await result.body?.cancel();
   }
   return new Response(null, {status:429});

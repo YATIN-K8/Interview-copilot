@@ -518,6 +518,7 @@ function MicCheck({
     forwardingAudioRef.current = false;
     setTranscript("");
     let sentAudio = false;
+    let heardSignal = false;
 
     let lastAsrText = "";
     let handled = false;
@@ -599,6 +600,7 @@ function MicCheck({
         worklet.port.onmessage = (e) => {
           if (handled || !forwardingAudioRef.current || relayConnectorRef.current !== connector || !connector.isReady) return;
           const input = e.data as Float32Array;
+          if (!heardSignal) heardSignal = input.some(sample => Math.abs(sample) > 0.01);
           const pcm = new Int16Array(input.length);
           for (let i = 0; i < input.length; i++) {
             pcm[i] = Math.max(-32768, Math.min(32767, input[i] * 32768));
@@ -611,6 +613,13 @@ function MicCheck({
           // The local greeting can finish before the relay and capture worklet connect.
           if (connector.sendJson({ type: "audio", data: hex }) && !sentAudio) {
             sentAudio = true;
+            setTimeout(() => { if (!handled) finish(lastAsrText); }, 20000);
+            setTimeout(() => {
+              if (!handled && relayConnectorRef.current === connector && !heardSignal) {
+                finish("");
+                setError("No sound detected. Check your selected microphone and mute switch, then retry.");
+              }
+            }, 8000);
             setPhase("listening");
           }
         };
@@ -680,8 +689,8 @@ function MicCheck({
     });
 
     setTimeout(() => {
-      if (!handled) finish(lastAsrText);
-    }, 25000);
+      if (!handled && !sentAudio) finish(lastAsrText);
+    }, 30000);
   }, [analyzeResponse, stopTtsPlayback]);
 
   const playTTS = useCallback(async () => {
@@ -918,9 +927,7 @@ function MicCheck({
             </Button>
           )}
           {phase === "listening" && (
-            <Button size="sm" variant="outline" disabled className="w-full">
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              Listening...
+            <Button size="sm" variant="outline" onClick={() => { stopAll(); setPhase("idle"); }} className="w-full">Stop listening
             </Button>
           )}
           {phase === "analyzing" && (

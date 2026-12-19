@@ -185,3 +185,27 @@ test("native runs compile once in a network-disabled Judge0 job and withhold pri
     );
   }
 });
+
+test("framework workloads retry a wall timeout once without relaxing the sandbox", async t => {
+  const id = problems.findIndex(p => p.fn === "storage");
+  let cpu = "8.1", jobs = 0;
+  t.mock.method(globalThis, "fetch", async (_url: string, options: RequestInit) => {
+    if (options.method === "POST") {
+      jobs++;
+      const job = JSON.parse(String(options.body)).submissions[0];
+      assert.equal(job.enable_network, false);
+      assert.equal(job.cpu_time_limit, 15);
+      assert.equal(job.wall_time_limit, 20);
+      return Response.json([{token:"test"}]);
+    }
+    return Response.json({submissions:[{token:"test", time:cpu, status:{id:5,description:"Time Limit Exceeded"}}]});
+  });
+  const run = createJudge("test");
+  const args = { id, language:"angular", code:"class Solution {}", submit:true };
+  await assert.rejects(run(args), /overloaded/);
+  assert.equal(jobs, 2);
+  cpu = "15";
+  const rows = await run(args);
+  assert.equal(jobs, 3);
+  assert.equal(rows[0].status, "Time Limit Exceeded");
+});

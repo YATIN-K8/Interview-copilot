@@ -105,9 +105,10 @@ function TextPractice({initialSession,initialMessages,onVoice}: ChatContainerPro
     setQuestionElapsed(0);
   }, [currentQuestion]);
 
+  const hasTime = elapsed > 0;
   // Prevent accidental exit
   useEffect(() => {
-    if (isComplete) return;
+    if (isComplete || !hasTime) return;
 
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
       e.preventDefault();
@@ -116,7 +117,7 @@ function TextPractice({initialSession,initialMessages,onVoice}: ChatContainerPro
 
     window.addEventListener("beforeunload", handleBeforeUnload);
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [isComplete]);
+  }, [isComplete, hasTime]);
 
   const [panel, setPanel] = useState<boolean | null>(null);
   const [recording, setRecording] = useState(false);
@@ -413,6 +414,7 @@ function TextPractice({initialSession,initialMessages,onVoice}: ChatContainerPro
           </div>
         </aside>
       </div>
+      {!elapsed && !isFinishing && !isComplete && <Link href="/training/dashboard" className="p-3 text-center underline">Return to practice</Link>}
       {(error || voiceError) && (
         <div role="alert" className="p-2 text-center text-sm text-destructive">
           {error || voiceError}

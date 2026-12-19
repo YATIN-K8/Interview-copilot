@@ -34,7 +34,8 @@ export async function selectNextQuestion(
       category,
       difficulty,
       language,
-      existingQuestions
+      existingQuestions,
+      stack
     );
     if (fromRepetition) return fromRepetition;
   }
@@ -67,7 +68,8 @@ async function selectFromSpacedRepetition(
   category: QuestionCategory | "mixed",
   difficulty: Difficulty,
   language: string,
-  existingQuestions: string[]
+  existingQuestions: string[],
+  stack: string[]
 ): Promise<Question | null> {
   // Find bookmarked questions that are due for review
   const bookmarks = await prisma.bookmark.findMany({
@@ -79,6 +81,7 @@ async function selectFromSpacedRepetition(
         session: {
           ...(category !== "mixed" && { category }),
           difficulty, language,
+          ...(stack.length ? { targetStack: { hasSome: stack } } : {}),
         },
       },
     },
@@ -133,21 +136,29 @@ async function selectFromBank(
     take: 20,
   });
 
-  const question = candidates.find(
-    (q) => !existingQuestions.includes(q.questionText)
-  );
+  const prompt = (q: typeof candidates[number]) => {
+    if (stack?.includes("kotlin") && q.tags.includes("spring_boot"))
+      return "Assume a Spring Boot service written in Kotlin. " + q.questionText;
+    if (stack?.includes("design-patterns") && q.category === "system_design")
+      return q.questionText + " Which design pattern would you apply, and what trade-off would it introduce?";
+    return q.questionText;
+  };
+  const eligible = candidates.filter(q => !existingQuestions.includes(q.questionText) && !existingQuestions.includes(prompt(q)));
+  const leastServed = eligible.filter(q => q.timesServed === eligible[0]?.timesServed);
+  const question = leastServed[Math.floor(Math.random() * leastServed.length)];
 
   if (!question) return null;
 
-  // Increment timesServed
+  // A read-only catalog must still be usable when telemetry cannot be written.
   await prisma.questionBank.update({
     where: { id: question.id },
     data: { timesServed: { increment: 1 } },
-  });
+    select: { id: true },
+  }).catch(() => console.warn("Practice question usage counter unavailable"));
 
   return {
     id: question.id,
-    text: question.questionText,
+    text: prompt(question),
     category: question.category as QuestionCategory,
     difficulty: question.difficulty as Difficulty,
     hints: question.hints.length > 0 ? question.hints : undefined,

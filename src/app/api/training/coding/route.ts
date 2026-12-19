@@ -1,3 +1,5 @@
+import {wake} from "@/lib/compute";
+export const maxDuration=220;
 import { z } from "zod";
 import { auth } from "@/training/lib/auth";
 import { reserveUsage } from "@/lib/usage-admission";
@@ -33,15 +35,18 @@ const fail = (status: number, error: string) =>
   Response.json({ error }, { status });
 const running = new Set<string>();
 export async function POST(req: Request) {
-  const token = process.env.JUDGE0_LOCAL_TOKEN;
+  const hosted = Boolean(process.env.JUDGE0_TLS);
+  const token = hosted ? "mtls" : process.env.JUDGE0_LOCAL_TOKEN;
   if (!token) return fail(503, "Coding practice is unavailable.");
   const host = req.headers.get("host");
   if (
     !host ||
-    !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ||
-    req.headers.get("origin") !== "http://" + host
+    (hosted
+      ? host !== "intcopilot.vercel.app"
+      : !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) ||
+    req.headers.get("origin") !== (hosted ? "https://" : "http://") + host
   )
-    return fail(403, "Open coding practice on the local site.");
+    return fail(403, "Invalid coding practice origin.");
   const session = await auth();
   if (!session) return fail(401, "Sign in again to continue.");
   const user = session.user.id;
@@ -72,16 +77,14 @@ export async function POST(req: Request) {
   try {
     if (await reserveUsage("coding:" + user, "api", parsed.data.submit ? 3 : 1))
       return fail(429, "Too many runs. Try again in a minute.");
+    if (hosted) await wake("judge");
     const run = createJudge(token);
     const results = await run(parsed.data);
     return Response.json(results, {
       headers: { "Cache-Control": "private, no-store" },
     });
   } catch {
-    return fail(
-      503,
-      "Code execution is unavailable. Check the local Judge0 services and retry.",
-    );
+    return fail(503, "Code execution is unavailable. Please retry shortly.");
   } finally {
     running.delete(user);
   }

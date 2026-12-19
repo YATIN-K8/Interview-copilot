@@ -1,5 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingIncludes: {
+    "/api/training/coding/editor/**": ["./node_modules/monaco-editor/min/vs/**/*"],
+  },
   devIndicators: false,
   distDir: process.env.INTERVIEW_BUILD_DIR || ".next",
   onDemandEntries: {

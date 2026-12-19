@@ -21,7 +21,7 @@ for (const name of all
     ]
   : modules)
   await import("./" + name + ".mjs");
-const token = process.env.JUDGE0_LOCAL_TOKEN;
+const token = process.env.JUDGE0_TLS ? "mtls" : process.env.JUDGE0_LOCAL_TOKEN;
 assert(token, "Set JUDGE0_LOCAL_TOKEN");
 if (all) {
   const { checkBank } = await import("./catalog.mjs");
@@ -69,7 +69,11 @@ const engine = ["checks", "judge"]
       .replaceAll("\r\n", "\n"),
   )
   .join("");
-fs.mkdirSync("build/coding-checks", { recursive: true });
+const checks = process.env.JUDGE0_TLS
+  ? "build/hosted-checks-" + Date.now()
+  : "build/coding-checks";
+console.log("Evidence", checks);
+fs.mkdirSync(checks, { recursive: true });
 let next = 0,
   fail = 0;
 async function check() {
@@ -81,10 +85,7 @@ async function check() {
         JSON.stringify({ p, code: code.replaceAll("\r\n", "\n"), language }),
     );
     const file =
-      "build/coding-checks/" +
-      p.fn +
-      (language === "python" ? ".py" : "") +
-      ".json";
+      checks + "/" + p.fn + (language === "python" ? ".py" : "") + ".json";
     if (fs.existsSync(file) && JSON.parse(fs.readFileSync(file)).key === key)
       continue;
     try {

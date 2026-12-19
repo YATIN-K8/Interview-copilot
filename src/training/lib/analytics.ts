@@ -1,3 +1,4 @@
+import { visiblePractice } from "./active-practice";
 import { prisma } from "@/training/lib/db";
 import { AnalyticsData, AnalyticsRange } from "@/training/types/analytics";
 import { 
@@ -45,18 +46,18 @@ export async function getGlobalStats(userId: string) {
     allCompletedSessions,
     allMessages
   ] = await Promise.all([
-    prisma.session.count({ where: { userId, isDemo: false } }),
+    prisma.session.count({ where: { userId, isDemo: false, AND: visiblePractice(now.getTime()) } }),
     prisma.session.aggregate({
       where: { userId, isDemo: false, completedAt: { not: null } },
       _avg: { score: true },
       _sum: { duration: true },
     }),
     prisma.session.findMany({
-      where: { userId, isDemo: false, createdAt: { gte: thirtyDaysAgo } },
+      where: { userId, isDemo: false, AND: visiblePractice(now.getTime()), createdAt: { gte: thirtyDaysAgo } },
       select: { score: true, completedAt: true, duration: true },
     }),
     prisma.session.findMany({
-      where: { userId, isDemo: false, createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } },
+      where: { userId, isDemo: false, AND: visiblePractice(now.getTime()), createdAt: { gte: sixtyDaysAgo, lt: thirtyDaysAgo } },
       select: { score: true, completedAt: true, duration: true },
     }),
     prisma.session.findMany({
