@@ -625,6 +625,9 @@ test("invite onboarding opens a voice room and closes it after the third recorde
   await page.route("**/api/session/clock", route => route.fulfill({ json: { ms: 300000 } }));
   await page.route("**/api/voice/token", route => route.fulfill({ json: { ticket: "fixture" } }));
   await page.route("**/api/voice/tts-s2s**", route => route.fulfill({ status: 503 }));
+  let fallbackStarted = 0;
+  let audioAfterFallback = 0;
+  await page.route("**/kvoice/worker.js", route => route.fulfill({ contentType: "text/javascript", body: "self.onmessage = () => {};" }));
   await page.routeWebSocket(/(?:\/ws\/voice|localhost:8767\/)$/, (socket) => {
     socket.onMessage((raw) => {
       const message = JSON.parse(raw.toString());
@@ -633,9 +636,15 @@ test("invite onboarding opens a voice room and closes it after the third recorde
       } else if (message.type === "init") {
         assert.equal(message.context.objective, interview.objective);
         socket.send(JSON.stringify({ type: "ready", sessionId }));
+        fallbackStarted = Date.now();
+        socket.send(JSON.stringify({ type: "error", message: "The interview voice is temporarily unavailable." }));
         socket.send(JSON.stringify({ type: "tts_text", data: { text: interview.questions[0].text } }));
         socket.send(JSON.stringify({ type: "tts_ended" }));
       } else if (message.type === "audio" && page.url().includes("fixture-invite")) {
+        if (fallbackStarted) {
+          if (Date.now() - fallbackStarted >= 2000) audioAfterFallback++;
+          return;
+        }
         socket.send(JSON.stringify({ type: "asr_ended", text: "I can hear you." }));
       }
     });
@@ -685,6 +694,8 @@ test("invite onboarding opens a voice room and closes it after the third recorde
     await waitForText(page, interview.questions[0].text);
     assert.equal(await page.getByText("Next", { exact: true }).count(), 0);
 
+    for (let i = 0; i < 60 && !audioAfterFallback; i++) await delay(100);
+    assert.ok(audioAfterFallback > 0, "Stalled speech synthesis must allow an answer to the visible prompt");
     for (let count = 1; count <= 3; count += 1) {
       await page.evaluate(() => window.dispatchEvent(new Event("blur")));
       if (count < 3) {

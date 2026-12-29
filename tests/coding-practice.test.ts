@@ -5,6 +5,30 @@ import { matches } from "../src/training/lib/coding/checks.mjs";
 import { createJudge } from "../src/training/lib/coding/judge.mjs";
 import { problems } from "../src/training/lib/coding/problems.mjs";
 
+test("one isolated timeout gets a single retry with the same hidden job and limits", async t => {
+  const batches: unknown[][] = [];
+  t.mock.method(globalThis, "fetch", async (_url:string, options:RequestInit) => {
+    if (options.method === "POST") {
+      const { submissions } = JSON.parse(String(options.body));
+      batches.push(submissions);
+      return Response.json(submissions.map((_:unknown,i:number)=>({token:String(i)})));
+    }
+    const last = batches.at(-1)!;
+    return Response.json({submissions:last.map((_,i)=>({
+      token:String(i), time:last.length===1 || i===last.length-1 ? "2.01":"0.1",
+      status:last.length===1 || i===last.length-1 ? {id:5,description:"Timed out"}:{id:3},
+      stdout:Buffer.from("__ANSWER__[1,0]").toString("base64")
+    }))});
+  });
+  const rows = await createJudge("test")({id:0,language:"python",code:"pass",submit:true});
+  assert.equal(batches.length,2);
+  assert.deepEqual(batches[1],[batches[0].at(-1)]);
+  assert.equal(rows.length,batches[0].length);
+  assert.equal(rows.at(-1)?.status,"Timed out");
+  assert.equal(rows.at(-1)?.hidden,true);
+  assert.ok(!("actual" in rows.at(-1)!));
+});
+
 test("coding runs only examples, submits private cases, and joins results by token", async (t) => {
   const p = problems[0];
   let count = 0;

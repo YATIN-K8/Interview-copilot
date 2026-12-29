@@ -23,6 +23,8 @@ SOFTWARE.
 */
 export type OrbFrame = {
   activity: number;
+  flow: number;
+  swell: number;
   speed: number;
   animated: boolean;
 };
@@ -39,6 +41,7 @@ precision highp float;
 uniform vec2 u_resolution;
 uniform float u_time;
 uniform float u_activity;
+uniform vec2 u_motion;
 uniform sampler2D u_smoke;
 
 float hash(vec3 p) {
@@ -63,11 +66,11 @@ void main() {
   // Deform the surface before sampling, avoiding a second CSS rescale.
   p.y -= 0.008 * u_activity;
   p /= vec2(1.0 + 0.021 * u_activity, 1.0 - 0.009 * u_activity);
-  // Retrace the same path every six seconds instead of advecting the pigment.
-  float drift = 0.5 - 0.5 * cos(u_time * 1.04719755);
-  float t = drift * 0.55;
+  float swell = u_motion.x;
+  float drive = u_motion.y;
+  float t = u_time;
   float angle = atan(p.y, p.x);
-  float breath = drift * 0.006;
+  float breath = 0.003 * (1.0 - cos(t)) + 0.018 * swell;
   float ripple = sin(angle * 3.0 + t * 2.1) * 0.55
                + sin(angle * 5.0 - t * 1.7) * 0.30
                + sin(angle * 2.0 + t) * 0.15;
@@ -78,7 +81,12 @@ void main() {
   float alpha = 1.0 - smoothstep(1.0 - aa, 1.0, r2);
   if (alpha <= 0.0) { gl_FragColor = vec4(0.0); return; }
   vec3 normal = vec3(p, sqrt(max(0.0, 1.0 - r2)));
-  vec3 flow = vec3(normal.xy * 1.65, normal.z * 1.4);
+  // Carry the folds around the sphere without rotating the blue/brown artwork.
+  float turn = (0.08 + drive * 0.17) * sin(t * 1.4 + normal.z * 3.0)
+             + 0.09 * sin(t * 0.81 - p.y * 3.0);
+  mat2 spin = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
+  vec3 flow = vec3(spin * normal.xy * (1.65 - swell * 0.18), normal.z * 1.4);
+  flow.z += t * 0.19;
   flow.xy += vec2(sin(normal.y * 2.6), cos(normal.x * 2.3))
              * 0.25;
   vec3 warp = vec3(noise(flow), noise(flow + vec3(4.7, 0.0, 0.0)),
@@ -91,11 +99,11 @@ void main() {
   uv.x += 0.095 * (1.0 - p.x * p.x);
   uv += (warp.xy * 0.34 + vec2(pigment - 0.5, fold * 0.18))
       * normal.z * 0.44;
-  // Reduce lateral movement near the brown edge. Speech adds lift, not drift.
+  // Anchor the warm edge while the interior responds to speech.
   float anchor = 1.0 - smoothstep(0.58, 0.88, uv.x);
-  vec2 wave = vec2(0.009 * anchor * sin(4.0 * p.y + warp.x),
-                   0.023 * cos(3.0 * p.x + warp.y));
-  uv += normal.z * (wave * drift + vec2(0.0, 0.009 * u_activity));
+  vec2 wave = vec2(anchor * sin(4.0 * p.y + warp.x + t * 1.7),
+                   cos(3.0 * p.x + warp.y - t * 1.3));
+  uv += normal.z * (wave * (0.01 + 0.035 * drive) - p * swell * 0.09);
   vec3 smoke = texture2D(u_smoke, uv).rgb;
   float light = 0.5 + 0.5 * cos(6.0 * fold);
   float rim = pow(1.0 - normal.z, 2.4);
@@ -120,6 +128,12 @@ export function createOrbRenderer(
     powerPreference: "low-power",
   });
   if (!gl) throw new Error("WebGL is unavailable in this browser.");
+  // Software WebGL competes with the audio worker for CPU time. Keep the
+  // native pixel density here, supersample only on hardware acceleration.
+  const debug = gl.getExtension("WEBGL_debug_renderer_info");
+  const software = !!debug && /swiftshader|llvmpipe|software renderer/i.test(
+    gl.getParameter(debug.UNMASKED_RENDERER_WEBGL),
+  );
   let disposed = false;
   let frame = 0;
   let elapsed = 0;
@@ -186,6 +200,7 @@ export function createOrbRenderer(
         "u_resolution",
         "u_time",
         "u_activity",
+        "u_motion",
         "u_smoke",
       ].map((name) => [
         name,
@@ -215,6 +230,10 @@ export function createOrbRenderer(
       previous = 0;
       return;
     }
+    if (software && previous && now - previous < 1000 / 30 - 1) {
+      frame = requestAnimationFrame(draw);
+      return;
+    }
     try {
       const state = read();
       if (state.animated && previous)
@@ -223,7 +242,7 @@ export function createOrbRenderer(
           state.speed;
       previous = state.animated ? now : 0;
       // Supersample standard displays and retain native detail on high-DPI phones.
-      const dpr = Math.min(4, Math.max(2, window.devicePixelRatio || 1));
+      const dpr = Math.min(4, Math.max(software ? 1 : 2, window.devicePixelRatio || 1));
       const width = Math.max(1, Math.round(size.width * dpr));
       const height = Math.max(1, Math.round(size.height * dpr));
       if (canvas.width !== width || canvas.height !== height) {
@@ -234,6 +253,7 @@ export function createOrbRenderer(
       gl.uniform2f(uniforms.u_resolution ?? null, width, height);
       gl.uniform1f(uniforms.u_time ?? null, elapsed);
       gl.uniform1f(uniforms.u_activity ?? null, state.activity);
+      gl.uniform2f(uniforms.u_motion ?? null, state.swell, state.flow);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
       if (state.animated) frame = requestAnimationFrame(draw);
     } catch (error) {

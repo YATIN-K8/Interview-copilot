@@ -329,27 +329,9 @@ function SessionDetail({
       setExportPercent(80);
       await paint();
 
-      const imgWidth = 190;
-      const pageHeight = 277;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      const imgData = canvas.toDataURL("image/jpeg", 0.92);
-
-      setExportPercent(90);
-      await paint();
-
-      const pdf = new jsPDF("p", "mm", "a4");
-      let heightLeft = imgHeight;
-      let position = 10;
-
-      pdf.addImage(imgData, "JPEG", 10, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight + 10;
-        pdf.addPage();
-        pdf.addImage(imgData, "JPEG", 10, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
+      const { renderReportPages } = await import("./report-pdf");
+      const pdf = new jsPDF({ unit: "mm", format: "a4", compress: true });
+      renderReportPages(pdf, reportRef.current, canvas);
 
       setExportProgress("Saving...");
       setExportPercent(95);

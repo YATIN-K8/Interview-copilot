@@ -38,15 +38,23 @@ export async function getGlobalStats(userId: string) {
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
   const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
 
+  // Every completed session is visible. A new account therefore needs no
+  // aggregates, streak history or evaluation lookups until its first session.
+  const totalCount = await prisma.session.count({
+    where: { userId, isDemo: false, AND: visiblePractice(now.getTime()) },
+  });
+  if (!totalCount) {
+    return { totalSessions: 0, avgScore: 0, totalMinutes: 0, sessionsDelta: 0,
+      currentMinutes: 0, streak: 0, weakCriteria: [] };
+  }
+
   const [
-    totalCount,
     globalStats,
     currentPeriodSessions,
     prevPeriodSessions,
     allCompletedSessions,
     allMessages
   ] = await Promise.all([
-    prisma.session.count({ where: { userId, isDemo: false, AND: visiblePractice(now.getTime()) } }),
     prisma.session.aggregate({
       where: { userId, isDemo: false, completedAt: { not: null } },
       _avg: { score: true },

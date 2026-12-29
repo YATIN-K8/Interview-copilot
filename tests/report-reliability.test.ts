@@ -3,6 +3,30 @@ import { test } from "node:test";
 import { validateReport } from "../src/lib/ai/validated-report";
 import { reportClient } from "../src/lib/ai/report-client";
 import { glossary, safeProbe } from "../server/interview-turns";
+import { htmlToText } from "../src/lib/html-to-text";
+import { computeFitScore } from "../src/lib/interviewer-ai";
+
+test("resume scoring distinguishes missing ratings from zero and keeps internal IDs private", async () => {
+  const run = (lead: unknown) => computeFitScore({
+    async generateResponse(request: unknown) {
+      assert.doesNotMatch(JSON.stringify(request), /private-hash|random-id/);
+      return {content: JSON.stringify({scores: {
+        design: {raw_score: 90}, leadership: {raw_score: lead}
+      }})};
+    }
+  } as unknown as Parameters<typeof computeFitScore>[0],
+  {platformSourceV1:"private-hash", claims:[{claim_id:"random-id",text:"Built it"}]} as unknown as Parameters<typeof computeFitScore>[1],
+  {} as Parameters<typeof computeFitScore>[2], {design: 60, leadership: 40});
+  assert.equal((await run(0)).fit_score, 54);
+  assert.equal((await run("75")).fit_score, 84);
+  for (const invalid of [undefined, null, "", -1, 105, "unknown"]) await assert.rejects(run(invalid), /invalid dimension/);
+});
+
+test("job page parsing prioritizes main text, decodes entities and ignores navigation and scripts",()=>{
+  assert.equal(htmlToText("<body>Other<article>News</article><main>R&amp;D <nav>click</nav><script>1</script>Engineer</main></body>"),"R&D Engineer");
+  assert.equal(htmlToText('<div role="main">Data</div><footer>more</footer>'),"Data");
+  assert.equal(htmlToText("<body>Only job text</body>"),"Only job text");
+});
 
 const turns = [
   { role:"ASSISTANT",content:"How did you measure it?" },
@@ -12,6 +36,20 @@ const turns = [
 ];
 const item = {questionTurn:1,answerTurn:2,score:7,evaluation:"Explained monitoring",highlights:"Tracked failures"};
 const summary = "Test summary";
+test("broken ASR spans stay unscored while concise factual answers still count", () => {
+  const answers = ["I led platform, applied science,", "out.", "And cut in, and cut in, and cut in costs.", "31%", "Redis", "No."];
+  const transcript = answers.flatMap((content,i) => [
+    {role:"ASSISTANT",content:"Question "+i+"?"},{role:"USER",content}
+  ]);
+  const result = validateReport({
+    summary,
+    questionEvaluations:answers.map((_,i)=>({...item,questionTurn:2*i+1,answerTurn:2*i+2})),
+    criteriaEvaluations:[{answerTurn:4,name:"Leadership",reasoning:"Fragment",score:1}]
+  }, transcript,[{name:"Leadership",description:"Team scope"}]);
+  assert.deepEqual(result.insights.questionEvaluations?.map(e=>e.evidence),answers.slice(3));
+  assert.deepEqual(result.insights.criteriaEvaluations,[]);
+  assert.equal(result.insights.keyInsights.length,3);
+});
 test("citations tolerate punctuation but preserve quantities and negation",()=>{
   const rate=(quote:string)=>validateReport({summary,questionEvaluations:[{...item,score:8,coverage:"direct",supportingExcerpt:quote}]},
     [turns[0],{role:"USER",content:"In production, we did not exceed 18,000 requests per second."}]).insights.questionEvaluations![0].score;

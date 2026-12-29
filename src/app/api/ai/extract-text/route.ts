@@ -1,7 +1,7 @@
 import { getAuthUser } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
-import * as cheerio from "cheerio";
-import mammoth from "mammoth";
+import { htmlToText } from "@/lib/html-to-text";
+import { docxText } from "@/lib/docx-text";
 
 const log = createLogger("api/ai/extract-text");
 
@@ -16,22 +16,6 @@ const MAX_TEXT_LENGTH = 15_000;
 function truncate(text: string): string {
   if (text.length <= MAX_TEXT_LENGTH) return text;
   return text.slice(0, MAX_TEXT_LENGTH) + "\n\n[...truncated]";
-}
-
-function htmlToText(html: string): string {
-  const $ = cheerio.load(html);
-  $("script, style, noscript, svg, img, video, audio, iframe, nav, footer, header").remove();
-
-  const mainContent =
-    $("main").text() ||
-    $("article").text() ||
-    $('[role="main"]').text() ||
-    $("body").text();
-
-  return mainContent
-    .replace(/[ \t]+/g, " ")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
 }
 
 export async function POST(req: Request) {
@@ -61,8 +45,7 @@ export async function POST(req: Request) {
       if (filename.endsWith(".txt") || filename.endsWith(".md")) {
         extractedText = Buffer.from(buffer).toString("utf-8").trim();
       } else if (filename.endsWith(".docx")) {
-        const result = await mammoth.extractRawText({ buffer: Buffer.from(buffer) });
-        extractedText = result.value?.trim() ?? "";
+        extractedText = await docxText(Buffer.from(buffer));
       } else if (filename.endsWith(".pdf")) {
         const pdfData = await pdfParse(buffer, { version: "v2.0.550" });
         extractedText = pdfData.text?.trim() ?? "";

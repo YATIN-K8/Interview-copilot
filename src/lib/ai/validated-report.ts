@@ -1,4 +1,5 @@
 import { percentageConflict } from "./arithmetic";
+import { needsAudioReview } from "./transcript-quality";
 import { z } from "zod";
 import { verifyInterviewQuotes } from "./interview-evidence";
 import { unscoredCriteria } from "../session-score";
@@ -61,6 +62,10 @@ export function validateReport(raw:unknown,turns:Turn[],criteria?:AssessmentCrit
   });
   const checks=new Map<number,string>();
   for(const [i,a] of answers){
+    if (needsAudioReview(turns, i-1)) {
+      checks.set(i, "Turn "+i+" may contain incomplete speech. Review the transcript before assessing this answer. It was excluded from automatic scoring.");
+      continue;
+    }
     const conflict=percentageConflict(a.content);
     if(!conflict)continue;
     const {rate,base,claim,expected}=conflict;

@@ -12,6 +12,7 @@ import {
 } from "@/lib/interviewer-db";
 import { parseResumeText, computeFitScore } from "@/lib/interviewer-ai";
 import { createClient } from "@supabase/supabase-js";
+import { createHash } from "node:crypto";
 
 const MAX_FILE_SIZE_MB = 10;
 
@@ -48,9 +49,8 @@ async function extractTextFromFile(file: File): Promise<string> {
 
   if (filename.endsWith(".docx") || filename.endsWith(".doc")) {
     try {
-      const mammoth = (await import("mammoth")).default;
-      const result = await mammoth.extractRawText({ buffer });
-      return result.value;
+      const { docxText } = await import("@/lib/docx-text");
+      return await docxText(buffer);
     } catch {
       throw new Error("Could not extract text from DOCX.");
     }
@@ -87,8 +87,8 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(candidates);
     }
     return NextResponse.json({ error: "Missing role_id or candidate_id" }, { status: 400 });
-  } catch (e: unknown) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Could not load candidate information." }, { status: 500 });
   }
 }
 
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       if (limited) return limited;
       const formData = await req.formData();
       const file = formData.get("file") as File;
-      if (!file) return NextResponse.json({ error: "No file provided" }, { status: 400 });
+      if (!(file instanceof File)) return NextResponse.json({ error: "No file provided" }, { status: 400 });
 
       const ext = file.name.split(".").pop()?.toLowerCase();
       if (!["pdf", "docx", "doc", "txt"].includes(ext ?? "")) {
@@ -142,8 +142,16 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: `File too large. Max ${MAX_FILE_SIZE_MB}MB.` }, { status: 413 });
       }
 
-      const resumeText = await extractTextFromFile(file);
-      const parsed = await parseResumeText(personal, resumeText);
+      const resumeText = await extractTextFromFile(file).catch(() => "");
+      if (!resumeText.trim()) return NextResponse.json({ error: "Please upload a readable, text-based résumé." }, { status: 422 });
+      // Reuse only this authorized candidate's saved extraction. Never share
+      // personal data across applicants, workspaces or provider settings.
+      const digest = createHash("sha256").update(resumeText).digest("hex");
+      const saved = candidate.parsed_resume;
+      const reuse = !personal && saved?.platformSourceV1 === digest && Array.isArray(saved.claims);
+      const parsed = reuse
+        ? saved as unknown as import("@/lib/interviewer-ai").ParsedResume
+        : await parseResumeText(personal, resumeText);
 
       // Keep the original resume in a private bucket.
       const sb = getServiceClient();
@@ -175,8 +183,8 @@ export async function POST(req: NextRequest) {
       }
 
       await updateCandidate(candidateId, {
-        parsed_resume: parsed as unknown as Record<string, unknown>,
-        claim_graph: claimGraph,
+        parsed_resume: { ...parsed, ...(!personal && { platformSourceV1: digest }) },
+        ...(reuse ? {} : { claim_graph: claimGraph, fit_score: null, fit_score_breakdown: null }),
         resume_uploaded: true,
         resume_storage_path: storagePath,
       });
@@ -202,7 +210,7 @@ export async function POST(req: NextRequest) {
       source: body.source,
     });
     return NextResponse.json(candidate, { status: 201 });
-  } catch (e: unknown) {
-    return NextResponse.json({ error: String(e) }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "Could not process the candidate. Please retry." }, { status: 500 });
   }
 }

@@ -34,12 +34,13 @@ export function QuestionLibrary({
   const [limit, setLimit] = useState(20);
   const keys = ["category", "difficulty"] as const;
   const labels = ["Category", "Level"];
+  const term = search.trim().toLowerCase();
   const matches = questions.filter(
     (q) =>
       (!(onlySaved || savedView) || ids.includes(q.id)) &&
       (!role || q.tags.includes(role)) &&
       keys.every((k) => !filters[k] || q[k] === filters[k]) &&
-      [q.questionText, q.category.replaceAll("_", " "), q.difficulty, ...q.tags].join(" ").toLowerCase().includes(search.trim().toLowerCase()),
+      (!term || [q.questionText, q.category.replaceAll("_", " "), q.difficulty, ...q.tags].join(" ").toLowerCase().includes(term)),
   );
   async function act(q: Item, start: boolean, spoken = voice) {
     setBusy(q.id);

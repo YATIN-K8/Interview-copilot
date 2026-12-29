@@ -150,6 +150,7 @@ export function useVoice({
   const [speechPreview] = useState(createSpeechPreview);
   const needsVoice = useRef(false);
   const rendering = useRef(false);
+  const waitingForPlayback = useRef<number | null>(null);
   const browserSpeechRef = useRef<SpeechSynthesisUtterance | null>(null);
   const integrityPausedRef = useRef(integrityPaused);
   integrityPausedRef.current = integrityPaused;
@@ -733,8 +734,10 @@ export function useVoice({
             if (fallback) {
               const turn = ++localTurn.current;
               rendering.current = true;
+              waitingForPlayback.current = performance.now();
               const playPart = (pcm: ArrayBuffer) => {
                 if (turn !== localTurn.current) return;
+                waitingForPlayback.current = null;
                 onTtsChunk?.(pcm);
                 playAudio(pcm);
                 flushQueuedAudio(true);
@@ -996,7 +999,7 @@ export function useVoice({
       processor.onaudioprocess = (event) => {
         if (!isListeningRef.current) return;
         const connector = relayConnectorRef.current;
-        if (!connector?.isReady || rendering.current || browserSpeechRef.current || integrityPausedRef.current || document.hidden) return;
+        if (!connector?.isReady || browserSpeechRef.current || integrityPausedRef.current || document.hidden) return;
 
         const inputData = event.inputBuffer.getChannelData(0);
 
@@ -1004,6 +1007,17 @@ export function useVoice({
         let sumSq = 0;
         for (let i = 0; i < inputData.length; i++) sumSq += inputData[i] * inputData[i];
         const rms = Math.sqrt(sumSq / inputData.length);
+        if (rendering.current) {
+          // A slow fallback must not mute someone answering the visible prompt.
+          // Invalidate late audio only before the first chunk starts playing.
+          if (waitingForPlayback.current === null || performance.now() - waitingForPlayback.current < 2000 ||
+              rms < BARGE_IN_RMS_THRESHOLD || audioSourcesRef.current.length || queuedAudioSamplesRef.current) return;
+          localTurn.current++;
+          rendering.current = false;
+          waitingForPlayback.current = null;
+          speechPreview.clear();
+          setState(s => ({ ...s, isSpeaking: false }));
+        }
         if (rms >= ASR_PROCESSING_AUDIO_ACTIVITY_RMS_THRESHOLD) {
           lastMicActivityAtRef.current = performance.now();
         }
@@ -1051,7 +1065,7 @@ export function useVoice({
         error instanceof Error ? error.message : "Microphone access failed";
       onError?.(msg);
     }
-  }, [onError]);
+  }, [onError, speechPreview]);
 
   /** Stop capturing microphone */
   const stopListening = useCallback(() => {

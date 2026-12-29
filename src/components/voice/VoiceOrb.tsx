@@ -41,6 +41,10 @@ export function VoiceOrb({ state, audioLevel, playbackAnalyser }: Props) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let energy = 0;
     let previous = 0;
+    let phase = 0;
+    let swell = 0;
+    let flow = 0.3;
+    let speed = 0.56;
     let samples = new Float32Array(1024);
     const read = () => {
       const { state: mode, audioLevel: level } = input.current;
@@ -63,10 +67,31 @@ export function VoiceOrb({ state, audioLevel, playbackAnalyser }: Props) {
       energy += (target - energy) * (1 - Math.exp(-dt / (target > energy ? 55 : 150)));
       if (reduced.matches) energy = 0;
       bars.current?.style.setProperty("--voice-level", energy.toFixed(3));
+      // Keep the pulse and the speed of the smoke independent. The underlying
+      // rhythm also works for practice clips without a playback analyser.
+      phase += dt / 1000;
+      let expansion = 0;
+      let drive = 0.3;
+      if (mode === "listening") {
+        expansion = 0.38 + 0.25 * Math.sin(3.2 * phase) + 0.37 * energy;
+        drive = 0.42 + 0.15 * energy;
+      } else if (mode === "speaking") {
+        expansion = 0.43 + 0.18 * Math.sin(4.8 * phase) + 0.39 * energy;
+        drive = 0.55 + 0.15 * Math.sin(3.6 * phase) + 0.3 * energy;
+      } else if (mode === "thinking") {
+        expansion = 0.38 + 0.08 * Math.sin(phase * 0.7);
+        drive = 0.48 + 0.12 * Math.sin(phase * 1.05);
+      }
+      const blend = 1 - Math.exp(-dt / 82);
+      swell += (expansion - swell) * blend;
+      flow += (drive - flow) * blend;
+      speed += (1 - 0.9 * (1 - flow) ** 2 - speed) * (1 - Math.exp(-dt / 135));
       return {
         activity: energy,
         animated: !reduced.matches,
-        speed: mode === "idle" ? .55 : mode === "thinking" ? 1.2 : 1,
+        swell: reduced.matches ? 0 : swell,
+        flow: reduced.matches ? 0 : flow,
+        speed,
       };
     };
     try {

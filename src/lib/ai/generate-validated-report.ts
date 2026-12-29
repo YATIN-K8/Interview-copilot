@@ -1,4 +1,5 @@
 import { buildSummaryPrompt } from "./prompts/summary";
+import { needsAudioReview } from "./transcript-quality";
 import { scoreablePrompt, validateReport } from "./validated-report";
 import { extractJson } from "./extract-json";
 import { reportClient } from "./report-client";
@@ -23,14 +24,14 @@ export async function generateValidatedReport(
   turns.forEach((t,i)=>{
     if(t.role.toLowerCase()==="assistant") {
       question=scoreablePrompt(t.content) ? i+1 : 0;
-    } else if(question && t.role.toLowerCase()==="user" && t.content.trim()) pairs.push([question,i+1]);
+    } else if(question && t.role.toLowerCase()==="user" && !needsAudioReview(turns,i)) pairs.push([question,i+1]);
   });
   const questionByAnswer = new Map(pairs.map(([q,a])=>[a,q]));
   const schema = platformGroq && pairs.length ? reportSchema([...questionByAnswer.keys()],
     criteria?.map(c=>c.name)??[], !!args[4]?.some(q=>q.type==="RESEARCH")) : undefined;
   const guide = "Return only JSON. Valid [questionTurn,answerTurn] pairs from the transcript are "+
     JSON.stringify(pairs)+". Use only these turn numbers for scores. Use exact rubric names. Do not score unsupported criteria. "+
-    "Use integer scores 1 through 10. Do not copy example numbers. Omit unassessed items. Use string arrays for highlights and improvements. "+
+    "Use integer scores 1 through 10. Do not copy example numbers. Omit unassessed items. Ignore recognition fragments and interrupted speech in the summary and all ratings. Never penalize a candidate for missing audio. Use string arrays for highlights and improvements. "+
     "For each evaluation identify the request in requestedEvidence. In supportingExcerpt copy 4-10 consecutive words verbatim from the paired answer (or the full shorter answer), never paraphrase or join fragments. Use an empty string only for no evidence. "+
     "Score independently: 1 unrelated, 2 mentions topic only, 3 relevant idea without execution, 4 incomplete execution, 5 substantial but missing an essential part, 6 complete but superficial, 7 complete with concrete method, 8 adds clear rationale, 9 also addresses tradeoffs and verification, 10 exceptional with limitations. Assess only what was asked. Do not require past results for hypothetical questions or metrics for an introduction. "+
     "A hypothetical response cannot establish a past action. Resource sizing, input metrics and proposed dashboards cannot establish verified outcomes. For past validation require actual measurement of the requested outcome against a baseline or control. For a past decision require who did what and why. Give at most partial credit when the requested outcome or decision is absent. Do not let sophistication of unrelated detail raise scores. "+

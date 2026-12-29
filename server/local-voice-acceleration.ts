@@ -23,7 +23,7 @@ export async function cachedSpeech(text: string) {
 export async function renderSpeech(text: string, foreground = false) {
   // Don't start a second CPU-heavy browser model for a pending preview.
   if (foreground && rendering) await idle;
-  if (!nativeVoice || rendering || text.length > 200) return;
+  if (!nativeVoice || rendering || text.length > 400) return;
   rendering = true;
   let notify!: () => void;
   idle = new Promise<void>(resolve => { notify = resolve; });

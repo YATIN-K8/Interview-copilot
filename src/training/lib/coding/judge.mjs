@@ -116,8 +116,7 @@ export function createJudge(secret, problems = catalog) {
             p.fn +
             '(...JSON.parse(require("fs").readFileSync(0,"utf8")))));\n';
     const cases = submit ? [...p.examples, ...p.hidden] : p.examples;
-    const batch = await judge("submissions/batch?base64_encoded=true", {
-      submissions: target
+    const submissions = target
         ? [
             {
               language_id: 71,
@@ -141,10 +140,13 @@ export function createJudge(secret, problems = catalog) {
             wall_time_limit: 5,
             memory_limit: 256000,
             max_file_size: 64,
-          })),
-    });
+          }));
+    return collect(submissions);
+
+    async function collect(jobs, retryIndex = -1, prior = []) {
+    const batch = await judge("submissions/batch?base64_encoded=true", { submissions: jobs });
     if (
-      batch.length !== (target ? 1 : cases.length) ||
+      batch.length !== jobs.length ||
       batch.some((b) => !b.token)
     )
       throw Error("Submission declined");
@@ -156,10 +158,22 @@ export function createJudge(secret, problems = catalog) {
           tokens.join(",") +
           "&fields=token,stdout,stderr,compile_output,status,time,memory",
       );
-      const rows = tokens.map((t) => submissions.find((s) => s?.token === t));
+      let rows = tokens.map((t) => submissions.find((s) => s?.token === t));
       if (rows.some((s) => !s || s.status.id <= 2)) continue;
       if (rows.some((s) => s.status.id >= 13))
         throw Error("Judge0 runtime unavailable");
+      // A worker can stall starting one interpreter. Only retry that one job
+      // if every other interpreter finished quickly. Never raise its limits.
+      if (retryIndex >= 0) {
+        prior[retryIndex] = rows[0];
+        rows = prior;
+      } else if (!target && rows.length >= 3) {
+        const stalled = rows.findIndex(s => s.status.id === 5);
+        if (stalled >= 0 && rows.every((s, i) => i === stalled ||
+            (s.status.id === 3 && s.time != null && Number(s.time) < 0.5))) {
+          return collect([jobs[stalled]], stalled, rows);
+        }
+      }
       if (target) {
         const s = rows[0],
           stdout = decode(s.stdout);
@@ -254,6 +268,7 @@ export function createJudge(secret, problems = catalog) {
       });
     }
     throw Error("Judge0 queue timeout");
+    }
   }
   return run;
 }

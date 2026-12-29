@@ -95,8 +95,15 @@ export default function RoleDetailPage() {
 
   async function handleScore(candidateId: string) {
     setScoring(candidateId);
-    try { await apiClient.scoreCandidate(candidateId); load(); } catch {}
-    setScoring(null);
+    setUploadStatus("");
+    try {
+      await apiClient.scoreCandidate(candidateId);
+      await load();
+    } catch {
+      setUploadStatus("Scoring failed. Check the resume and select Score to retry.");
+    } finally {
+      setScoring(null);
+    }
   }
 
   const SortIcon = ({ field }: { field: SortKey }) =>
@@ -190,7 +197,7 @@ export default function RoleDetailPage() {
       <div style={{ marginBottom: 24, padding: 20, borderRadius: 12, background: "hsl(var(--foreground) / 0.02)", border: "1px solid hsl(var(--foreground) / 0.07)" }}>
         <div style={{ fontWeight: 600, fontSize: 14, color: "hsl(var(--foreground))", marginBottom: 12 }}>Upload Resume</div>
         {uploadStatus && (
-          <div style={{
+          <div role="status" style={{
             marginBottom: 12, padding: "10px 14px", borderRadius: 8, fontSize: 13,
             background: uploadStatus.startsWith("✓") ? "rgba(16,185,129,0.1)" : "rgba(245,158,11,0.1)",
             border: `1px solid ${uploadStatus.startsWith("✓") ? "rgba(16,185,129,0.3)" : "rgba(245,158,11,0.3)"}`,
@@ -222,7 +229,7 @@ export default function RoleDetailPage() {
           <div style={{ fontSize: 12, color: "hsl(var(--muted-foreground))" }}>PDF or DOCX · Max 10MB · Add candidate first to assign</div>
         </div>
         <input ref={fileRef} type="file" accept=".pdf,.docx,.doc" style={{ display: "none" }}
-          onChange={e => { const f = e.target.files?.[0]; if (f) void handleFileUpload(f); }} />
+          onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void handleFileUpload(f); }} />
       </div>
 
       {/* Candidates Table */}

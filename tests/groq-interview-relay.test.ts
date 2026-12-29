@@ -8,7 +8,7 @@ import { issueVoiceRelayTicket } from "../src/lib/voice/server-relay-ticket";
 
 import { SpeechLimited } from "../server/interview-speech";
 import { SpeechTurn, speechSegments, transcribeAnswer, recognizeWithRetry, verifySpeech } from "../server/voice-segments";
-import { enoughTimeForQuestion, repeatedProbe } from "../server/interview-turns";
+import { unsupportedLatency, enoughTimeForQuestion, repeatedProbe } from "../server/interview-turns";
 
 test("long answers preserve every sample and ordered text even if the second request finishes first", async () => {
   const audio = Buffer.alloc(32000 * 53, 1);
@@ -94,6 +94,11 @@ test("avoid duplicate openers and architecture prompts while retaining different
   assert.ok(repeatedProbe("How would you validate tenant isolation and deletion propagation?", planned));
   assert.ok(!repeatedProbe("How would you measure the cost of tenant isolation?", planned));
   assert.ok(repeatedProbe("Can you briefly introduce yourself?", ["Tell me a little about yourself?"]));
+  assert.ok(repeatedProbe("Can you briefly walk us through your career journey, focusing on the roles that prepared you?", ["Tell me a little about yourself?"]));
+  assert.ok(!repeatedProbe("Walk us through your incident response plan.", ["Tell me a little about yourself?"]));
+  const leadership = ["This role requires leading 60 engineers across two locations. How would you scale your leadership approach?"];
+  assert.ok(repeatedProbe("How would you scale your leadership to 60 engineers across two sites?", leadership));
+  assert.ok(!repeatedProbe("How would you measure productivity across two locations with 60 engineers?", leadership));
   const asked = ["What architectural choices did you make to ensure low-latency, multi‑region GPU inference for fraud scoring?"];
   assert.ok(repeatedProbe("Describe your experience designing and operating a multi-region GPU inference service for fraud scoring. What were the key architectural decisions you made?", asked));
   assert.ok(!repeatedProbe("How did you measure GPU latency during failover?", asked));
@@ -113,11 +118,12 @@ test("speech cooldown accepts seconds, dates and missing Retry-After", () => {
   }
 });
 
-for (const scenario of ["normal", "limited", "recovery", "buffered", "recognizing"]) {
+for (const scenario of ["normal", "limited", "recovery", "buffered", "recognizing", "interrupted"]) {
+const interrupted = scenario === "interrupted";
 const draining = scenario === "buffered" || scenario === "recognizing";
 const limited = scenario === "limited" || scenario === "recovery";
 const recovers = scenario === "recovery";
-test(draining ? "Finalize " + scenario + " speech once before saving" : recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "Groq stops retrying exhausted speech quota and preserves every text turn" :
+test(interrupted ? "Transport stalls and a resumed pause do not split the answer" : draining ? "Finalize " + scenario + " speech once before saving" : recovers ? "Groq resumes on the next turn after Retry-After" : limited ? "Groq stops retrying exhausted speech quota and preserves every text turn" :
   "Groq relay transcribes, probes, advances in order, and signals completion", { timeout: 20_000 }, async (t) => {
   const decisions = [
     { action: "probe", speech: "Why did retries need idempotency keys?" },
@@ -157,7 +163,7 @@ test(draining ? "Finalize " + scenario + " speech once before saving" : recovers
       assert.ok(!body.includes('name="prompt"'), "do not prime speech recognition with interviewer terms");
       assert.ok(body.includes("whisper-large-v3-turbo"));
       if (draining) await new Promise(resolve => setTimeout(resolve, 250));
-      res.end(JSON.stringify({ text: "I added safe retries to the payment worker." }));
+      res.end(JSON.stringify({ text: interrupted && audioRequests === 1 ? "I added safe retries," : "I added safe retries to the payment worker." }));
       return;
     }
     assert.equal(req.url, "/chat/completions");
@@ -241,6 +247,17 @@ test(draining ? "Finalize " + scenario + " speech once before saving" : recovers
   for (let i = 0; i < pcm.length; i += 2) pcm.writeInt16LE(800, i);
   ws.send(pcm);
   ws.send(pcm);
+  if (interrupted) {
+    await new Promise(resolve=>setTimeout(resolve,1250));
+    assert.equal(audioRequests,0);
+    ws.send(pcm);
+    ws.send(Buffer.alloc(32000));
+    await until(()=>audioRequests === 1);
+    await new Promise(resolve=>setTimeout(resolve,100));
+    assert.equal(events.some(e=>e.type==="asr_ended"),false);
+    ws.send(pcm);
+    ws.send(Buffer.alloc(32000));
+  }
   if (draining) {
     if (scenario === "recognizing") await until(() => audioRequests === 1);
     ws.send(JSON.stringify({ type: "finish_audio" }));
@@ -254,7 +271,8 @@ test(draining ? "Finalize " + scenario + " speech once before saving" : recovers
     return;
   }
   await until(() => events.some(event => event.data?.text === "Why did retries need idempotency keys?"));
-  assert.equal(audioRequests, 1);
+  assert.equal(audioRequests, interrupted ? 2 : 1);
+  assert.equal(events.filter(event=>event.type==="asr_ended").length,1);
   assert.equal(events.find(event => event.type === "asr_ended")?.text, "I added safe retries to the payment worker.");
   assert.ok(requests[0].messages[0].content.includes("safe payment retries and observability"));
   assert.equal(requests[0].messages.at(-1)?.content, "I added safe retries to the payment worker.");
@@ -278,3 +296,11 @@ test(draining ? "Finalize " + scenario + " speech once before saving" : recovers
 });
 }
 import { redundantTotalCheck } from "../server/interview-turns";
+
+test("follow-ups cannot invent latency targets or change their units", () => {
+  const turns = ["We aimed for 120 milliseconds."];
+  assert.ok(unsupportedLatency("How did you stay under 10 ms?", turns));
+  assert.ok(unsupportedLatency("Why 120 seconds?", turns));
+  assert.ok(!unsupportedLatency("How did you reach 0.12 seconds?", turns));
+  assert.ok(!unsupportedLatency("Why 120 ms?", turns));
+});
