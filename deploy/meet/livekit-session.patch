@@ -1,0 +1,76 @@
+--- a/src/backend/core/utils.py
++++ b/src/backend/core/utils.py
+@@ -239,6 +239,30 @@
+     return request
+ 
+ 
++class _SessionOwner:
++    """Close the aiohttp session that LiveKit leaves to its caller."""
++
++    def __init__(self, client, session):
++        self.client = client
++        self.session = session
++
++    def __getattr__(self, name):
++        return getattr(self.client, name)
++
++    async def aclose(self):
++        """Release our connection pool, including after a failed SDK close."""
++        try:
++            await self.client.aclose()
++        finally:
++            await self.session.close()
++
++    async def __aenter__(self):
++        return self
++
++    async def __aexit__(self, *_):
++        await self.aclose()
++
++
+ def create_livekit_client(custom_configuration=None):
+     """Create and return a configured LiveKit API client."""
+ 
+@@ -251,7 +275,8 @@
+     # Use default configuration if none provided
+     configuration = custom_configuration or settings.LIVEKIT_CONFIGURATION
+ 
+-    return LiveKitAPI(session=custom_session, **configuration)
++    client = LiveKitAPI(session=custom_session, **configuration)
++    return client if custom_session is None else _SessionOwner(client, custom_session)
+ 
+ 
+ class NotificationError(Exception):
+--- a/src/backend/core/tests/test_utils.py
++++ b/src/backend/core/tests/test_utils.py
+@@ -6,6 +6,7 @@
+ import json
+ from unittest import mock
+ 
++from asgiref.sync import async_to_sync
+ from django.conf import settings
+ from django.contrib.auth.models import AnonymousUser
+ 
+@@ -121,6 +122,22 @@
+     mock_livekit_api.assert_called_once_with(
+         **settings.LIVEKIT_CONFIGURATION, session=None
+     )
++
++
++def test_livekit_custom_session_closes_on_error(settings):
++    """A failed SDK shutdown must not leave an open HTTP connector."""
++    settings.LIVEKIT_VERIFY_SSL = False
++    async_to_sync(_assert_session_cleanup)()
++
++
++async def _assert_session_cleanup():
++    with mock.patch("core.utils.LiveKitAPI") as sdk:
++        sdk.return_value.aclose = mock.AsyncMock(side_effect=RuntimeError("close"))
++        client = create_livekit_client()
++        session = sdk.call_args.kwargs["session"]
++        with pytest.raises(RuntimeError, match="close"):
++            await client.aclose()
++        assert session.closed
+ 
+ 
+ @mock.patch("core.utils.aiohttp.ClientSession")
